@@ -1,8 +1,13 @@
+import { RegistrationStatus } from "@prisma/client"
 import { requireStudent } from "@/lib/auth-guard"
 import { prisma } from "@/lib/prisma"
 import { normalizePrivateFileUrl } from "@/lib/supabase"
+import { filterEligibleStudentRegistrations } from "@/lib/student-test-display"
 import { StudentDownloadsClient } from "@/components/student/downloads/student-downloads-client"
-import type { StudentDownloadGroup } from "@/components/student/downloads/types"
+import type {
+  StudentDownloadGroup,
+  StudentDownloadResource,
+} from "@/components/student/downloads/types"
 import {
   DEMO_QUESTION_PAPERS,
   QuestionPaperItem,
@@ -10,18 +15,75 @@ import {
 
 export const dynamic = "force-dynamic"
 
+interface QuestionPaperDbRecord {
+  id: string
+  title: string
+  description: string | null
+  category: string
+  subject: string | null
+  year: number | null
+  maxMarks: number
+  durationMinutes: number | null
+  fileUrl: string
+  fileSizeBytes: number | null
+  isPublished: boolean
+  downloadsCount?: number | null
+  createdAt?: Date | string | null
+}
+
 export default async function StudentDownloadsPage() {
   const user = await requireStudent("/student/downloads")
   let groups: StudentDownloadGroup[] = []
   let libraryPapers: QuestionPaperItem[] = []
 
   try {
-    const [registrations, records] = await Promise.all([
+    const questionPaperDelegate = (
+      prisma as unknown as {
+        questionPaper?: {
+          findMany: (args: {
+            where: { isPublished: boolean }
+            orderBy: { createdAt: "desc" }
+          }) => Promise<QuestionPaperDbRecord[]>
+        }
+      }
+    ).questionPaper
+
+    const [rawRegistrations, records] = await Promise.all([
       prisma.testRegistration.findMany({
-        where: { userId: user.id, status: "ACTIVE" },
+        where: {
+          userId: user.id,
+          status: {
+            in: [RegistrationStatus.ACTIVE, RegistrationStatus.COMPLETED],
+          },
+          OR: [{ payment: null }, { payment: { status: "COMPLETED" } }],
+        },
         orderBy: { registeredAt: "desc" },
         select: {
+          id: true,
+          testId: true,
           testSeriesId: true,
+          payment: {
+            select: { status: true },
+          },
+          test: {
+            select: {
+              id: true,
+              title: true,
+              subject: true,
+              price: true,
+              isStandalone: true,
+              testSeriesId: true,
+              questionPaperUrl: true,
+              answerSheetUrl: true,
+              createdAt: true,
+              testSeries: {
+                select: {
+                  id: true,
+                  title: true,
+                },
+              },
+            },
+          },
           testSeries: {
             select: {
               id: true,
@@ -47,64 +109,172 @@ export default async function StudentDownloadsPage() {
                   createdAt: true,
                 },
               },
+              tests: {
+                where: { isPublished: true },
+                orderBy: { order: "asc" },
+                select: {
+                  id: true,
+                  title: true,
+                  subject: true,
+                  questionPaperUrl: true,
+                  answerSheetUrl: true,
+                  createdAt: true,
+                },
+              },
             },
           },
         },
       }),
-      (prisma as any).questionPaper.findMany({
-        where: { isPublished: true },
-        orderBy: { createdAt: "desc" },
-      }).catch((err: any) => {
-        console.error("[STUDENT DOWNLOADS QP QUERY ERROR]", err)
-        return []
-      }),
+      questionPaperDelegate
+        ? questionPaperDelegate
+            .findMany({
+              where: { isPublished: true },
+              orderBy: { createdAt: "desc" },
+            })
+            .catch((err: unknown) => {
+              console.error("[STUDENT DOWNLOADS QP QUERY ERROR]", err)
+              return [] as QuestionPaperDbRecord[]
+            })
+        : Promise.resolve([] as QuestionPaperDbRecord[]),
     ])
 
-    const seen = new Set<string>()
-    groups = registrations
-      .filter((r) => r.testSeries != null)
-      .map((registration) => ({
-        testSeriesId: registration.testSeriesId || registration.testSeries!.id,
-        testTitle: registration.testSeries!.title,
-        resources: [
-          ...registration.testSeries!.papers.map((paper) => ({
+    const registrations = filterEligibleStudentRegistrations(
+      rawRegistrations.map((reg) => ({
+        ...reg,
+        hasCompletedPayment: reg.payment?.status === "COMPLETED",
+      }))
+    )
+
+    const seenFileKeys = new Set<string>()
+    const groupMap = new Map<string, StudentDownloadGroup>()
+
+    const appendResource = (
+      groupId: string,
+      groupTitle: string,
+      resource: StudentDownloadResource
+    ) => {
+      if (!resource.fileUrl) return
+      const dedupeKey = `${groupId}:${resource.type}:${resource.fileUrl}`
+      if (seenFileKeys.has(dedupeKey)) return
+      seenFileKeys.add(dedupeKey)
+
+      const existing = groupMap.get(groupId)
+      if (existing) {
+        existing.resources.push(resource)
+      } else {
+        groupMap.set(groupId, {
+          testSeriesId: groupId,
+          testTitle: groupTitle,
+          resources: [resource],
+        })
+      }
+    }
+
+    for (const registration of registrations) {
+      // 1. Direct Subject Test enrollment: NEVER expand sibling series papers
+      if (registration.testId && registration.test) {
+        const subjectTest = registration.test
+        const groupId = subjectTest.id
+        const parentTitle = subjectTest.testSeries?.title
+        const groupTitle =
+          parentTitle &&
+          parentTitle.toLowerCase() !== subjectTest.title.toLowerCase()
+            ? `${subjectTest.title} (${parentTitle})`
+            : subjectTest.title
+
+        if (subjectTest.questionPaperUrl) {
+          appendResource(groupId, groupTitle, {
+            id: `test-paper-${subjectTest.id}`,
+            type: "paper",
+            title: `${subjectTest.title} — Question Paper`,
+            fileUrl: normalizePrivateFileUrl(subjectTest.questionPaperUrl) || "",
+            version: 1,
+            createdAt: subjectTest.createdAt.toISOString(),
+          })
+        }
+        if (subjectTest.answerSheetUrl) {
+          appendResource(groupId, groupTitle, {
+            id: `test-template-${subjectTest.id}`,
+            type: "template",
+            title: `${subjectTest.title} — Margin Answer Sheet`,
+            fileUrl: normalizePrivateFileUrl(subjectTest.answerSheetUrl) || "",
+            version: 1,
+            createdAt: subjectTest.createdAt.toISOString(),
+          })
+        }
+        continue
+      }
+
+      // 2. Full Test Series bundle enrollment (`!registration.testId`)
+      if (!registration.testId && registration.testSeries) {
+        const ts = registration.testSeries
+        const groupId = registration.testSeriesId || ts.id
+        const groupTitle = ts.title
+
+        for (const paper of ts.papers) {
+          appendResource(groupId, groupTitle, {
             id: paper.id,
-            type: "paper" as const,
+            type: "paper",
             title: paper.title,
             fileUrl: normalizePrivateFileUrl(paper.fileUrl) || "",
             version: paper.version,
             createdAt: paper.createdAt.toISOString(),
-          })),
-          ...registration.testSeries!.templates.map((template) => ({
+          })
+        }
+
+        for (const template of ts.templates) {
+          appendResource(groupId, groupTitle, {
             id: template.id,
-            type: "template" as const,
+            type: "template",
             title: template.title,
             description: template.description,
             fileUrl: normalizePrivateFileUrl(template.fileUrl) || "",
             version: template.version,
             createdAt: template.createdAt.toISOString(),
-          })),
-        ]
-          .filter((resource) => resource.fileUrl && !seen.has(resource.id))
-          .filter((resource) => {
-            seen.add(resource.id)
-            return true
-          }),
-      }))
-      .filter((group) => group.resources.length > 0)
+          })
+        }
+
+        for (const childTest of ts.tests || []) {
+          if (childTest.questionPaperUrl) {
+            appendResource(groupId, groupTitle, {
+              id: `test-paper-${childTest.id}`,
+              type: "paper",
+              title: `${childTest.title} — Question Paper`,
+              fileUrl: normalizePrivateFileUrl(childTest.questionPaperUrl) || "",
+              version: 1,
+              createdAt: childTest.createdAt.toISOString(),
+            })
+          }
+          if (childTest.answerSheetUrl) {
+            appendResource(groupId, groupTitle, {
+              id: `test-template-${childTest.id}`,
+              type: "template",
+              title: `${childTest.title} — Margin Answer Sheet`,
+              fileUrl: normalizePrivateFileUrl(childTest.answerSheetUrl) || "",
+              version: 1,
+              createdAt: childTest.createdAt.toISOString(),
+            })
+          }
+        }
+      }
+    }
+
+    groups = Array.from(groupMap.values()).filter(
+      (group) => group.resources.length > 0
+    )
 
     if (records && records.length > 0) {
-      libraryPapers = records.map((r: any) => ({
+      libraryPapers = records.map((r) => ({
         id: r.id,
         title: r.title,
-        description: r.description,
-        category: r.category,
-        subject: r.subject,
-        year: r.year,
+        description: r.description ?? "",
+        category: r.category as QuestionPaperItem["category"],
+        subject: r.subject ?? "",
+        year: r.year ?? new Date().getFullYear(),
         maxMarks: r.maxMarks,
-        durationMinutes: r.durationMinutes,
+        durationMinutes: r.durationMinutes ?? 180,
         fileUrl: r.fileUrl,
-        fileSizeBytes: r.fileSizeBytes,
+        fileSizeBytes: r.fileSizeBytes ?? 0,
         isPublished: r.isPublished,
         downloadsCount: r.downloadsCount || 0,
         createdAt: r.createdAt
@@ -131,7 +301,15 @@ export default async function StudentDownloadsPage() {
         title: qp.title,
         category: qp.category,
         maxMarks: qp.maxMarks,
-        description: `${qp.category}${qp.subject ? ` · ${qp.subject}` : ""}${qp.year ? ` · ${qp.year}` : ""} · ${qp.maxMarks} Marks${qp.durationMinutes ? ` · ${qp.durationMinutes} Mins` : ""}`,
+        description: [
+          qp.category,
+          qp.subject || null,
+          qp.year ? String(qp.year) : null,
+          `${qp.maxMarks} Marks`,
+          qp.durationMinutes ? `${qp.durationMinutes} Mins` : null,
+        ]
+          .filter(Boolean)
+          .join(" / "),
         fileUrl: qp.fileUrl,
         version: 1,
         createdAt: qp.createdAt,

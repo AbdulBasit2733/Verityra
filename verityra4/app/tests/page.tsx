@@ -2,7 +2,11 @@ import { prisma } from "@/lib/prisma"
 import { Badge } from "@/components/ui/badge"
 import { TestCatalogClient } from "@/components/test-catalog-client"
 import { BRAND_CONFIG } from "@/lib/brand"
-import { buildCatalogItems } from "@/lib/test-catalog-projection"
+import {
+  buildCatalogItems,
+  type SeriesRecord,
+  type TestRecord,
+} from "@/lib/test-catalog-projection"
 import { DEMO_SERIES, DEMO_STANDALONE_TESTS } from "@/lib/test-catalog-demo"
 
 export const revalidate = 300
@@ -23,8 +27,8 @@ const testSelect = {
 } as const
 
 export default async function TestsCatalogPage() {
-  let seriesList: any[] = []
-  let standaloneTests: any[] = []
+  let seriesList: SeriesRecord[] = []
+  let standaloneTests: TestRecord[] = []
 
   try {
     ;[seriesList, standaloneTests] = await Promise.all([

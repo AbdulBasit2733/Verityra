@@ -589,7 +589,24 @@ export async function adminTriggerRefundAction(params: {
         await tx.testRegistration.updateMany({
           where: {
             userId: payment.userId,
-            testSeriesId: payment.testSeriesId,
+            ...(payment.testId
+              ? { testId: payment.testId }
+              : { testSeriesId: payment.testSeriesId, testId: null }),
+          },
+          data: {
+            status: RegistrationStatus.CANCELLED,
+            maxAttempts: 0,
+          },
+        })
+      }
+
+      // Also revoke lazy submission-created child-test registrations when a full bundle is refunded
+      if (!payment.testId && payment.testSeriesId) {
+        await tx.testRegistration.updateMany({
+          where: {
+            userId: payment.userId,
+            payment: null,
+            test: { testSeriesId: payment.testSeriesId },
           },
           data: {
             status: RegistrationStatus.CANCELLED,
@@ -655,6 +672,8 @@ export async function adminTriggerRefundAction(params: {
     revalidatePath("/admin/payments")
     revalidatePath("/admin")
     revalidatePath("/student/dashboard")
+    revalidatePath("/student/tests")
+    revalidatePath("/student/downloads")
     if (payment.testSeriesId) {
       revalidatePath(`/student/tests/${payment.testSeriesId}`)
       revalidatePath(`/tests/${payment.testSeriesId}`)

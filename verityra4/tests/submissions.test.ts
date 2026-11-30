@@ -6,9 +6,11 @@ import {
   isSafeStorageObjectPath,
 } from "../lib/supabase"
 import {
+  filterEligibleStudentRegistrations,
   flattenRegistrationsToSubjectTests,
   resolveSubjectAndSeriesDisplay,
 } from "../lib/student-test-display"
+import { hasValidTestRegistration } from "../lib/test-access"
 
 export function runSubmissionTests() {
   const suite = new TestSuite(
@@ -474,6 +476,258 @@ export function runSubmissionTests() {
       )
       assert.equal(flattened[1].latestMarksAwarded, null)
       assert.equal(flattened[1].maxMarks, 80)
+    }
+  )
+
+  suite.test(
+    "10-Subject Series & Individual Purchase Edge Cases: Expands all 10 bundle tests, isolates single/dirty regs, upgrades cleanly, and propagates extra attempts",
+    () => {
+      const tenTests = Array.from({ length: 10 }, (_, idx) => ({
+        id: `test-subj-${idx + 1}`,
+        title: `Class 10 Complete Series — Subject ${idx + 1} Mock`,
+        subject: `Subject ${idx + 1}`,
+        price: 9900,
+        maxMarks: 80,
+        durationMinutes: 180,
+        maxAttempts: 3,
+        isPublished: true,
+      }))
+
+      // 1. Buying a 10-subject series renders all 10 subjects with seriesTitle & BUNDLE origin
+      const tenFlattened = flattenRegistrationsToSubjectTests([
+        {
+          id: "reg-10-bundle",
+          testId: null,
+          testSeriesId: "series-10",
+          attemptsUsed: 0,
+          maxAttempts: 4, // Admin granted +1 extra attempt on bundle
+          registeredAt: "2026-11-30T08:00:00Z",
+          hasCompletedPayment: true,
+          testSeries: {
+            id: "series-10",
+            title: "Class 10 Complete Series",
+            type: "BUNDLE",
+            bundlePrice: 49900,
+            standard: "10th",
+            maxMarks: 800,
+            durationMinutes: 1800,
+            tests: tenTests,
+          },
+          submissions: [],
+        },
+      ])
+      assert.equal(tenFlattened.length, 10)
+      assert.equal(tenFlattened[0].seriesTitle, "Class 10 Complete Series")
+      assert.equal(tenFlattened[0].enrollmentOrigin, "BUNDLE")
+      assert.equal(
+        tenFlattened[0].maxAttempts,
+        4,
+        "Admin extra attempt on bundle propagates over default 3"
+      )
+
+      // 2. Buying 2 individual subject tests (including a legacy dirty row with testSeriesId populated)
+      // renders ONLY those 2 subjects, never leaking the other 8
+      const twoSingles = flattenRegistrationsToSubjectTests([
+        {
+          id: "reg-dirty-1",
+          testId: "test-subj-1",
+          testSeriesId: "series-10", // legacy dirty column
+          attemptsUsed: 1,
+          maxAttempts: 3,
+          registeredAt: "2026-11-28T08:00:00Z",
+          hasCompletedPayment: true,
+          test: {
+            ...tenTests[0],
+            testSeries: {
+              id: "series-10",
+              title: "Class 10 Complete Series",
+              standard: "10th",
+            },
+          },
+          testSeries: {
+            id: "series-10",
+            title: "Class 10 Complete Series",
+            maxMarks: 800,
+            durationMinutes: 1800,
+            tests: tenTests,
+          },
+          submissions: [],
+        },
+        {
+          id: "reg-clean-2",
+          testId: "test-subj-2",
+          testSeriesId: null,
+          attemptsUsed: 0,
+          maxAttempts: 3,
+          registeredAt: "2026-11-29T08:00:00Z",
+          hasCompletedPayment: true,
+          test: {
+            ...tenTests[1],
+            testSeries: {
+              id: "series-10",
+              title: "Class 10 Complete Series",
+              standard: "10th",
+            },
+          },
+          submissions: [],
+        },
+      ])
+      assert.equal(twoSingles.length, 2)
+      assert.equal(twoSingles[0].enrollmentOrigin, "SINGLE_TEST")
+      assert.equal(twoSingles[1].enrollmentOrigin, "SINGLE_TEST")
+
+      // 3. Upgrade: Bought Subject 1 earlier (1 attempt used, score 72/80), THEN bought 10-test bundle later
+      // Note: Bundle registration is NEWER so it appears FIRST in registeredAt DESC order!
+      const upgraded = flattenRegistrationsToSubjectTests([
+        {
+          id: "reg-bundle-newer",
+          testId: null,
+          testSeriesId: "series-10",
+          attemptsUsed: 0,
+          maxAttempts: 5,
+          registeredAt: "2026-11-30T10:00:00Z",
+          hasCompletedPayment: true,
+          testSeries: {
+            id: "series-10",
+            title: "Class 10 Complete Series",
+            type: "BUNDLE",
+            bundlePrice: 49900,
+            standard: "10th",
+            maxMarks: 800,
+            durationMinutes: 1800,
+            tests: [
+              ...tenTests.slice(0, 9),
+              { ...tenTests[9], isPublished: false }, // Draft test with 0 submissions -> hidden
+            ],
+          },
+          submissions: [],
+        },
+        {
+          id: "reg-subj1-older",
+          testId: "test-subj-1",
+          testSeriesId: null,
+          attemptsUsed: 1,
+          maxAttempts: 3,
+          registeredAt: "2026-11-20T10:00:00Z",
+          hasCompletedPayment: true,
+          test: {
+            ...tenTests[0],
+            isPublished: false, // Even if later unpublished, student attempted it so keep visible!
+            testSeries: {
+              id: "series-10",
+              title: "Class 10 Complete Series",
+              standard: "10th",
+            },
+          },
+          submissions: [
+            {
+              id: "sub-s1",
+              testId: "test-subj-1",
+              attemptNumber: 1,
+              status: "COMPLETED",
+              evaluation: {
+                totalMarksAwarded: 72,
+                maxMarks: 80,
+                percentage: 90,
+              },
+            },
+          ],
+        },
+      ])
+      assert.equal(upgraded.length, 9, "9 visible subjects (draft #10 hidden)")
+      const mergedSubj1 = upgraded.find((r) => r.testId === "test-subj-1")!
+      assert.equal(mergedSubj1.attemptsUsed, 1)
+      assert.equal(mergedSubj1.maxAttempts, 5)
+      assert.equal(mergedSubj1.latestMarksAwarded, 72)
+      assert.equal(mergedSubj1.enrollmentOrigin, "BUNDLE")
+
+      // 4. Empty bundle (0 published tests yet) flags isPendingCatalogContainer
+      const pendingBundle = flattenRegistrationsToSubjectTests([
+        {
+          id: "reg-empty-bundle",
+          testId: null,
+          testSeriesId: "series-upcoming",
+          attemptsUsed: 0,
+          maxAttempts: 3,
+          registeredAt: "2026-11-30T11:00:00Z",
+          hasCompletedPayment: true,
+          testSeries: {
+            id: "series-upcoming",
+            title: "NEET 2027 Upcoming Series",
+            type: "BUNDLE",
+            standard: "NEET",
+            maxMarks: 720,
+            durationMinutes: 180,
+            tests: [{ ...tenTests[0], isPublished: false }],
+          },
+          submissions: [],
+        },
+      ])
+      assert.equal(pendingBundle.length, 1)
+      assert.equal(pendingBundle[0].isPendingCatalogContainer, true)
+
+      // 5. Refunded bundle orphan filter: lazy unpaid direct reg for paid test is excluded when bundle is gone
+      const eligible = filterEligibleStudentRegistrations([
+        {
+          id: "lazy-orphan",
+          testId: "test-subj-1",
+          testSeriesId: null,
+          attemptsUsed: 1,
+          maxAttempts: 3,
+          registeredAt: "2026-11-25T10:00:00Z",
+          hasCompletedPayment: false,
+          test: {
+            ...tenTests[0],
+            price: 9900,
+            testSeries: { id: "series-10", title: "Class 10 Complete Series" },
+          },
+          submissions: [],
+        },
+        {
+          id: "free-standalone",
+          testId: "test-free",
+          testSeriesId: null,
+          attemptsUsed: 0,
+          maxAttempts: 3,
+          registeredAt: "2026-11-26T10:00:00Z",
+          hasCompletedPayment: false,
+          test: {
+            id: "test-free",
+            title: "Free Diagnostic",
+            subject: "Science",
+            price: 0,
+            maxMarks: 40,
+            durationMinutes: 60,
+          },
+          submissions: [],
+        },
+      ])
+      assert.equal(eligible.length, 1)
+      assert.equal(eligible[0].id, "free-standalone")
+
+      // 6. Access control helper: COMPLETED status is readable, dirty testId!=null row does NOT grant sibling access
+      const dirtyRegs = [
+        {
+          testId: "test-subj-1",
+          testSeriesId: "series-10",
+          status: "COMPLETED",
+        },
+      ]
+      assert.equal(
+        hasValidTestRegistration(dirtyRegs, {
+          id: "test-subj-1",
+          testSeriesId: "series-10",
+        }).hasAccess,
+        true
+      )
+      assert.equal(
+        hasValidTestRegistration(dirtyRegs, {
+          id: "test-subj-2",
+          testSeriesId: "series-10",
+        }).hasAccess,
+        false,
+        "Dirty single-test row must NOT leak sibling subject access"
+      )
     }
   )
 

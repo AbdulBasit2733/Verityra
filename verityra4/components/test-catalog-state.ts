@@ -116,16 +116,43 @@ export function useTestCatalogState(items: TestCatalogItem[]) {
     })
   }, [nonFormatMatches, formatFilter, sortBy])
 
-  React.useEffect(
-    () => setCurrentPage(1),
-    [searchQuery, pricingFilter, formatFilter, standardFilter, categoryFilter, sortBy]
-  )
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize))
+  const effectivePage = Math.min(currentPage, totalPages)
 
   const pageItems = React.useMemo(
     () =>
-      filteredItems.slice((currentPage - 1) * pageSize, currentPage * pageSize),
-    [filteredItems, currentPage, pageSize]
+      filteredItems.slice(
+        (effectivePage - 1) * pageSize,
+        effectivePage * pageSize
+      ),
+    [filteredItems, effectivePage, pageSize]
   )
+
+  const updateSearchQuery = React.useCallback((v: string) => {
+    setSearchQuery(v)
+    setCurrentPage(1)
+  }, [])
+  const updatePricingFilter = React.useCallback((v: "ALL" | "FREE" | "PAID") => {
+    setPricingFilter(v)
+    setCurrentPage(1)
+  }, [])
+  const updateFormatFilter = React.useCallback((v: CatalogFormat) => {
+    setFormatFilter(v)
+    setCurrentPage(1)
+  }, [])
+  const updateStandardFilter = React.useCallback((v: string) => {
+    setStandardFilter(v)
+    setCurrentPage(1)
+  }, [])
+  const updateCategoryFilter = React.useCallback((v: string) => {
+    setCategoryFilter(v)
+    setCurrentPage(1)
+  }, [])
+  const updateSortBy = React.useCallback((v: CatalogSort) => {
+    setSortBy(v)
+    setCurrentPage(1)
+  }, [])
+
   const reset = () => {
     setSearchQuery("")
     setPricingFilter("ALL")
@@ -138,18 +165,18 @@ export function useTestCatalogState(items: TestCatalogItem[]) {
 
   return {
     searchQuery,
-    setSearchQuery,
+    setSearchQuery: updateSearchQuery,
     pricingFilter,
-    setPricingFilter,
+    setPricingFilter: updatePricingFilter,
     formatFilter,
-    setFormatFilter,
+    setFormatFilter: updateFormatFilter,
     standardFilter,
-    setStandardFilter,
+    setStandardFilter: updateStandardFilter,
     categoryFilter,
-    setCategoryFilter,
+    setCategoryFilter: updateCategoryFilter,
     sortBy,
-    setSortBy,
-    currentPage,
+    setSortBy: updateSortBy,
+    currentPage: effectivePage,
     setCurrentPage,
     pageSize,
     setPageSize,

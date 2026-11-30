@@ -15,7 +15,7 @@ export interface FulfillCapturedPaymentParams {
   bankReference?: string | null
   actorType: "STUDENT_CLIENT" | "GATEWAY_WEBHOOK" | "ADMIN_USER" | "SYSTEM"
   actorId?: string | null
-  rawPayload?: any
+  rawPayload?: unknown
   customDetails?: string
   details?: string
 }
@@ -44,7 +44,7 @@ export async function fulfillCapturedPayment(
       let itemTitle = "Test Series"
       let maxAttempts = 3
       let amountPaise = 0
-      let registration: any = null
+      let registration: { id: string } | null = null
 
       if (params.testId) {
         // Individual subject test purchase
@@ -73,19 +73,29 @@ export async function fulfillCapturedPayment(
           create: {
             userId: params.userId,
             testId: params.testId,
-            testSeriesId: test?.testSeriesId,
+            testSeriesId: null,
             status: RegistrationStatus.ACTIVE,
             attemptsUsed: 0,
             maxAttempts,
           },
           update: {
+            testSeriesId: null,
             status: RegistrationStatus.ACTIVE,
             attemptsUsed: 0,
             maxAttempts,
           },
         })
       } else {
-        // Complete series bundle purchase
+        // Complete series bundle purchase: clear any legacy dirty testSeriesId on single-test rows first
+        await tx.testRegistration.updateMany({
+          where: {
+            userId: params.userId,
+            testSeriesId: params.testSeriesId || "",
+            testId: { not: null },
+          },
+          data: { testSeriesId: null },
+        })
+
         const testSeries = await tx.testSeries.findUnique({
           where: { id: params.testSeriesId || "" },
           select: {
@@ -111,11 +121,13 @@ export async function fulfillCapturedPayment(
           create: {
             userId: params.userId,
             testSeriesId: params.testSeriesId,
+            testId: null,
             status: RegistrationStatus.ACTIVE,
             attemptsUsed: 0,
             maxAttempts,
           },
           update: {
+            testId: null,
             status: RegistrationStatus.ACTIVE,
             attemptsUsed: 0,
             maxAttempts,
@@ -258,6 +270,7 @@ export async function fulfillCapturedPayment(
       }
       revalidatePath("/student/dashboard")
       revalidatePath("/student/tests")
+      revalidatePath("/student/downloads")
       revalidatePath("/admin/payments")
     } catch (revalidateErr) {
       // Revalidation warning during non-request contexts
@@ -272,13 +285,15 @@ export async function fulfillCapturedPayment(
       alreadyCompleted: txResult.alreadyCompleted,
       registrationId: txResult.registrationId,
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[fulfillCapturedPayment] Transaction error:", error)
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Payment fulfillment transaction failed. Please retry verification."
     return {
       success: false,
-      error:
-        error?.message ||
-        "Payment fulfillment transaction failed. Please retry verification.",
+      error: message,
     }
   }
 }

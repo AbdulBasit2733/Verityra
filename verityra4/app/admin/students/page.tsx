@@ -6,8 +6,18 @@ import {
 
 export const dynamic = "force-dynamic"
 
+interface AdminRegistrationQueryRow {
+  id: string
+  attemptsUsed: number
+  maxAttempts: number
+  registeredAt: Date | string
+  user: { name: string | null; email: string | null } | null
+  test: { title: string; subject: string } | null
+  testSeries: { title: string } | null
+}
+
 export default async function AdminStudentsPage() {
-  let registrations: any[] = []
+  let registrations: AdminRegistrationQueryRow[] = []
 
   try {
     registrations = await prisma.testRegistration.findMany({
@@ -20,6 +30,9 @@ export default async function AdminStudentsPage() {
         user: {
           select: { name: true, email: true },
         },
+        test: {
+          select: { title: true, subject: true },
+        },
         testSeries: {
           select: { title: true },
         },
@@ -27,7 +40,10 @@ export default async function AdminStudentsPage() {
       orderBy: { registeredAt: "desc" },
     })
   } catch (error) {
-    console.error("[AdminStudentsPage] Database query error, using fallback:", error)
+    console.error(
+      "[AdminStudentsPage] Database query error, using fallback:",
+      error
+    )
     registrations = [
       {
         id: "demo-reg-1",
@@ -35,20 +51,31 @@ export default async function AdminStudentsPage() {
         maxAttempts: 3,
         registeredAt: new Date(),
         user: { name: "Aarav Sharma", email: "aarav@example.com" },
-        testSeries: { title: "UPSC Civil Services GS I Mock", maxMarks: 250 },
+        test: null,
+        testSeries: { title: "CBSE Class 10 Mathematics Full Syllabus Mock" },
       },
     ]
   }
 
-  const rows: AdminStudentRegistrationRow[] = registrations.map((reg) => ({
-    id: reg.id,
-    studentName: reg.user?.name || "Student",
-    studentEmail: reg.user?.email || "",
-    testTitle: reg.testSeries?.title || "Mock Examination",
-    attemptsUsed: reg.attemptsUsed,
-    maxAttempts: reg.maxAttempts,
-    registeredAt: new Date(reg.registeredAt).toISOString(),
-  }))
+  const rows: AdminStudentRegistrationRow[] = registrations.map((reg) => {
+    const subjectTitle = reg.test?.title || null
+    const seriesTitle = reg.testSeries?.title || null
+    const testTitle = subjectTitle
+      ? seriesTitle && seriesTitle.toLowerCase() !== subjectTitle.toLowerCase()
+        ? `${subjectTitle} (${seriesTitle})`
+        : subjectTitle
+      : seriesTitle || "Subject Test"
+
+    return {
+      id: reg.id,
+      studentName: reg.user?.name || "Student",
+      studentEmail: reg.user?.email || "",
+      testTitle,
+      attemptsUsed: reg.attemptsUsed,
+      maxAttempts: reg.maxAttempts,
+      registeredAt: new Date(reg.registeredAt).toISOString(),
+    }
+  })
 
   return <AdminStudentsClient registrations={rows} />
 }

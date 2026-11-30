@@ -13,13 +13,34 @@ import {
 import { normalizePrivateFileUrl } from "@/lib/supabase"
 import { PaymentStatus, RegistrationStatus } from "@prisma/client"
 import { getStudentAccessibleTestIds } from "@/lib/test-access"
-import { resolveEffectiveBundlePrice } from "@/lib/test-catalog-projection"
+import {
+  resolveEffectiveBundlePrice,
+  type SeriesRecord,
+  type TestRecord,
+} from "@/lib/test-catalog-projection"
 import { DEMO_SERIES, DEMO_STANDALONE_TESTS } from "@/lib/test-catalog-demo"
 
 export const dynamic = "force-dynamic"
 
 const DEFAULT_INSTRUCTIONS =
   "1. Number all responses clearly inside the left margin.\n2. Write on the official answer sheet template and keep clear margins.\n3. Scan all pages upright into a single clear PDF before uploading."
+
+interface DetailTemplateRecord {
+  id: string
+  title: string
+  fileUrl: string
+  templateRequired?: boolean | null
+}
+
+type DetailTestRecord = TestRecord & {
+  testSeriesId?: string | null
+  answerSheetUrl?: string | null
+}
+
+type DetailSeriesRecord = SeriesRecord & {
+  templates?: DetailTemplateRecord[]
+  tests?: DetailTestRecord[]
+}
 
 const testSelect = {
   id: true,
@@ -40,7 +61,7 @@ const seriesInclude = {
   tests: {
     where: { isPublished: true },
     select: testSelect,
-    orderBy: { order: "asc" },
+    orderBy: { order: "asc" as const },
   },
 } as const
 
@@ -50,9 +71,9 @@ export default async function TestDetailsPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  let user: any = null
-  let series: any = null
-  let test: any = null
+  let user: { id: string } | null = null
+  let series: DetailSeriesRecord | null = null
+  let test: DetailTestRecord | null = null
 
   try {
     const [resolvedUser, resolvedSeries, resolvedTest] = await Promise.all([
@@ -100,10 +121,14 @@ export default async function TestDetailsPage({
 
   // A subject test URL pre-selects that subject inside its parent series page.
   const selectedTestId: string | null =
-    test && (series?.tests || []).some((t: any) => t.id === test.id)
+    test && (series?.tests || []).some((t) => t.id === test.id)
       ? test.id
       : null
-  const childTests: any[] = series ? series.tests || [] : test ? [test] : []
+  const childTests: DetailTestRecord[] = series
+    ? series.tests || []
+    : test
+      ? [test]
+      : []
 
   let seriesOwned = false
   let ownedTestIds = new Set<string>()
@@ -111,9 +136,11 @@ export default async function TestDetailsPage({
     try {
       ownedTestIds = await getStudentAccessibleTestIds(user.id)
       if (series) {
-        const registration = await prisma.testRegistration.findUnique({
+        const registration = await prisma.testRegistration.findFirst({
           where: {
-            userId_testSeriesId: { userId: user.id, testSeriesId: series.id },
+            userId: user.id,
+            testSeriesId: series.id,
+            testId: null,
           },
           include: { payment: { select: { status: true } } },
         })
@@ -129,7 +156,7 @@ export default async function TestDetailsPage({
     }
   }
 
-  const tests: DetailTest[] = childTests.map((t: any) => ({
+  const tests: DetailTest[] = childTests.map((t) => ({
     id: t.id,
     title: t.title,
     subject: t.subject,
@@ -143,7 +170,7 @@ export default async function TestDetailsPage({
   }))
 
   const templates: DetailTemplate[] = series
-    ? (series.templates || []).map((tpl: any) => {
+    ? (series.templates || []).map((tpl) => {
         const fileUrl = normalizePrivateFileUrl(tpl.fileUrl) || "#"
         return {
           id: tpl.id,
@@ -174,7 +201,7 @@ export default async function TestDetailsPage({
       <main className="flex-1">
         <TestSeriesDetailClient
           header={{
-            title: series?.title ?? test.title,
+            title: series?.title ?? test?.title ?? "Subject Test",
             description: series?.description || test?.description || "",
             standard: series?.standard ?? null,
             stream: series?.stream ?? null,

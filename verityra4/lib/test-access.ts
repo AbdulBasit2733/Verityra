@@ -9,11 +9,44 @@ export interface TestAccessResult {
   bundleTitle?: string
 }
 
+const VALID_READ_STATUSES: RegistrationStatus[] = [
+  RegistrationStatus.ACTIVE,
+  RegistrationStatus.COMPLETED,
+]
+
+export function hasValidTestRegistration(
+  registrations: Array<{
+    testId?: string | null
+    testSeriesId?: string | null
+    status: string
+  }>,
+  targetTest: { id: string; testSeriesId?: string | null }
+): {
+  hasAccess: boolean
+  isDirectEnrollment: boolean
+  isBundleEnrollment: boolean
+} {
+  const valid = registrations.filter(
+    (r) => r.status === "ACTIVE" || r.status === "COMPLETED"
+  )
+  const isDirect = valid.some((r) => r.testId === targetTest.id)
+  const isBundle = Boolean(
+    targetTest.testSeriesId &&
+      valid.some(
+        (r) => !r.testId && r.testSeriesId === targetTest.testSeriesId
+      )
+  )
+  return {
+    hasAccess: isDirect || isBundle,
+    isDirectEnrollment: isDirect,
+    isBundleEnrollment: isBundle,
+  }
+}
+
 /**
  * Checks whether a candidate has access to an individual subject test.
- * A candidate has access if:
- * 1. The candidate has an active registration specifically for this test (`testId`).
- * 2. OR the candidate has an active registration for the parent test series bundle (`testSeriesId`).
+ * Access is granted by an active/completed direct registration (`testId`)
+ * OR an active/completed parent bundle registration (`testSeriesId` with `testId: null`).
  */
 export async function checkStudentTestAccess(
   userId: string,
@@ -29,19 +62,21 @@ export async function checkStudentTestAccess(
 
     if (!test) return false
 
-    const registration = await prisma.testRegistration.findFirst({
+    const registrations = await prisma.testRegistration.findMany({
       where: {
         userId,
-        status: RegistrationStatus.ACTIVE,
+        status: { in: VALID_READ_STATUSES },
         OR: [
           { testId: test.id },
-          ...(test.testSeriesId ? [{ testSeriesId: test.testSeriesId }] : []),
+          ...(test.testSeriesId
+            ? [{ testSeriesId: test.testSeriesId, testId: null }]
+            : []),
         ],
       },
-      select: { id: true },
+      select: { testId: true, testSeriesId: true, status: true },
     })
 
-    return Boolean(registration)
+    return hasValidTestRegistration(registrations, test).hasAccess
   } catch (error) {
     console.error("[checkStudentTestAccess] Error verifying access:", error)
     return false
@@ -56,7 +91,11 @@ export async function getTestAccessStatus(
   testId: string
 ): Promise<TestAccessResult> {
   if (!userId || !testId) {
-    return { hasAccess: false, isDirectEnrollment: false, isBundleEnrollment: false }
+    return {
+      hasAccess: false,
+      isDirectEnrollment: false,
+      isBundleEnrollment: false,
+    }
   }
 
   try {
@@ -70,39 +109,51 @@ export async function getTestAccessStatus(
     })
 
     if (!test) {
-      return { hasAccess: false, isDirectEnrollment: false, isBundleEnrollment: false }
+      return {
+        hasAccess: false,
+        isDirectEnrollment: false,
+        isBundleEnrollment: false,
+      }
     }
 
     const registrations = await prisma.testRegistration.findMany({
       where: {
         userId,
-        status: RegistrationStatus.ACTIVE,
+        status: { in: VALID_READ_STATUSES },
         OR: [
           { testId: test.id },
-          ...(test.testSeriesId ? [{ testSeriesId: test.testSeriesId }] : []),
+          ...(test.testSeriesId
+            ? [{ testSeriesId: test.testSeriesId, testId: null }]
+            : []),
         ],
       },
       select: {
         testId: true,
         testSeriesId: true,
+        status: true,
       },
     })
 
-    const isDirect = registrations.some((r) => r.testId === test.id)
-    const isBundle = registrations.some(
-      (r) => r.testSeriesId === test.testSeriesId
-    )
+    const resolved = hasValidTestRegistration(registrations, test)
 
     return {
-      hasAccess: isDirect || isBundle,
-      isDirectEnrollment: isDirect,
-      isBundleEnrollment: isBundle,
-      bundleId: (isBundle && test.testSeriesId) ? test.testSeriesId : undefined,
-      bundleTitle: (isBundle && test.testSeries) ? test.testSeries.title : undefined,
+      ...resolved,
+      bundleId:
+        resolved.isBundleEnrollment && test.testSeriesId
+          ? test.testSeriesId
+          : undefined,
+      bundleTitle:
+        resolved.isBundleEnrollment && test.testSeries
+          ? test.testSeries.title
+          : undefined,
     }
   } catch (error) {
     console.error("[getTestAccessStatus] Error checking access status:", error)
-    return { hasAccess: false, isDirectEnrollment: false, isBundleEnrollment: false }
+    return {
+      hasAccess: false,
+      isDirectEnrollment: false,
+      isBundleEnrollment: false,
+    }
   }
 }
 
@@ -118,14 +169,17 @@ export async function getStudentAccessibleTestIds(
     const registrations = await prisma.testRegistration.findMany({
       where: {
         userId,
-        status: RegistrationStatus.ACTIVE,
+        status: { in: VALID_READ_STATUSES },
       },
       select: {
         testId: true,
         testSeriesId: true,
         testSeries: {
           select: {
-            tests: { select: { id: true } },
+            tests: {
+              where: { isPublished: true },
+              select: { id: true },
+            },
           },
         },
       },
@@ -136,6 +190,7 @@ export async function getStudentAccessibleTestIds(
     for (const reg of registrations) {
       if (reg.testId) {
         accessibleIds.add(reg.testId)
+        continue
       }
       if (reg.testSeries?.tests) {
         for (const childTest of reg.testSeries.tests) {
@@ -146,7 +201,10 @@ export async function getStudentAccessibleTestIds(
 
     return accessibleIds
   } catch (error) {
-    console.error("[getStudentAccessibleTestIds] Error fetching accessible tests:", error)
+    console.error(
+      "[getStudentAccessibleTestIds] Error fetching accessible tests:",
+      error
+    )
     return new Set()
   }
 }

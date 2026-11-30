@@ -97,12 +97,11 @@ async function resolveSubmissionContext(userId: string, testSeriesId: string) {
           },
         })
       : Promise.resolve(null),
-    prisma.testRegistration.findUnique({
+    prisma.testRegistration.findFirst({
       where: {
-        userId_testSeriesId: {
-          userId,
-          testSeriesId: resolvedTestSeriesId,
-        },
+        userId,
+        testSeriesId: resolvedTestSeriesId,
+        testId: null,
       },
       include: {
         testSeries: {
@@ -112,10 +111,14 @@ async function resolveSubmissionContext(userId: string, testSeriesId: string) {
     }),
   ])
 
-  const hasDirectAccess =
-    directTestRegistration?.status === RegistrationStatus.ACTIVE
-  const hasBundleAccess =
-    bundleRegistration?.status === RegistrationStatus.ACTIVE
+  const hasDirectAccess = Boolean(
+    directTestRegistration &&
+      directTestRegistration.status !== RegistrationStatus.CANCELLED
+  )
+  const hasBundleAccess = Boolean(
+    bundleRegistration &&
+      bundleRegistration.status !== RegistrationStatus.CANCELLED
+  )
 
   if (!hasDirectAccess && !hasBundleAccess) {
     return {
@@ -238,8 +241,15 @@ export async function prepareAnswerSheetUploadAction(input: {
 
   const maxAttempts = ctx.childTest
     ? ctx.directTestRegistration && ctx.hasDirectAccess
-      ? ctx.directTestRegistration.maxAttempts
-      : ctx.childTest.maxAttempts || ctx.bundleRegistration?.maxAttempts || 3
+      ? Math.max(
+          ctx.directTestRegistration.maxAttempts || 0,
+          ctx.bundleRegistration?.maxAttempts || 0,
+          ctx.childTest.maxAttempts || 0
+        ) || 3
+      : Math.max(
+          ctx.childTest.maxAttempts || 0,
+          ctx.bundleRegistration?.maxAttempts || 0
+        ) || 3
     : ctx.bundleRegistration!.maxAttempts
 
   if (attemptsUsed >= maxAttempts) {
@@ -392,7 +402,10 @@ export async function submitAnswerSheetAction(
           })
         : 0
       const resolvedMaxAttempts =
-        childTest.maxAttempts || bundleRegistration?.maxAttempts || 3
+        Math.max(
+          childTest.maxAttempts || 0,
+          bundleRegistration?.maxAttempts || 0
+        ) || 3
 
       activeRegistration = await prisma.testRegistration.upsert({
         where: {
@@ -655,6 +668,7 @@ export async function submitAnswerSheetAction(
   if (resolvedTestSeriesId !== testSeriesId) {
     revalidatePath(`/student/tests/${resolvedTestSeriesId}`)
   }
+  revalidatePath("/student/tests")
   revalidatePath("/student/dashboard")
   revalidatePath("/student/evaluations")
   revalidatePath("/admin/submissions")

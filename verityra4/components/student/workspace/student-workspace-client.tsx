@@ -19,14 +19,17 @@ import { cn } from "@/lib/utils"
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowRight,
   Award,
   BookOpen,
   CheckCircle2,
+  Clock,
   Download,
   Eye,
   FileCheck2,
   FileText,
   Info,
+  Layers,
   Lock,
   Printer,
   Search,
@@ -114,12 +117,24 @@ export interface WorkspaceResourceItem {
   fileUrl: string
 }
 
+export interface WorkspaceChildSubjectTest {
+  id: string
+  title: string
+  subject: string
+  maxMarks: number
+  durationMinutes?: number
+  attemptsUsed?: number
+  maxAttempts?: number
+  latestMarksAwarded?: number | null
+}
+
 export function StudentWorkspaceClient({
   testSeriesId,
   title,
   seriesTitle,
   subjectName,
   childSubjectTests = [],
+  submissionsBlockedReason = null,
   maxMarks,
   studentInstructions,
   attemptsUsed,
@@ -132,12 +147,8 @@ export function StudentWorkspaceClient({
   title: string
   seriesTitle?: string | null
   subjectName?: string | null
-  childSubjectTests?: Array<{
-    id: string
-    title: string
-    subject: string
-    maxMarks: number
-  }>
+  childSubjectTests?: WorkspaceChildSubjectTest[]
+  submissionsBlockedReason?: string | null
   maxMarks: number
   durationMinutes?: number
   studentInstructions: string
@@ -150,6 +161,7 @@ export function StudentWorkspaceClient({
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
+  const isMultiSubjectHub = childSubjectTests.length > 1
   const attemptsRemaining = Math.max(0, maxAttempts - attemptsUsed)
 
   // Read attempt number from URL, fallback to latest submission or 1
@@ -183,7 +195,11 @@ export function StudentWorkspaceClient({
     submissions.find((s) => s.attemptNumber === selectedAttemptNumber) ||
     submissions[0]
   const [activeTab, setActiveTab] = React.useState<string>(
-    submissions.length > 0 ? "evaluations" : "upload"
+    isMultiSubjectHub
+      ? "subjects"
+      : submissions.length > 0
+        ? "evaluations"
+        : "upload"
   )
   const [selectedRunNumber, setSelectedRunNumber] = React.useState<
     number | null
@@ -252,7 +268,7 @@ export function StudentWorkspaceClient({
   const resolvedTemplates = templates.filter((t) => Boolean(t.fileUrl))
   const isDemoWorkspace =
     testSeriesId.startsWith("demo-") ||
-    testSeriesId.startsWith("upsc-") ||
+    testSeriesId.startsWith("cbse-") ||
     testSeriesId === "test-1"
 
   const [questionQuery, setQuestionQuery] = React.useState("")
@@ -316,6 +332,15 @@ export function StudentWorkspaceClient({
 
             {/* High-Priority Summary Badges: Replaces repetitive stat cards with high-density badges */}
             <div className="flex flex-wrap items-center gap-2">
+              {isMultiSubjectHub && (
+                <Badge
+                  variant="outline"
+                  className="gap-1.5 border-blue-200 bg-blue-50/80 px-2.5 py-0.5 text-xs font-bold text-[#2A6AED] dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300"
+                >
+                  <Layers className="h-3.5 w-3.5" />
+                  <span>{childSubjectTests.length} Subject Tests</span>
+                </Badge>
+              )}
               {subjectName && (
                 <Badge
                   variant="outline"
@@ -332,28 +357,34 @@ export function StudentWorkspaceClient({
                 <span>{maxMarks} Max Marks</span>
               </Badge>
 
-              <Badge
-                variant={attemptsRemaining === 0 ? "destructive" : "secondary"}
-                className={cn(
-                  "gap-1.5 px-2.5 py-0.5 text-xs font-semibold",
-                  attemptsRemaining > 0 &&
-                    "border border-blue-200/80 bg-blue-50 text-[#2A6AED] dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300"
-                )}
-              >
-                <FileCheck2 className="h-3.5 w-3.5" />
-                <span>
-                  Attempt {attemptsUsed} of {maxAttempts} ({attemptsRemaining}{" "}
-                  remaining)
-                </span>
-              </Badge>
+              {!isMultiSubjectHub && (
+                <>
+                  <Badge
+                    variant={
+                      attemptsRemaining === 0 ? "destructive" : "secondary"
+                    }
+                    className={cn(
+                      "gap-1.5 px-2.5 py-0.5 text-xs font-semibold",
+                      attemptsRemaining > 0 &&
+                        "border border-blue-200/80 bg-blue-50 text-[#2A6AED] dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300"
+                    )}
+                  >
+                    <FileCheck2 className="h-3.5 w-3.5" />
+                    <span>
+                      Attempt {attemptsUsed} of {maxAttempts} (
+                      {attemptsRemaining} remaining)
+                    </span>
+                  </Badge>
 
-              <Badge
-                variant="outline"
-                className="gap-1.5 border-emerald-200 bg-emerald-50/80 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400"
-              >
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                <span>{submissions.length} Evaluated</span>
-              </Badge>
+                  <Badge
+                    variant="outline"
+                    className="gap-1.5 border-emerald-200 bg-emerald-50/80 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <span>{submissions.length} Evaluated</span>
+                  </Badge>
+                </>
+              )}
 
               {activeSubmission?.evaluation && (
                 <Badge className="gap-1.5 border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
@@ -373,7 +404,7 @@ export function StudentWorkspaceClient({
 
         {/* Right Header Navigation */}
         <div className="flex shrink-0 items-center gap-2 self-start sm:self-center">
-          {resolvedPapers[0]?.fileUrl && (
+          {resolvedPapers[0]?.fileUrl && !isMultiSubjectHub && (
             <Button
               type="button"
               variant="outline"
@@ -396,95 +427,99 @@ export function StudentWorkspaceClient({
               Paper
             </Button>
           )}
-          <Link href="/student/dashboard">
+          <Link href="/student/tests">
             <Button
               variant="outline"
               size="sm"
               className="h-9 gap-1.5 rounded-md border-slate-200 px-3 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Back to</span> Dashboard
+              <span className="hidden sm:inline">Back to</span> My Tests
             </Button>
           </Link>
         </div>
       </div>
 
-      {/* 2. PRIORITY ACTION & ATTEMPT HUB: Combines attempt navigation & timer sheet trigger */}
-      <div className="rounded-md border border-slate-200/80 bg-white p-3.5 shadow-none sm:p-4 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          {/* Attempt Selector Pills */}
-          <div className="no-scrollbar flex max-w-full flex-nowrap items-center gap-2 overflow-x-auto scroll-smooth py-0.5">
-            <span className="mr-1 shrink-0 text-xs font-bold text-slate-400 dark:text-slate-500">
-              Attempt:
-            </span>
-            {Array.from({ length: maxAttempts }, (_, i) => i + 1).map(
-              (attemptNumber) => {
-                const sub = submissions.find(
-                  (s) => s.attemptNumber === attemptNumber
-                )
-                const isSelected = attemptNumber === selectedAttemptNumber
-                const isAvailable = attemptNumber <= attemptsUsed + 1
-                const isEvaluated = Boolean(sub?.evaluation)
+      {/* 2. PRIORITY ACTION & ATTEMPT HUB: Shown for individual subject tests */}
+      {!isMultiSubjectHub && (
+        <div className="rounded-md border border-slate-200/80 bg-white p-3.5 shadow-none sm:p-4 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            {/* Attempt Selector Pills */}
+            <div className="no-scrollbar flex max-w-full flex-nowrap items-center gap-2 overflow-x-auto scroll-smooth py-0.5">
+              <span className="mr-1 shrink-0 text-xs font-bold text-slate-400 dark:text-slate-500">
+                Attempt:
+              </span>
+              {Array.from({ length: maxAttempts }, (_, i) => i + 1).map(
+                (attemptNumber) => {
+                  const sub = submissions.find(
+                    (s) => s.attemptNumber === attemptNumber
+                  )
+                  const isSelected = attemptNumber === selectedAttemptNumber
+                  const isAvailable = attemptNumber <= attemptsUsed + 1
+                  const isEvaluated = Boolean(sub?.evaluation)
 
-                return (
+                  return (
+                    <Button
+                      key={attemptNumber}
+                      type="button"
+                      size="sm"
+                      variant={isSelected ? "default" : "outline"}
+                      disabled={!isAvailable && !sub}
+                      onClick={() => setSelectedAttemptNumber(attemptNumber)}
+                      className={cn(
+                        "h-8 shrink-0 gap-1.5 rounded-md px-3 text-xs font-bold transition-colors",
+                        isSelected
+                          ? "bg-[#2A6AED] text-white shadow-2xs hover:bg-[#1E55C7]"
+                          : isEvaluated
+                            ? "border-emerald-200 bg-emerald-50/50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/20 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
+                            : isAvailable
+                              ? "border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
+                              : "cursor-not-allowed border-dashed text-slate-400 opacity-40"
+                      )}
+                    >
+                      {isEvaluated ? (
+                        <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-500" />
+                      ) : !isAvailable ? (
+                        <Lock className="h-3 w-3 shrink-0" />
+                      ) : null}
+                      <span>Attempt #{attemptNumber}</span>
+                      {sub?.evaluation && (
+                        <span className="font-mono text-[11px] opacity-90">
+                          ({sub.evaluation.totalMarksAwarded}/
+                          {sub.evaluation.maxMarks})
+                        </span>
+                      )}
+                      {!sub && isAvailable && (
+                        <span className="text-[10px] font-normal opacity-75">
+                          (Ready)
+                        </span>
+                      )}
+                    </Button>
+                  )
+                }
+              )}
+            </div>
+
+            {/* Right: Upload Quick Nav */}
+            <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
+              {attemptsRemaining > 0 &&
+                !submissionsBlockedReason &&
+                activeTab !== "upload" && (
                   <Button
-                    key={attemptNumber}
                     type="button"
                     size="sm"
-                    variant={isSelected ? "default" : "outline"}
-                    disabled={!isAvailable && !sub}
-                    onClick={() => setSelectedAttemptNumber(attemptNumber)}
-                    className={cn(
-                      "h-8 shrink-0 gap-1.5 rounded-md px-3 text-xs font-bold transition-colors",
-                      isSelected
-                        ? "bg-[#2A6AED] text-white shadow-2xs hover:bg-[#1E55C7]"
-                        : isEvaluated
-                          ? "border-emerald-200 bg-emerald-50/50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/20 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
-                          : isAvailable
-                            ? "border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
-                            : "cursor-not-allowed border-dashed text-slate-400 opacity-40"
-                    )}
+                    variant="outline"
+                    onClick={() => setActiveTab("upload")}
+                    className="h-9 gap-1.5 rounded-md border-slate-200 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
                   >
-                    {isEvaluated ? (
-                      <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-500" />
-                    ) : !isAvailable ? (
-                      <Lock className="h-3 w-3 shrink-0" />
-                    ) : null}
-                    <span>Attempt #{attemptNumber}</span>
-                    {sub?.evaluation && (
-                      <span className="font-mono text-[11px] opacity-90">
-                        ({sub.evaluation.totalMarksAwarded}/
-                        {sub.evaluation.maxMarks})
-                      </span>
-                    )}
-                    {!sub && isAvailable && (
-                      <span className="text-[10px] font-normal opacity-75">
-                        (Ready)
-                      </span>
-                    )}
+                    <UploadCloud className="h-3.5 w-3.5 text-[#2A6AED]" />
+                    <span className="hidden sm:inline">Submit</span> Booklet
                   </Button>
-                )
-              }
-            )}
-          </div>
-
-          {/* Right: Upload Quick Nav */}
-          <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
-            {attemptsRemaining > 0 && activeTab !== "upload" && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => setActiveTab("upload")}
-                className="h-9 gap-1.5 rounded-md border-slate-200 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
-              >
-                <UploadCloud className="h-3.5 w-3.5 text-[#2A6AED]" />
-                <span className="hidden sm:inline">Submit</span> Booklet
-              </Button>
-            )}
+                )}
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Workspace Tabs */}
       <Tabs
@@ -496,6 +531,15 @@ export function StudentWorkspaceClient({
           variant="line"
           className="no-scrollbar w-full justify-start overflow-x-auto border-b border-slate-200 dark:border-slate-800"
         >
+          {isMultiSubjectHub && (
+            <TabsTrigger
+              value="subjects"
+              className="px-3 py-2 text-xs font-semibold sm:px-4 sm:text-sm"
+            >
+              <Layers className="mr-1.5 h-3.5 w-3.5" />
+              <span>Subject Tests ({childSubjectTests.length})</span>
+            </TabsTrigger>
+          )}
           <TabsTrigger
             value="resources"
             className="px-3 py-2 text-xs font-semibold sm:px-4 sm:text-sm"
@@ -503,34 +547,141 @@ export function StudentWorkspaceClient({
             <FileText className="mr-1.5 h-3.5 w-3.5" />
             <span className="sm:hidden">Resources</span>
             <span className="hidden sm:inline">
-              Question Paper, Margin Sheet & Instructions
+              {isMultiSubjectHub
+                ? "Series Resources & Instructions"
+                : "Question Paper, Margin Sheet & Instructions"}
             </span>
           </TabsTrigger>
-          <TabsTrigger
-            value="upload"
-            className="px-3 py-2 text-xs font-semibold sm:px-4 sm:text-sm"
-          >
-            <UploadCloud className="mr-1.5 h-3.5 w-3.5" />
-            <span className="sm:hidden">
-              Submit Answer Sheet ({attemptsRemaining} left)
-            </span>
-            <span className="hidden sm:inline">
-              Submit Answer Sheet — Max 10 MB ({attemptsRemaining} left)
-            </span>
-          </TabsTrigger>
-          <TabsTrigger
-            value="evaluations"
-            className="px-3 py-2 text-xs font-semibold sm:px-4 sm:text-sm"
-          >
-            <FileCheck2 className="mr-1.5 h-3.5 w-3.5" />
-            <span className="sm:hidden">
-              Evaluations ({submissions.length})
-            </span>
-            <span className="hidden sm:inline">
-              Evaluated Attempts & Rubric Breakdown ({submissions.length})
-            </span>
-          </TabsTrigger>
+          {!isMultiSubjectHub && (
+            <TabsTrigger
+              value="upload"
+              className="px-3 py-2 text-xs font-semibold sm:px-4 sm:text-sm"
+            >
+              <UploadCloud className="mr-1.5 h-3.5 w-3.5" />
+              <span className="sm:hidden">
+                Submit Answer Sheet ({attemptsRemaining} left)
+              </span>
+              <span className="hidden sm:inline">
+                Submit Answer Sheet — Max 10 MB ({attemptsRemaining} left)
+              </span>
+            </TabsTrigger>
+          )}
+          {(!isMultiSubjectHub || submissions.length > 0) && (
+            <TabsTrigger
+              value="evaluations"
+              className="px-3 py-2 text-xs font-semibold sm:px-4 sm:text-sm"
+            >
+              <FileCheck2 className="mr-1.5 h-3.5 w-3.5" />
+              <span className="sm:hidden">
+                Evaluations ({submissions.length})
+              </span>
+              <span className="hidden sm:inline">
+                Evaluated Attempts & Rubric Breakdown ({submissions.length})
+              </span>
+            </TabsTrigger>
+          )}
         </TabsList>
+
+        {isMultiSubjectHub && (
+          <TabsContent value="subjects" className="space-y-4 pt-1">
+            <div className="overflow-hidden rounded-md border border-border bg-card">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-secondary/40 px-4 py-3">
+                <div>
+                  <h2 className="text-sm font-semibold text-foreground">
+                    Included Subject Tests ({childSubjectTests.length})
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Each subject test includes its own question paper, margin
+                    sheet, and independent attempt quota.
+                  </p>
+                </div>
+                <Link href="/student/tests">
+                  <Button variant="outline" size="sm" className="h-8 text-xs">
+                    View all in My Tests
+                  </Button>
+                </Link>
+              </div>
+
+              <div className="divide-y divide-border">
+                {childSubjectTests.map((ct, idx) => {
+                  const used = ct.attemptsUsed ?? 0
+                  const max = ct.maxAttempts ?? 3
+                  const exhausted = used >= max
+
+                  return (
+                    <div
+                      key={ct.id}
+                      className="flex flex-col gap-3 bg-background px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border border-border bg-secondary text-[11px] font-semibold tabular-nums text-muted-foreground">
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-semibold text-foreground">
+                              {ct.title}
+                            </span>
+                            {ct.subject && (
+                              <Badge
+                                variant="secondary"
+                                className="rounded-sm px-2 py-0 text-[11px] font-medium"
+                              >
+                                {ct.subject}
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground tabular-nums">
+                            <span className="inline-flex items-center gap-1">
+                              <Award className="h-3.5 w-3.5 text-muted-foreground" />
+                              {ct.maxMarks} Marks
+                            </span>
+                            {ct.durationMinutes ? (
+                              <span className="inline-flex items-center gap-1">
+                                <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+                                {ct.durationMinutes} Mins
+                              </span>
+                            ) : null}
+                            <span>
+                              Attempts: {used} / {max}
+                            </span>
+                            {ct.latestMarksAwarded != null && (
+                              <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                                Latest: {ct.latestMarksAwarded} / {ct.maxMarks}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
+                        <Link href={`/student/tests/${ct.id}`}>
+                          <Button
+                            size="sm"
+                            variant={exhausted ? "outline" : "default"}
+                            className="h-8 gap-1.5 rounded-md text-xs font-semibold"
+                          >
+                            {exhausted ? (
+                              <>
+                                <Eye className="h-3.5 w-3.5" />
+                                View results
+                              </>
+                            ) : (
+                              <>
+                                {used > 0 ? "Continue test" : "Open test"}
+                                <ArrowRight className="h-3.5 w-3.5" />
+                              </>
+                            )}
+                          </Button>
+                        </Link>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </TabsContent>
+        )}
 
         {/* TAB 1: EVALUATIONS & ITEMIZED QUESTION DATATABLE */}
         <TabsContent value="evaluations" className="space-y-6 pt-1">
@@ -578,7 +729,7 @@ export function StudentWorkspaceClient({
                         View Booklet
                       </a>
                       <span className="text-slate-300 dark:text-slate-700">
-                        ·
+                        |
                       </span>
                       <a
                         href={
@@ -808,7 +959,7 @@ export function StudentWorkspaceClient({
                                           {section.sectionLabel}
                                         </span>
                                         <span className="text-slate-500 dark:text-slate-400">
-                                          · {section.items.length} sub-questions
+                                          ({section.items.length} sub-questions)
                                         </span>
                                       </div>
                                       <span className="font-bold text-slate-700 dark:text-slate-300">
@@ -969,30 +1120,26 @@ export function StudentWorkspaceClient({
 
         {/* TAB 2: UPLOAD HANDWRITTEN BOOKLET */}
         <TabsContent value="upload" className="space-y-4 pt-1">
-          {childSubjectTests.length > 1 && (
-            <div className="space-y-2.5 rounded-md border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900 dark:bg-blue-950/40">
-              <p className="text-xs font-bold text-slate-900 sm:text-sm dark:text-slate-100">
-                Choose a Subject Test to submit its answer sheet (max 10 MB):
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {childSubjectTests.map((ct) => (
-                  <Link key={ct.id} href={`/student/tests/${ct.id}`}>
-                    <Button size="sm" variant="outline" className="bg-white dark:bg-slate-900">
-                      {ct.subject}: {ct.title} ({ct.maxMarks}M)
-                    </Button>
-                  </Link>
-                ))}
+          {submissionsBlockedReason ? (
+            <div className="flex items-start gap-3 rounded-md border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900 sm:text-sm dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <div className="space-y-1">
+                <p className="font-semibold">Answer sheet submission unavailable</p>
+                <p className="text-xs leading-relaxed opacity-90">
+                  {submissionsBlockedReason}
+                </p>
               </div>
             </div>
+          ) : (
+            <div id="submission-upload-box">
+              <SubmissionUploadForm
+                testSeriesId={testSeriesId}
+                subjectTestTitle={title}
+                attemptsUsed={attemptsUsed}
+                maxAttempts={maxAttempts}
+              />
+            </div>
           )}
-          <div id="submission-upload-box">
-            <SubmissionUploadForm
-              testSeriesId={testSeriesId}
-              subjectTestTitle={title}
-              attemptsUsed={attemptsUsed}
-              maxAttempts={maxAttempts}
-            />
-          </div>
         </TabsContent>
 
         {/* TAB 3: DOWNLOADABLE RESOURCES & CANDIDATE INSTRUCTIONS */}
@@ -1163,9 +1310,9 @@ export function StudentWorkspaceClient({
                   <div className="flex flex-col justify-between gap-2.5 py-3 text-xs sm:flex-row sm:items-center">
                     <span
                       className="truncate font-semibold text-slate-800 dark:text-slate-200"
-                      title="UPSC GS-1 Model Handwritten Booklet"
+                      title="CBSE Class 10 Mathematics Model Handwritten Booklet"
                     >
-                      UPSC GS-1 Benchmark Booklet (PDF)
+                      CBSE Class 10 Maths Benchmark Booklet (PDF)
                     </span>
                     <div className="flex shrink-0 items-center gap-2">
                       <a

@@ -115,6 +115,7 @@ export async function adminReevaluateSubmissionAction(
   if (inferredTestId) {
     revalidatePath(`/student/tests/${inferredTestId}`)
   }
+  revalidatePath("/student/tests")
   revalidatePath("/student/evaluations")
   revalidatePath(`/student/evaluations/${submission.id}`)
   return {
@@ -275,6 +276,7 @@ export async function adminReviewScoreAction(
   if (effectiveTest?.id) {
     revalidatePath(`/student/tests/${effectiveTest.id}`)
   }
+  revalidatePath("/student/tests")
   revalidatePath("/student/evaluations")
   revalidatePath(`/student/evaluations/${submissionId}`)
   // Revalidate leaderboard to update rankings immediately after score adjustments
@@ -349,6 +351,7 @@ export async function adminGrantExtraAttemptAction(
   ])
 
   revalidatePath("/admin/students")
+  revalidatePath("/student/tests")
   revalidatePath(`/admin/registrations/${registrationId}`)
 
   return {

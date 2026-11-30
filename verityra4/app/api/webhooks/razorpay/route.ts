@@ -306,7 +306,26 @@ export async function POST(req: NextRequest) {
                 await tx.testRegistration.updateMany({
                   where: {
                     userId: paymentRecord.userId,
-                    testSeriesId: paymentRecord.testSeriesId,
+                    ...(paymentRecord.testId
+                      ? { testId: paymentRecord.testId }
+                      : {
+                          testSeriesId: paymentRecord.testSeriesId,
+                          testId: null,
+                        }),
+                  },
+                  data: {
+                    status: RegistrationStatus.CANCELLED,
+                    maxAttempts: 0,
+                  },
+                })
+              }
+
+              if (!paymentRecord.testId && paymentRecord.testSeriesId) {
+                await tx.testRegistration.updateMany({
+                  where: {
+                    userId: paymentRecord.userId,
+                    payment: null,
+                    test: { testSeriesId: paymentRecord.testSeriesId },
                   },
                   data: {
                     status: RegistrationStatus.CANCELLED,

@@ -1,7 +1,10 @@
 import { PaymentStatus, RegistrationStatus } from "@prisma/client"
 import { requireStudent } from "@/lib/auth-guard"
 import { prisma } from "@/lib/prisma"
-import { flattenRegistrationsToSubjectTests } from "@/lib/student-test-display"
+import {
+  filterEligibleStudentRegistrations,
+  flattenRegistrationsToSubjectTests,
+} from "@/lib/student-test-display"
 import {
   StudentRegisteredTestsClient,
   RegisteredTestRow,
@@ -35,19 +38,21 @@ export default async function StudentRegisteredTestsPage() {
           select: {
             id: true,
             title: true,
+            type: true,
             price: true,
             bundlePrice: true,
             standard: true,
             maxMarks: true,
             durationMinutes: true,
             tests: {
-              where: { isPublished: true },
               orderBy: { order: "asc" },
               select: {
                 id: true,
                 title: true,
                 subject: true,
                 price: true,
+                isStandalone: true,
+                isPublished: true,
                 maxMarks: true,
                 durationMinutes: true,
                 maxAttempts: true,
@@ -61,9 +66,12 @@ export default async function StudentRegisteredTestsPage() {
             title: true,
             subject: true,
             price: true,
+            isStandalone: true,
+            isPublished: true,
             maxMarks: true,
             durationMinutes: true,
             maxAttempts: true,
+            testSeriesId: true,
             testSeries: {
               select: {
                 id: true,
@@ -94,12 +102,14 @@ export default async function StudentRegisteredTestsPage() {
       orderBy: { registeredAt: "desc" },
     })
 
-    tests = flattenRegistrationsToSubjectTests(
+    const eligible = filterEligibleStudentRegistrations(
       registrations.map((reg) => ({
         ...reg,
         hasCompletedPayment: Boolean(reg.payment),
       }))
     )
+
+    tests = flattenRegistrationsToSubjectTests(eligible)
   } catch (error) {
     console.error("[StudentRegisteredTestsPage] Database query error:", error)
   }
@@ -108,9 +118,9 @@ export default async function StudentRegisteredTestsPage() {
     <StudentRegisteredTestsClient
       tests={tests}
       title="My Subject Tests"
-      subtitle="Download your question paper, submit your answer sheet (max 10 MB), and view your latest evaluated marks."
+      subtitle="Access all subject tests from your purchased test series and individual enrollments, submit answer sheets (max 10 MB), and inspect evaluated marks."
       emptyTitle="No subject tests enrolled yet"
-      emptyDescription="Explore the catalog to enroll in a subject test and start submitting your answer sheets."
+      emptyDescription="Explore the catalog to enroll in a test series or individual subject test and start submitting your answer sheets."
     />
   )
 }

@@ -298,15 +298,17 @@ export async function GET(req: NextRequest) {
               OR: [
                 ...candidateTestIds.map((tId) => ({ testId: tId })),
                 ...candidateSeriesIds.flatMap((sId) => [
-                  { testSeriesId: sId },
-                  { testSeries: { slug: sId } },
+                  { testSeriesId: sId, testId: null },
+                  { testSeries: { slug: sId }, testId: null },
                 ]),
                 {
+                  testId: null,
                   testSeries: {
                     papers: { some: { fileUrl: { contains: filename } } },
                   },
                 },
                 {
+                  testId: null,
                   testSeries: {
                     templates: { some: { fileUrl: { contains: filename } } },
                   },

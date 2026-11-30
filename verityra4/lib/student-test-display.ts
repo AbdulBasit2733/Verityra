@@ -50,7 +50,8 @@ export function resolveSubjectAndSeriesDisplay(params: {
   if (effectiveTest) {
     const rawTestTitle = normalizeText(effectiveTest.title)
     const rawSubject = normalizeText(effectiveTest.subject)
-    const subjectTestTitle = rawTestTitle || rawSubject || rawSeriesTitle || fallbackTitle
+    const subjectTestTitle =
+      rawTestTitle || rawSubject || rawSeriesTitle || fallbackTitle
     const seriesTitle =
       rawSeriesTitle &&
       rawSeriesTitle.toLowerCase() !== subjectTestTitle.toLowerCase()
@@ -108,6 +109,8 @@ export interface FlattenableSubjectTest {
   title: string
   subject: string
   price?: number | null
+  isStandalone?: boolean | null
+  isPublished?: boolean | null
   maxMarks: number
   durationMinutes: number
   maxAttempts?: number | null
@@ -122,16 +125,20 @@ export interface FlattenableRegistration {
   maxAttempts: number
   registeredAt: Date | string
   hasCompletedPayment?: boolean
-  test?: (FlattenableSubjectTest & {
-    testSeries?: {
-      id: string
-      title?: string | null
-      standard?: string | null
-    } | null
-  }) | null
+  test?:
+    | (FlattenableSubjectTest & {
+        testSeriesId?: string | null
+        testSeries?: {
+          id: string
+          title?: string | null
+          standard?: string | null
+        } | null
+      })
+    | null
   testSeries?: {
     id: string
     title: string
+    type?: string | null
     price?: number | null
     bundlePrice?: number | null
     standard?: string | null
@@ -142,13 +149,19 @@ export interface FlattenableRegistration {
   submissions: FlattenableSubmissionItem[]
 }
 
+export type StudentEnrollmentOrigin = "BUNDLE" | "SINGLE_TEST"
+
 export interface FlattenedSubjectTestRow {
   id: string
   testSeriesId: string
   testId: string | null
   testTitle: string
+  seriesTitle: string | null
   subject: string | null
   standard: string | null
+  enrollmentOrigin: StudentEnrollmentOrigin
+  isPendingCatalogContainer?: boolean
+  submissionsBlockedReason?: string | null
   maxMarks: number
   durationMinutes: number
   attemptsUsed: number
@@ -186,6 +199,45 @@ export function stripLeadingSeriesPrefix(
   return cleanTest
 }
 
+export interface EligibleRegistrationCandidate {
+  testId?: string | null
+  testSeriesId?: string | null
+  hasCompletedPayment?: boolean
+  test?: {
+    price?: number | null
+    isStandalone?: boolean | null
+    testSeriesId?: string | null
+    testSeries?: { id: string } | null
+  } | null
+}
+
+/**
+ * Excludes orphaned lazy per-subject registrations left behind after a paid
+ * bundle refund (`payment == null` on a paid/bundle-only subject test with no
+ * active parent bundle registration).
+ */
+export function filterEligibleStudentRegistrations<
+  T extends EligibleRegistrationCandidate,
+>(registrations: T[]): T[] {
+  const activeBundleSeriesIds = new Set<string>()
+  for (const reg of registrations) {
+    if (!reg.testId && reg.testSeriesId) {
+      activeBundleSeriesIds.add(reg.testSeriesId)
+    }
+  }
+
+  return registrations.filter((reg) => {
+    if (!reg.testId || reg.hasCompletedPayment) return true
+    const t = reg.test
+    if (!t) return false
+    const isPaidOrBundleOnly =
+      (t.price ?? 0) > 0 || t.isStandalone === false
+    if (!isPaidOrBundleOnly) return true
+    const parentId = t.testSeries?.id || t.testSeriesId || reg.testSeriesId
+    return Boolean(parentId && activeBundleSeriesIds.has(parentId))
+  })
+}
+
 /**
  * Expands direct Subject Test registrations and multi-subject Bundle registrations
  * into one deduplicated, flat list of Subject Tests with latest evaluated marks.
@@ -193,7 +245,6 @@ export function stripLeadingSeriesPrefix(
 export function flattenRegistrationsToSubjectTests(
   registrations: FlattenableRegistration[]
 ): FlattenedSubjectTestRow[] {
-  // Collect all submissions across registrations keyed by submission id or composite key
   const allSubmissions: Array<
     FlattenableSubmissionItem & { parentSeriesId?: string | null }
   > = []
@@ -201,7 +252,11 @@ export function flattenRegistrationsToSubjectTests(
 
   for (const reg of registrations) {
     const parentSeriesId =
-      reg.testSeriesId || reg.test?.testSeries?.id || null
+      (!reg.testId ? reg.testSeriesId : null) ||
+      reg.test?.testSeries?.id ||
+      reg.test?.testSeriesId ||
+      reg.testSeriesId ||
+      null
     for (const sub of reg.submissions || []) {
       const subKey =
         sub.id ||
@@ -213,40 +268,74 @@ export function flattenRegistrationsToSubjectTests(
     }
   }
 
-  const rowsByKey = new Map<
-    string,
-    FlattenedSubjectTestRow & { hasDirectReg: boolean }
-  >()
+  type InternalRow = FlattenedSubjectTestRow & {
+    hasDirectReg: boolean
+    hasBundleReg: boolean
+  }
+
+  const rowsByKey = new Map<string, InternalRow>()
   const rowOrder: string[] = []
 
   const upsertSubjectRow = (
     key: string,
     candidate: FlattenedSubjectTestRow,
-    isDirectReg: boolean
+    isDirectReg: boolean,
+    isBundleReg: boolean
   ) => {
     const existing = rowsByKey.get(key)
     if (!existing) {
-      rowsByKey.set(key, { ...candidate, hasDirectReg: isDirectReg })
+      rowsByKey.set(key, {
+        ...candidate,
+        hasDirectReg: isDirectReg,
+        hasBundleReg: isBundleReg,
+      })
       rowOrder.push(key)
       return
     }
-    // Prefer direct per-subject registration quota/metadata over bundle expansion
-    if (isDirectReg && !existing.hasDirectReg) {
-      rowsByKey.set(key, {
-        ...candidate,
-        price: candidate.price || existing.price,
-        isPaid: candidate.isPaid || existing.isPaid,
-        hasDirectReg: true,
-      })
-    }
+
+    const mergedHasDirect = existing.hasDirectReg || isDirectReg
+    const mergedHasBundle = existing.hasBundleReg || isBundleReg
+    const preferCandidateCore = isDirectReg && !existing.hasDirectReg
+    const core = preferCandidateCore ? candidate : existing
+
+    rowsByKey.set(key, {
+      ...core,
+      seriesTitle: core.seriesTitle || existing.seriesTitle || candidate.seriesTitle,
+      standard: core.standard || existing.standard || candidate.standard,
+      enrollmentOrigin: mergedHasBundle ? "BUNDLE" : "SINGLE_TEST",
+      attemptsUsed: Math.max(existing.attemptsUsed, candidate.attemptsUsed),
+      maxAttempts: Math.max(existing.maxAttempts, candidate.maxAttempts),
+      submissionCount: Math.max(
+        existing.submissionCount,
+        candidate.submissionCount
+      ),
+      latestStatus: core.latestStatus || existing.latestStatus || candidate.latestStatus,
+      latestMarksAwarded:
+        core.latestMarksAwarded ??
+        existing.latestMarksAwarded ??
+        candidate.latestMarksAwarded,
+      latestPercentage:
+        core.latestPercentage ??
+        existing.latestPercentage ??
+        candidate.latestPercentage,
+      price: candidate.price || existing.price,
+      isPaid: existing.isPaid || candidate.isPaid,
+      hasDirectReg: mergedHasDirect,
+      hasBundleReg: mergedHasBundle,
+    })
   }
 
   for (const reg of registrations) {
     const regIso = toIsoString(reg.registeredAt)
 
+    // 1. Direct single-subject registration (even if legacy dirty row also has testSeriesId set)
     if (reg.testId && reg.test) {
       const t = reg.test
-      const parentSeriesId = reg.testSeriesId || t.testSeries?.id || t.id
+      const linkedSeriesId =
+        t.testSeries?.id || t.testSeriesId || null
+      const parentSeriesId = linkedSeriesId || t.id
+      const rawSeriesTitle = normalizeText(t.testSeries?.title) || null
+      const cleanedTitle = stripLeadingSeriesPrefix(t.title, rawSeriesTitle)
       const matchingSubs = allSubmissions
         .filter((s) => s.testId === t.id)
         .sort((a, b) => b.attemptNumber - a.attemptNumber)
@@ -259,13 +348,22 @@ export function flattenRegistrationsToSubjectTests(
           id: `subject-${t.id}`,
           testSeriesId: parentSeriesId,
           testId: t.id,
-          testTitle: stripLeadingSeriesPrefix(t.title, t.testSeries?.title),
+          testTitle: cleanedTitle,
+          seriesTitle:
+            rawSeriesTitle &&
+            rawSeriesTitle.toLowerCase() !== cleanedTitle.toLowerCase()
+              ? rawSeriesTitle
+              : null,
           subject: t.subject || null,
           standard: t.testSeries?.standard || t.standard || null,
+          enrollmentOrigin: "SINGLE_TEST",
+          submissionsBlockedReason: !linkedSeriesId
+            ? "Pending test series assignment"
+            : null,
           maxMarks: t.maxMarks ?? 100,
           durationMinutes: t.durationMinutes ?? 180,
           attemptsUsed: Math.max(reg.attemptsUsed, matchingSubs.length),
-          maxAttempts: reg.maxAttempts || t.maxAttempts || 3,
+          maxAttempts: Math.max(reg.maxAttempts || 0, t.maxAttempts || 0) || 3,
           registeredAt: regIso,
           submissionCount: matchingSubs.length,
           latestStatus: matchingSubs[0]?.status || null,
@@ -275,21 +373,28 @@ export function flattenRegistrationsToSubjectTests(
           price,
           isPaid: price > 0 || Boolean(reg.hasCompletedPayment),
         },
-        true
+        true,
+        false
       )
       continue
     }
 
-    if (reg.testSeries) {
+    // 2. Bundle / Series-level registration (`reg.testId == null`)
+    if (!reg.testId && reg.testSeries) {
       const ts = reg.testSeries
-      const childTests = ts.tests || []
+      const allChildTests = ts.tests || []
       const seriesPrice = ts.bundlePrice ?? ts.price ?? 0
       const isSeriesPaid =
         seriesPrice > 0 || Boolean(reg.hasCompletedPayment)
+      const isSingleTestSeries = allChildTests.length === 1
 
-      if (childTests.length > 0) {
-        const isSingleTestSeries = childTests.length === 1
-        for (const ct of childTests) {
+      const visibleChildTests = allChildTests.filter((ct) => {
+        if (ct.isPublished !== false) return true
+        return allSubmissions.some((s) => s.testId === ct.id)
+      })
+
+      if (visibleChildTests.length > 0) {
+        for (const ct of visibleChildTests) {
           const matchingSubs = allSubmissions
             .filter(
               (s) =>
@@ -302,6 +407,7 @@ export function flattenRegistrationsToSubjectTests(
           const latestEvaluated = matchingSubs.find((s) =>
             Boolean(s.evaluation)
           )
+          const cleanedTitle = stripLeadingSeriesPrefix(ct.title, ts.title)
 
           upsertSubjectRow(
             `test:${ct.id}`,
@@ -309,13 +415,20 @@ export function flattenRegistrationsToSubjectTests(
               id: `subject-${ct.id}`,
               testSeriesId: ts.id,
               testId: ct.id,
-              testTitle: stripLeadingSeriesPrefix(ct.title, ts.title),
+              testTitle: cleanedTitle,
+              seriesTitle:
+                ts.title.toLowerCase() !== cleanedTitle.toLowerCase()
+                  ? ts.title
+                  : null,
               subject: ct.subject || null,
               standard: ts.standard || null,
+              enrollmentOrigin: "BUNDLE",
               maxMarks: ct.maxMarks ?? ts.maxMarks ?? 100,
-              durationMinutes: ct.durationMinutes ?? ts.durationMinutes ?? 180,
+              durationMinutes:
+                ct.durationMinutes ?? ts.durationMinutes ?? 180,
               attemptsUsed: matchingSubs.length,
-              maxAttempts: ct.maxAttempts || reg.maxAttempts || 3,
+              maxAttempts:
+                Math.max(reg.maxAttempts || 0, ct.maxAttempts || 0) || 3,
               registeredAt: regIso,
               submissionCount: matchingSubs.length,
               latestStatus: matchingSubs[0]?.status || null,
@@ -326,11 +439,54 @@ export function flattenRegistrationsToSubjectTests(
               price: seriesPrice,
               isPaid: isSeriesPaid,
             },
-            false
+            false,
+            true
           )
         }
+
+        // Preserve any legacy unlinked (`testId: null`) submissions if series later grew beyond 1 test
+        if (!isSingleTestSeries) {
+          const legacyUnlinkedSubs = allSubmissions
+            .filter((s) => !s.testId && s.parentSeriesId === ts.id)
+            .sort((a, b) => b.attemptNumber - a.attemptNumber)
+          if (legacyUnlinkedSubs.length > 0) {
+            const latestEvaluated = legacyUnlinkedSubs.find((s) =>
+              Boolean(s.evaluation)
+            )
+            upsertSubjectRow(
+              `series:${ts.id}:legacy`,
+              {
+                id: `${reg.id}-legacy`,
+                testSeriesId: ts.id,
+                testId: null,
+                testTitle: `${ts.title} (Previous Attempts)`,
+                seriesTitle: ts.title,
+                subject: null,
+                standard: ts.standard || null,
+                enrollmentOrigin: "BUNDLE",
+                maxMarks: ts.maxMarks ?? 100,
+                durationMinutes: ts.durationMinutes ?? 180,
+                attemptsUsed: legacyUnlinkedSubs.length,
+                maxAttempts: reg.maxAttempts || 3,
+                registeredAt: regIso,
+                submissionCount: legacyUnlinkedSubs.length,
+                latestStatus: legacyUnlinkedSubs[0]?.status || null,
+                latestMarksAwarded:
+                  latestEvaluated?.evaluation?.totalMarksAwarded ?? null,
+                latestPercentage:
+                  latestEvaluated?.evaluation?.percentage ?? null,
+                price: seriesPrice,
+                isPaid: isSeriesPaid,
+              },
+              false,
+              true
+            )
+          }
+        }
       } else {
-        // Legacy fallback only when a TestSeries has zero attached Subject Tests
+        // Either a BUNDLE whose subject tests haven't been published yet, or a legacy 0-child SINGLE_TEST series
+        const isBundleContainer =
+          ts.type === "BUNDLE" || allChildTests.length > 0
         const matchingSubs = [...(reg.submissions || [])].sort(
           (a, b) => b.attemptNumber - a.attemptNumber
         )
@@ -344,12 +500,16 @@ export function flattenRegistrationsToSubjectTests(
             testSeriesId: ts.id,
             testId: null,
             testTitle: ts.title,
+            seriesTitle: null,
             subject: null,
             standard: ts.standard || null,
+            enrollmentOrigin: isBundleContainer ? "BUNDLE" : "SINGLE_TEST",
+            isPendingCatalogContainer:
+              isBundleContainer && matchingSubs.length === 0,
             maxMarks: ts.maxMarks ?? 100,
             durationMinutes: ts.durationMinutes ?? 180,
-            attemptsUsed: reg.attemptsUsed,
-            maxAttempts: reg.maxAttempts,
+            attemptsUsed: isBundleContainer ? matchingSubs.length : reg.attemptsUsed,
+            maxAttempts: reg.maxAttempts || 3,
             registeredAt: regIso,
             submissionCount: matchingSubs.length,
             latestStatus: matchingSubs[0]?.status || null,
@@ -359,7 +519,8 @@ export function flattenRegistrationsToSubjectTests(
             price: seriesPrice,
             isPaid: isSeriesPaid,
           },
-          true
+          true,
+          isBundleContainer
         )
       }
     }
@@ -367,8 +528,9 @@ export function flattenRegistrationsToSubjectTests(
 
   return rowOrder.map((key) => {
     const item = rowsByKey.get(key)!
-    const { hasDirectReg: _unused, ...clean } = item
-    void _unused
+    const { hasDirectReg: _d, hasBundleReg: _b, ...clean } = item
+    void _d
+    void _b
     return clean
   })
 }

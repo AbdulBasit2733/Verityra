@@ -1,8 +1,11 @@
 import { redirect } from "next/navigation"
+import { RegistrationStatus } from "@prisma/client"
 import { requireStudent } from "@/lib/auth-guard"
 import { prisma } from "@/lib/prisma"
 import {
   StudentWorkspaceClient,
+  WorkspaceChildSubjectTest,
+  WorkspaceResourceItem,
   WorkspaceSubmissionItem,
 } from "@/components/student/workspace/student-workspace-client"
 import { normalizePrivateFileUrl } from "@/lib/supabase"
@@ -10,6 +13,133 @@ import { checkStudentTestAccess } from "@/lib/test-access"
 import { compareQuestionNumbers } from "@/lib/ai/gemini-evaluator"
 
 export const dynamic = "force-dynamic"
+
+interface RawQuestionScore {
+  id: string
+  questionNumber: string
+  maxMarks: number
+  marksAwarded: number
+  feedback?: string
+  missingConcepts: string | null
+  scoreBand?: string | null
+  scoreExplanation?: string | null
+  strengths?: string | null
+  examinerExpectation?: string | null
+  improvementAdvice?: string | null
+  isLegible?: boolean | null
+}
+
+interface RawEvaluationRun {
+  id: string
+  runNumber: number
+  trigger: string
+  status: string
+  totalMarksAwarded: number
+  maxMarks: number
+  questions: RawQuestionScore[]
+}
+
+interface RawSubmissionRecord {
+  id: string
+  attemptNumber: number
+  status: string
+  fileUrl: string | null
+  submittedAt: Date | string
+  evaluation?: {
+    id: string
+    totalMarksAwarded: number
+    maxMarks: number
+    percentage: number
+    generalFeedback: string
+    legibilityWarning?: boolean | null
+    uncertaintyFlag?: boolean | null
+    questions: RawQuestionScore[]
+  } | null
+  evaluationRuns?: RawEvaluationRun[]
+}
+
+interface WorkspaceStateRegistration {
+  id: string
+  attemptsUsed: number
+  maxAttempts: number
+  submissions: RawSubmissionRecord[]
+}
+
+interface WorkspaceStateSeries {
+  id: string
+  title: string
+  seriesTitle?: string | null
+  subjectName?: string | null
+  childSubjectTests?: WorkspaceChildSubjectTest[]
+  submissionsBlockedReason?: string | null
+  maxMarks: number
+  durationMinutes: number
+  studentInstructions?: string | null
+  papers: WorkspaceResourceItem[]
+  templates: WorkspaceResourceItem[]
+}
+
+const SUBMISSION_SELECT = {
+  id: true,
+  attemptNumber: true,
+  status: true,
+  fileUrl: true,
+  submittedAt: true,
+  evaluation: {
+    select: {
+      id: true,
+      totalMarksAwarded: true,
+      maxMarks: true,
+      percentage: true,
+      generalFeedback: true,
+      legibilityWarning: true,
+      uncertaintyFlag: true,
+      questions: {
+        orderBy: { questionNumber: "asc" as const },
+        select: {
+          id: true,
+          questionNumber: true,
+          maxMarks: true,
+          marksAwarded: true,
+          feedback: true,
+          missingConcepts: true,
+          scoreBand: true,
+          scoreExplanation: true,
+          strengths: true,
+          examinerExpectation: true,
+          improvementAdvice: true,
+          isLegible: true,
+        },
+      },
+    },
+  },
+  evaluationRuns: {
+    orderBy: { runNumber: "asc" as const },
+    select: {
+      id: true,
+      runNumber: true,
+      trigger: true,
+      status: true,
+      totalMarksAwarded: true,
+      maxMarks: true,
+      questions: {
+        orderBy: { questionNumber: "asc" as const },
+        select: {
+          id: true,
+          questionNumber: true,
+          maxMarks: true,
+          marksAwarded: true,
+          scoreExplanation: true,
+          missingConcepts: true,
+          strengths: true,
+          examinerExpectation: true,
+          improvementAdvice: true,
+          isLegible: true,
+        },
+      },
+    },
+  },
+}
 
 export default async function StudentTestWorkspacePage({
   params,
@@ -19,8 +149,9 @@ export default async function StudentTestWorkspacePage({
   const { id } = await params
   const user = await requireStudent(`/student/tests/${id}`)
 
-  let registration: any = null
-  let testSeries: any = null
+  let registration: WorkspaceStateRegistration | null = null
+  let testSeries: WorkspaceStateSeries | null = null
+  let redirectTarget: string | null = null
 
   try {
     // 1. Check if ID matches a single subject Test
@@ -43,178 +174,148 @@ export default async function StudentTestWorkspacePage({
     if (subjectTest) {
       const hasAccess = await checkStudentTestAccess(user.id, subjectTest.id)
       if (!hasAccess) {
-        redirect(`/tests/${subjectTest.testSeriesId || subjectTest.id}`)
-      }
+        redirectTarget = `/tests/${subjectTest.testSeriesId || subjectTest.id}`
+      } else {
+        const isSingleTestSeries =
+          (subjectTest.testSeries?._count?.tests || 0) <= 1
 
-      const isSingleTestSeries =
-        (subjectTest.testSeries?._count?.tests || 0) <= 1
-
-      const matchingRegistrations = await prisma.testRegistration.findMany({
-        where: {
-          userId: user.id,
-          OR: [
-            { testId: subjectTest.id },
-            ...(subjectTest.testSeriesId
-              ? [{ testSeriesId: subjectTest.testSeriesId }]
-              : []),
-          ],
-        },
-        select: {
-          id: true,
-          testId: true,
-          testSeriesId: true,
-          attemptsUsed: true,
-          maxAttempts: true,
-          submissions: {
-            where: {
-              OR: [
-                { testId: subjectTest.id },
-                ...(isSingleTestSeries && subjectTest.testSeriesId
-                  ? [{ testId: null, testSeriesId: subjectTest.testSeriesId }]
-                  : []),
-              ],
+        const matchingRegistrations = await prisma.testRegistration.findMany({
+          where: {
+            userId: user.id,
+            status: {
+              in: [RegistrationStatus.ACTIVE, RegistrationStatus.COMPLETED],
             },
-            select: {
-              id: true,
-              attemptNumber: true,
-              status: true,
-              fileUrl: true,
-              submittedAt: true,
-              evaluation: {
-                select: {
-                  id: true,
-                  totalMarksAwarded: true,
-                  maxMarks: true,
-                  percentage: true,
-                  generalFeedback: true,
-                  legibilityWarning: true,
-                  uncertaintyFlag: true,
-                  questions: {
-                    orderBy: { questionNumber: "asc" },
-                    select: {
-                      id: true,
-                      questionNumber: true,
-                      maxMarks: true,
-                      marksAwarded: true,
-                      feedback: true,
-                      missingConcepts: true,
-                      scoreBand: true,
-                      scoreExplanation: true,
-                      strengths: true,
-                      examinerExpectation: true,
-                      improvementAdvice: true,
-                      isLegible: true,
-                    },
-                  },
-                },
+            AND: [
+              {
+                OR: [
+                  { payment: null },
+                  { payment: { status: "COMPLETED" } },
+                ],
               },
-              evaluationRuns: {
-                orderBy: { runNumber: "asc" },
-                select: {
-                  id: true,
-                  runNumber: true,
-                  trigger: true,
-                  status: true,
-                  totalMarksAwarded: true,
-                  maxMarks: true,
-                  questions: {
-                    orderBy: { questionNumber: "asc" },
-                    select: {
-                      id: true,
-                      questionNumber: true,
-                      maxMarks: true,
-                      marksAwarded: true,
-                      scoreExplanation: true,
-                      missingConcepts: true,
-                      strengths: true,
-                      examinerExpectation: true,
-                      improvementAdvice: true,
-                      isLegible: true,
-                    },
-                  },
-                },
+              {
+                OR: [
+                  { testId: subjectTest.id },
+                  ...(subjectTest.testSeriesId
+                    ? [{ testSeriesId: subjectTest.testSeriesId, testId: null }]
+                    : []),
+                ],
               },
-            },
-            orderBy: { attemptNumber: "desc" },
+            ],
           },
-        },
-      })
+          select: {
+            id: true,
+            testId: true,
+            testSeriesId: true,
+            attemptsUsed: true,
+            maxAttempts: true,
+            submissions: {
+              where: {
+                OR: [
+                  { testId: subjectTest.id },
+                  ...(isSingleTestSeries && subjectTest.testSeriesId
+                    ? [{ testId: null, testSeriesId: subjectTest.testSeriesId }]
+                    : []),
+                ],
+              },
+              select: SUBMISSION_SELECT,
+              orderBy: { attemptNumber: "desc" },
+            },
+          },
+        })
 
-      const directReg = matchingRegistrations.find(
-        (r) => r.testId === subjectTest.id
-      )
-      const bundleReg = matchingRegistrations.find(
-        (r) => r.testSeriesId === subjectTest.testSeriesId
-      )
-      const mergedSubMap = new Map<string, any>()
-      for (const reg of matchingRegistrations) {
-        for (const sub of reg.submissions || []) {
-          mergedSubMap.set(sub.id, sub)
+        const directReg = matchingRegistrations.find(
+          (r) => r.testId === subjectTest.id
+        )
+        const bundleReg = matchingRegistrations.find(
+          (r) => !r.testId && r.testSeriesId === subjectTest.testSeriesId
+        )
+        const mergedSubMap = new Map<string, RawSubmissionRecord>()
+        for (const reg of matchingRegistrations) {
+          for (const sub of reg.submissions || []) {
+            mergedSubMap.set(sub.id, sub)
+          }
         }
-      }
-      const mergedSubmissions = Array.from(mergedSubMap.values()).sort(
-        (a, b) =>
-          b.attemptNumber - a.attemptNumber ||
-          new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
-      )
+        const mergedSubmissions = Array.from(mergedSubMap.values()).sort(
+          (a, b) =>
+            b.attemptNumber - a.attemptNumber ||
+            new Date(b.submittedAt).getTime() -
+              new Date(a.submittedAt).getTime()
+        )
 
-      if (matchingRegistrations.length > 0) {
-        registration = {
-          id: directReg?.id || bundleReg?.id || matchingRegistrations[0].id,
-          attemptsUsed: directReg
-            ? directReg.attemptsUsed
-            : mergedSubmissions.length,
-          maxAttempts:
-            directReg?.maxAttempts ||
-            subjectTest.maxAttempts ||
-            bundleReg?.maxAttempts ||
-            3,
-          submissions: mergedSubmissions,
+        if (matchingRegistrations.length > 0) {
+          registration = {
+            id: directReg?.id || bundleReg?.id || matchingRegistrations[0].id,
+            attemptsUsed: Math.max(
+              directReg?.attemptsUsed ?? 0,
+              mergedSubmissions.length
+            ),
+            maxAttempts:
+              Math.max(
+                directReg?.maxAttempts || 0,
+                bundleReg?.maxAttempts || 0,
+                subjectTest.maxAttempts || 0
+              ) || 3,
+            submissions: mergedSubmissions,
+          }
         }
-      }
 
-      testSeries = {
-        id: subjectTest.id,
-        title: subjectTest.title,
-        seriesTitle:
-          subjectTest.testSeries?.title &&
-          subjectTest.testSeries.title.toLowerCase() !==
-            subjectTest.title.toLowerCase()
-            ? subjectTest.testSeries.title
+        testSeries = {
+          id: subjectTest.id,
+          title: subjectTest.title,
+          seriesTitle:
+            subjectTest.testSeries?.title &&
+            subjectTest.testSeries.title.toLowerCase() !==
+              subjectTest.title.toLowerCase()
+              ? subjectTest.testSeries.title
+              : null,
+          subjectName: subjectTest.subject || null,
+          childSubjectTests: [],
+          submissionsBlockedReason: !subjectTest.testSeriesId
+            ? "This standalone subject test is awaiting series assignment before answer sheets can be submitted."
             : null,
-        subjectName: subjectTest.subject || null,
-        childSubjectTests: [],
-        maxMarks: subjectTest.maxMarks,
-        durationMinutes: subjectTest.durationMinutes,
-        studentInstructions:
-          subjectTest.studentInstructions ||
-          subjectTest.testSeries?.studentInstructions ||
-          "1. Number all responses clearly inside the left margin.\n2. Scan all pages upright into a single clear PDF (max 10 MB) before uploading.",
-        papers: subjectTest.questionPaperUrl
-          ? [
-              {
-                id: `paper-${subjectTest.id}`,
-                title: `${subjectTest.title} Question Paper`,
-                fileUrl: subjectTest.questionPaperUrl,
-              },
-            ]
-          : subjectTest.testSeries?.papers || [],
-        templates: subjectTest.answerSheetUrl
-          ? [
-              {
-                id: `template-${subjectTest.id}`,
-                title: "Prescribed Answer Sheet Template",
-                fileUrl: subjectTest.answerSheetUrl,
-              },
-            ]
-          : subjectTest.testSeries?.templates || [],
+          maxMarks: subjectTest.maxMarks,
+          durationMinutes: subjectTest.durationMinutes,
+          studentInstructions:
+            subjectTest.studentInstructions ||
+            subjectTest.testSeries?.studentInstructions ||
+            "1. Number all responses clearly inside the left margin.\n2. Scan all pages upright into a single clear PDF (max 10 MB) before uploading.",
+          papers: subjectTest.questionPaperUrl
+            ? [
+                {
+                  id: `paper-${subjectTest.id}`,
+                  title: `${subjectTest.title} Question Paper`,
+                  fileUrl: subjectTest.questionPaperUrl,
+                },
+              ]
+            : subjectTest.testSeries?.papers || [],
+          templates: subjectTest.answerSheetUrl
+            ? [
+                {
+                  id: `template-${subjectTest.id}`,
+                  title: "Prescribed Answer Sheet Template",
+                  fileUrl: subjectTest.answerSheetUrl,
+                },
+              ]
+            : subjectTest.testSeries?.templates || [],
+        }
       }
     } else {
-      // 2. Query for TestSeries registration
-      registration = await prisma.testRegistration.findFirst({
+      // 2. Query for full TestSeries bundle registration (`testId: null`)
+      const bundleRegistration = await prisma.testRegistration.findFirst({
         where: {
           userId: user.id,
-          OR: [{ testSeriesId: id }, { testSeries: { slug: id } }],
+          testId: null,
+          status: {
+            in: [RegistrationStatus.ACTIVE, RegistrationStatus.COMPLETED],
+          },
+          AND: [
+            {
+              OR: [{ payment: null }, { payment: { status: "COMPLETED" } }],
+            },
+            {
+              OR: [{ testSeriesId: id }, { testSeries: { slug: id } }],
+            },
+          ],
         },
         select: {
           id: true,
@@ -236,6 +337,7 @@ export default async function StudentTestWorkspacePage({
                   subject: true,
                   maxMarks: true,
                   durationMinutes: true,
+                  maxAttempts: true,
                   questionPaperUrl: true,
                   answerSheetUrl: true,
                   studentInstructions: true,
@@ -258,127 +360,129 @@ export default async function StudentTestWorkspacePage({
             },
           },
           submissions: {
-            select: {
-              id: true,
-              attemptNumber: true,
-              status: true,
-              fileUrl: true,
-              submittedAt: true,
-              evaluation: {
-                select: {
-                  id: true,
-                  totalMarksAwarded: true,
-                  maxMarks: true,
-                  percentage: true,
-                  generalFeedback: true,
-                  legibilityWarning: true,
-                  uncertaintyFlag: true,
-                  questions: {
-                    orderBy: { questionNumber: "asc" },
-                    select: {
-                      id: true,
-                      questionNumber: true,
-                      maxMarks: true,
-                      marksAwarded: true,
-                      feedback: true,
-                      missingConcepts: true,
-                      scoreBand: true,
-                      scoreExplanation: true,
-                      strengths: true,
-                      examinerExpectation: true,
-                      improvementAdvice: true,
-                      isLegible: true,
-                    },
-                  },
-                },
-              },
-              evaluationRuns: {
-                orderBy: { runNumber: "asc" },
-                select: {
-                  id: true,
-                  runNumber: true,
-                  trigger: true,
-                  status: true,
-                  totalMarksAwarded: true,
-                  maxMarks: true,
-                  questions: {
-                    orderBy: { questionNumber: "asc" },
-                    select: {
-                      id: true,
-                      questionNumber: true,
-                      maxMarks: true,
-                      marksAwarded: true,
-                      scoreExplanation: true,
-                      missingConcepts: true,
-                      strengths: true,
-                      examinerExpectation: true,
-                      improvementAdvice: true,
-                      isLegible: true,
-                    },
-                  },
-                },
-              },
-            },
+            where: { testId: null },
+            select: SUBMISSION_SELECT,
             orderBy: { attemptNumber: "desc" },
           },
         },
       })
 
-      if (registration?.testSeries) {
-        const publishedTests = registration.testSeries.tests || []
+      if (bundleRegistration?.testSeries) {
+        const publishedTests = bundleRegistration.testSeries.tests || []
         if (publishedTests.length === 1) {
-          const singleTest = publishedTests[0]
+          // Redirect single-test series straight to the subject test workspace so lazy direct-registration attempts merge seamlessly
+          redirectTarget = `/student/tests/${publishedTests[0].id}`
+        } else if (publishedTests.length > 1) {
+          const childIds = publishedTests.map((t) => t.id)
+          const [childRegs, childSubs] = await Promise.all([
+            prisma.testRegistration.findMany({
+              where: {
+                userId: user.id,
+                testId: { in: childIds },
+                status: {
+                  in: [RegistrationStatus.ACTIVE, RegistrationStatus.COMPLETED],
+                },
+              },
+              select: {
+                testId: true,
+                attemptsUsed: true,
+                maxAttempts: true,
+              },
+            }),
+            prisma.submission.findMany({
+              where: {
+                userId: user.id,
+                testId: { in: childIds },
+              },
+              orderBy: { attemptNumber: "desc" },
+              select: {
+                testId: true,
+                attemptNumber: true,
+                status: true,
+                evaluation: {
+                  select: {
+                    totalMarksAwarded: true,
+                  },
+                },
+              },
+            }),
+          ])
+
+          const regByTestId = new Map(
+            childRegs
+              .filter((r): r is typeof r & { testId: string } => Boolean(r.testId))
+              .map((r) => [r.testId, r])
+          )
+          const subsByTestId = new Map<string, typeof childSubs>()
+          for (const sub of childSubs) {
+            if (!sub.testId) continue
+            const bucket = subsByTestId.get(sub.testId) || []
+            bucket.push(sub)
+            subsByTestId.set(sub.testId, bucket)
+          }
+
+          registration = {
+            id: bundleRegistration.id,
+            attemptsUsed: bundleRegistration.attemptsUsed,
+            maxAttempts: bundleRegistration.maxAttempts,
+            submissions: bundleRegistration.submissions,
+          }
+
           testSeries = {
-            id: singleTest.id,
-            title: singleTest.title,
-            seriesTitle:
-              registration.testSeries.title.toLowerCase() !==
-              singleTest.title.toLowerCase()
-                ? registration.testSeries.title
-                : null,
-            subjectName: singleTest.subject || null,
-            childSubjectTests: [],
-            maxMarks:
-              singleTest.maxMarks || registration.testSeries.maxMarks,
-            durationMinutes:
-              singleTest.durationMinutes ||
-              registration.testSeries.durationMinutes,
+            id: bundleRegistration.testSeries.id,
+            title: bundleRegistration.testSeries.title,
+            maxMarks: bundleRegistration.testSeries.maxMarks,
+            durationMinutes: bundleRegistration.testSeries.durationMinutes,
             studentInstructions:
-              singleTest.studentInstructions ||
-              registration.testSeries.studentInstructions,
-            papers: singleTest.questionPaperUrl
-              ? [
-                  {
-                    id: `paper-${singleTest.id}`,
-                    title: `${singleTest.title} Question Paper`,
-                    fileUrl: singleTest.questionPaperUrl,
-                  },
-                ]
-              : registration.testSeries.papers,
-            templates: singleTest.answerSheetUrl
-              ? [
-                  {
-                    id: `template-${singleTest.id}`,
-                    title: "Prescribed Answer Sheet Template",
-                    fileUrl: singleTest.answerSheetUrl,
-                  },
-                ]
-              : registration.testSeries.templates,
+              bundleRegistration.testSeries.studentInstructions,
+            papers: bundleRegistration.testSeries.papers,
+            templates: bundleRegistration.testSeries.templates,
+            seriesTitle:
+              "Select any subject test below to download its question paper, upload your answer booklet, or review evaluated attempts.",
+            subjectName: null,
+            childSubjectTests: publishedTests.map((t) => {
+              const direct = regByTestId.get(t.id)
+              const subs = subsByTestId.get(t.id) || []
+              const latestEval = subs.find((s) => s.evaluation != null)?.evaluation
+              return {
+                id: t.id,
+                title: t.title,
+                subject: t.subject,
+                maxMarks: t.maxMarks,
+                durationMinutes: t.durationMinutes,
+                attemptsUsed: Math.max(direct?.attemptsUsed ?? 0, subs.length),
+                maxAttempts:
+                  Math.max(
+                    direct?.maxAttempts || 0,
+                    bundleRegistration.maxAttempts || 0,
+                    t.maxAttempts || 0
+                  ) || 3,
+                latestMarksAwarded: latestEval?.totalMarksAwarded ?? null,
+              }
+            }),
           }
         } else {
+          // 0 published subject tests (upcoming series)
+          registration = {
+            id: bundleRegistration.id,
+            attemptsUsed: bundleRegistration.attemptsUsed,
+            maxAttempts: bundleRegistration.maxAttempts,
+            submissions: bundleRegistration.submissions,
+          }
           testSeries = {
-            ...registration.testSeries,
-            seriesTitle:
-              publishedTests.length > 1
-                ? "Select one of the subject tests below to download its question paper and submit its answer sheet (max 10 MB)."
-                : null,
+            id: bundleRegistration.testSeries.id,
+            title: bundleRegistration.testSeries.title,
+            maxMarks: bundleRegistration.testSeries.maxMarks,
+            durationMinutes: bundleRegistration.testSeries.durationMinutes,
+            studentInstructions:
+              bundleRegistration.testSeries.studentInstructions,
+            papers: bundleRegistration.testSeries.papers,
+            templates: bundleRegistration.testSeries.templates,
+            seriesTitle: null,
             subjectName: null,
-            childSubjectTests: publishedTests.map((t: any) => ({
-              id: t.id,
-              title: t.title,
-              subject: t.subject,
-              maxMarks: t.maxMarks,
-            })),
+            childSubjectTests: [],
+            submissionsBlockedReason:
+              "Subject tests for this series are being scheduled and will unlock automatically once published.",
           }
         }
       }
@@ -387,32 +491,33 @@ export default async function StudentTestWorkspacePage({
     console.error("[StudentTestWorkspacePage] Database query error:", error)
   }
 
+  if (redirectTarget) {
+    redirect(redirectTarget)
+  }
+
   // Fallback demo mock if DB is offline
-  if (!registration) {
-    if (id.startsWith("demo-") || id.startsWith("upsc-") || id === "test-1") {
+  if (!registration || !testSeries) {
+    if (id.startsWith("demo-") || id.startsWith("cbse-") || id === "test-1") {
       testSeries = {
         id,
-        title: "UPSC Civil Services General Studies Paper I Mock",
-        maxMarks: 250,
+        title: "CBSE Class 10 Mathematics — Full Syllabus Board Mock",
+        maxMarks: 80,
         durationMinutes: 180,
-        maxAttempts: 3,
-        studentInstructions: `1. Solve all 20 questions sequentially.
-2. Use printable answer sheet with official margins.
-3. Keep handwriting clean and legible.`,
+        studentInstructions: `1. Solve all 38 questions sequentially across Sections A to E.
+2. Show complete step-by-step algebraic derivations and neat geometric constructions.
+3. Scan all pages upright into a single clear PDF (max 10 MB) before uploading.`,
         papers: [
           {
             id: "paper-1",
-            title: "UPSC GS Paper I Official Mock Paper (PDF)",
-            fileUrl: "/api/files/download?file=papers/upsc-paper.pdf",
-            maxMarks: 250,
+            title: "CBSE Class 10 Mathematics Official Mock Paper (PDF)",
+            fileUrl: "/api/files/download?file=papers/cbse-maths-paper.pdf",
           },
         ],
         templates: [
           {
             id: "tpl-1",
-            title: "Standard Margin Answer Sheet Template (24 Pages)",
-            fileUrl: "/api/files/download?file=templates/upsc-template.pdf",
-            templateRequired: true,
+            title: "Prescribed Ruled Margin Answer Booklet (24 Pages)",
+            fileUrl: "/api/files/download?file=templates/cbse-margin-sheet.pdf",
           },
         ],
       }
@@ -428,48 +533,47 @@ export default async function StudentTestWorkspacePage({
             status: "COMPLETED",
             fileUrl:
               "/api/files/download?file=submissions/demo/sample-attempt.pdf",
-            submittedAt: new Date(Date.now() - 3600000 * 5),
+            submittedAt: new Date("2026-03-15T10:30:00.000Z"),
             evaluation: {
               id: "eval-1",
-              totalMarksAwarded: 184.5,
-              maxMarks: 250,
-              percentage: 73.8,
+              totalMarksAwarded: 68.5,
+              maxMarks: 80,
+              percentage: 85.6,
               generalFeedback:
-                "Commendable conceptual clarity. Excellent structure with introductory definitions and tabular comparisons in Question 2. Improve conclusion depth in Question 3.",
+                "Strong procedural accuracy across quadratic equations and coordinate geometry. Maintain explicit theorem citations in circle proofs for full step marks.",
               legibilityWarning: false,
               uncertaintyFlag: false,
               questions: [
                 {
                   id: "q-1",
-                  questionNumber: "Q1",
-                  maxMarks: 10,
-                  marksAwarded: 7.5,
+                  questionNumber: "Q21",
+                  maxMarks: 2,
+                  marksAwarded: 2,
                   feedback:
-                    "Strong historical framing and accurate chronology.",
-                  missingConcepts:
-                    "Could cite the specific rock edict inscriptions.",
+                    "Clean Euclid division steps and clearly boxed final value.",
+                  missingConcepts: null,
                   isLegible: true,
                 },
                 {
                   id: "q-2",
-                  questionNumber: "Q2",
-                  maxMarks: 15,
-                  marksAwarded: 11.0,
+                  questionNumber: "Q28",
+                  maxMarks: 3,
+                  marksAwarded: 2.5,
                   feedback:
-                    "Clear geographical analysis with neat climatic flow diagram.",
+                    "Accurate trigonometric identity transformation and substitution.",
                   missingConcepts:
-                    "Omitted microclimatic impact on coastal plains.",
+                    "State the quadrant sign condition explicitly before taking square roots.",
                   isLegible: true,
                 },
                 {
                   id: "q-3",
-                  questionNumber: "Q3",
-                  maxMarks: 15,
-                  marksAwarded: 10.5,
+                  questionNumber: "Q34",
+                  maxMarks: 5,
+                  marksAwarded: 4,
                   feedback:
-                    "Well-structured arguments regarding urban demographic pressures.",
+                    "Neat surface-area diagram and correct frustum formula setup.",
                   missingConcepts:
-                    "Could propose actionable civic governance interventions.",
+                    "Include final unit (cm²) on the concluding answer line.",
                   isLegible: true,
                 },
               ],
@@ -484,11 +588,11 @@ export default async function StudentTestWorkspacePage({
 
   const serializedSubmissions: WorkspaceSubmissionItem[] = (
     registration.submissions || []
-  ).map((sub: any) => ({
+  ).map((sub) => ({
     id: sub.id,
     attemptNumber: sub.attemptNumber,
     status: sub.status,
-    fileUrl: normalizePrivateFileUrl(sub.fileUrl),
+    fileUrl: sub.fileUrl ? normalizePrivateFileUrl(sub.fileUrl) : null,
     submittedAt: new Date(sub.submittedAt).toISOString(),
     evaluation: sub.evaluation
       ? {
@@ -500,27 +604,27 @@ export default async function StudentTestWorkspacePage({
           legibilityWarning: Boolean(sub.evaluation.legibilityWarning),
           uncertaintyFlag: Boolean(sub.evaluation.uncertaintyFlag),
           questions: [...(sub.evaluation.questions || [])]
-            .sort((a: any, b: any) =>
+            .sort((a, b) =>
               compareQuestionNumbers(a.questionNumber, b.questionNumber)
             )
-            .map((q: any) => ({
-            id: q.id,
-            questionNumber: q.questionNumber,
-            maxMarks: q.maxMarks,
-            marksAwarded: q.marksAwarded,
-            feedback: q.feedback,
-            missingConcepts: q.missingConcepts || null,
-            isLegible: q.isLegible !== false,
-            scoreBand: q.scoreBand,
-            scoreExplanation: q.scoreExplanation,
-            strengths: q.strengths,
-            examinerExpectation: q.examinerExpectation,
-            improvementAdvice: q.improvementAdvice,
-          })),
+            .map((q) => ({
+              id: q.id,
+              questionNumber: q.questionNumber,
+              maxMarks: q.maxMarks,
+              marksAwarded: q.marksAwarded,
+              feedback: q.feedback || q.scoreExplanation || "",
+              missingConcepts: q.missingConcepts || null,
+              isLegible: q.isLegible !== false,
+              scoreBand: q.scoreBand || undefined,
+              scoreExplanation: q.scoreExplanation || undefined,
+              strengths: q.strengths || undefined,
+              examinerExpectation: q.examinerExpectation || undefined,
+              improvementAdvice: q.improvementAdvice || undefined,
+            })),
         }
       : null,
     evaluationRuns: sub.evaluation
-      ? (sub.evaluationRuns || []).map((run: any) => ({
+      ? (sub.evaluationRuns || []).map((run) => ({
           id: run.id,
           runNumber: run.runNumber,
           trigger: run.trigger,
@@ -528,21 +632,21 @@ export default async function StudentTestWorkspacePage({
           totalMarksAwarded: run.totalMarksAwarded,
           maxMarks: run.maxMarks,
           questions: [...(run.questions || [])]
-            .sort((a: any, b: any) =>
+            .sort((a, b) =>
               compareQuestionNumbers(a.questionNumber, b.questionNumber)
             )
-            .map((q: any) => ({
-            id: q.id,
-            questionNumber: q.questionNumber,
-            maxMarks: q.maxMarks,
-            marksAwarded: q.marksAwarded,
-            feedback: q.scoreExplanation,
-            missingConcepts: q.missingConcepts || null,
-            strengths: q.strengths,
-            examinerExpectation: q.examinerExpectation,
-            improvementAdvice: q.improvementAdvice,
-            isLegible: q.isLegible !== false,
-          })),
+            .map((q) => ({
+              id: q.id,
+              questionNumber: q.questionNumber,
+              maxMarks: q.maxMarks,
+              marksAwarded: q.marksAwarded,
+              feedback: q.scoreExplanation || q.feedback || "",
+              missingConcepts: q.missingConcepts || null,
+              strengths: q.strengths || undefined,
+              examinerExpectation: q.examinerExpectation || undefined,
+              improvementAdvice: q.improvementAdvice || undefined,
+              isLegible: q.isLegible !== false,
+            })),
         }))
       : [],
   }))
@@ -555,7 +659,8 @@ export default async function StudentTestWorkspacePage({
       seriesTitle={testSeries.seriesTitle || null}
       subjectName={testSeries.subjectName || null}
       childSubjectTests={testSeries.childSubjectTests || []}
-      maxMarks={testSeries.maxMarks || 250}
+      submissionsBlockedReason={testSeries.submissionsBlockedReason || null}
+      maxMarks={testSeries.maxMarks || 100}
       durationMinutes={testSeries.durationMinutes || 180}
       studentInstructions={
         testSeries.studentInstructions ||
@@ -563,12 +668,12 @@ export default async function StudentTestWorkspacePage({
       }
       attemptsUsed={registration.attemptsUsed}
       maxAttempts={registration.maxAttempts}
-      papers={(testSeries.papers || []).map((p: any) => ({
+      papers={(testSeries.papers || []).map((p) => ({
         id: p.id,
         title: p.title,
         fileUrl: normalizePrivateFileUrl(p.fileUrl) || "",
       }))}
-      templates={(testSeries.templates || []).map((t: any) => ({
+      templates={(testSeries.templates || []).map((t) => ({
         id: t.id,
         title: t.title,
         fileUrl: normalizePrivateFileUrl(t.fileUrl) || "",

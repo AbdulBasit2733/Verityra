@@ -104,6 +104,13 @@ export async function registerFreeTestAction(
     }
   }
 
+  if (isSingleTest && !testSeries.testSeriesId) {
+    return {
+      success: false,
+      error: "This subject test is not linked to an active test series yet.",
+    }
+  }
+
   if (isSingleTest && (await checkStudentTestAccess(user.id, testSeries.id))) {
     return { success: false, error: "You already have access to this test." }
   }
@@ -118,7 +125,7 @@ export async function registerFreeTestAction(
     }
   }
 
-  // Check if already registered
+  // Check if already registered (for bundles, require testId: null so legacy dirty single-test rows don't collide)
   const existing = isSingleTest
     ? await prisma.testRegistration.findUnique({
         where: {
@@ -128,12 +135,11 @@ export async function registerFreeTestAction(
           },
         },
       })
-    : await prisma.testRegistration.findUnique({
+    : await prisma.testRegistration.findFirst({
         where: {
-          userId_testSeriesId: {
-            userId: user.id,
-            testSeriesId,
-          },
+          userId: user.id,
+          testSeriesId,
+          testId: null,
         },
       })
 
@@ -146,6 +152,17 @@ export async function registerFreeTestAction(
 
   let registration
   try {
+    if (!isSingleTest) {
+      await prisma.testRegistration.updateMany({
+        where: {
+          userId: user.id,
+          testSeriesId,
+          testId: { not: null },
+        },
+        data: { testSeriesId: null },
+      })
+    }
+
     registration = isSingleTest
       ? await prisma.testRegistration.upsert({
           where: {
@@ -157,12 +174,13 @@ export async function registerFreeTestAction(
           create: {
             userId: user.id,
             testId: testSeries.id,
-            testSeriesId: testSeries.testSeriesId,
+            testSeriesId: null,
             status: RegistrationStatus.ACTIVE,
             attemptsUsed: 0,
             maxAttempts: testSeries.maxAttempts,
           },
           update: {
+            testSeriesId: null,
             status: RegistrationStatus.ACTIVE,
             attemptsUsed: 0,
             maxAttempts: testSeries.maxAttempts,
@@ -178,11 +196,13 @@ export async function registerFreeTestAction(
           create: {
             userId: user.id,
             testSeriesId,
+            testId: null,
             status: RegistrationStatus.ACTIVE,
             attemptsUsed: 0,
             maxAttempts: testSeries.maxAttempts,
           },
           update: {
+            testId: null,
             status: RegistrationStatus.ACTIVE,
             attemptsUsed: 0,
             maxAttempts: testSeries.maxAttempts,
@@ -222,6 +242,8 @@ export async function registerFreeTestAction(
   }
 
   revalidatePath(`/tests/${testSeriesId}`)
+  revalidatePath("/student/tests")
+  revalidatePath("/student/downloads")
   revalidatePath("/student/dashboard")
 
   return {
@@ -286,12 +308,11 @@ export async function createRazorpayOrderAction(testSeriesId: string): Promise<
           maxAttempts: true,
         },
       }),
-      prisma.testRegistration.findUnique({
+      prisma.testRegistration.findFirst({
         where: {
-          userId_testSeriesId: {
-            userId: user.id,
-            testSeriesId,
-          },
+          userId: user.id,
+          testSeriesId,
+          testId: null,
         },
       }),
       prisma.payment.findFirst({
@@ -369,6 +390,12 @@ export async function createRazorpayOrderAction(testSeriesId: string): Promise<
       error: "This subject test is only available through its test series.",
     }
   }
+  if (testSeries.isSingleTest && !testSeries.parentSeriesId) {
+    return {
+      success: false,
+      error: "This subject test is not linked to an active test series yet.",
+    }
+  }
   if (chargeAmount <= 0) {
     return {
       success: false,
@@ -383,7 +410,11 @@ export async function createRazorpayOrderAction(testSeriesId: string): Promise<
   }
   testSeries.price = chargeAmount
 
-  if (existingReg && existingReg.status !== RegistrationStatus.CANCELLED) {
+  if (
+    !testSeries.isSingleTest &&
+    existingReg &&
+    existingReg.status !== RegistrationStatus.CANCELLED
+  ) {
     return {
       success: false,
       error: "You already own access to this test series.",
