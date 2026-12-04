@@ -525,7 +525,7 @@ export function DataTable<T>({
             )}
           </div>
 
-          <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
+          <div className="hidden shrink-0 items-center justify-end gap-2 md:flex">
             {/* View Mode Switcher: [ ▦ Grid | ▤ Table ] */}
             <div className="inline-flex items-center rounded-md border border-slate-200 bg-slate-100/70 p-0.5 shadow-2xs dark:border-slate-800 dark:bg-slate-950/70">
               <button
@@ -566,8 +566,9 @@ export function DataTable<T>({
               </button>
             </div>
 
-            {/* Columns (N/N) Dropdown Selector */}
-            <DropdownMenu>
+            {/* Columns (N/N) Dropdown Selector (Table view only) */}
+            {viewMode !== "grid" && (
+              <DropdownMenu>
               <DropdownMenuTrigger className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-semibold text-foreground shadow-none transition-colors outline-none hover:bg-muted sm:h-10 sm:gap-2 sm:px-3.5">
                 <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500" />
                 <span className="hidden sm:inline">
@@ -602,14 +603,15 @@ export function DataTable<T>({
                 })}
               </DropdownMenuContent>
             </DropdownMenu>
+            )}
 
             {toolbarActions}
           </div>
         </div>
 
-        {/* Tier 2: Horizontal Filter Strip */}
+        {/* Tier 2: Wrapping Filter Strip */}
         {(filters.length > 0 || dateAccessor || hasActiveControls) && (
-          <div className="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto scroll-smooth border-t border-slate-100 pt-1 sm:flex-wrap dark:border-slate-800/80">
+          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800/80">
             {/* Dropdown & Command Popover Filters */}
             {filters.map((filter) => {
               const currentVal = activeFilters[filter.id] || "ALL"
