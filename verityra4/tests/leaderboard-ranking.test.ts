@@ -118,6 +118,15 @@ export function runLeaderboardRankingTests(): TestResult {
       assert.equal(testSeriesRankings[1].percentage, 47.5)
       assert.equal(testSeriesRankings[1].subjectsCompleted, 1)
 
+      // Peer analytics: Aarav is #1 in Science (68/80, cohortAvg 68) and #2 in Math (72 vs Priya 76, avg 74)
+      assert.equal(testSeriesRankings[0].bestPeerSubject?.subject, "Science")
+      assert.equal(testSeriesRankings[0].bestPeerSubject?.peerRank, 1)
+      assert.equal(testSeriesRankings[0].subjectDetails?.length, 2)
+      assert.equal(testSeriesRankings[1].bestPeerSubject?.subject, "Mathematics")
+      assert.equal(testSeriesRankings[1].bestPeerSubject?.peerRank, 1)
+      assert.equal(testSeriesRankings[1].bestPeerSubject?.cohortAvg, 74)
+      assert.equal(testSeriesRankings[1].bestPeerSubject?.diffFromAvg, 2)
+
       // Subject Test mode: Priya (76/80 = 95%) beats Aarav's best Math (72/80 = 90%)
       assert.equal(subjectTestRankings.length, 3)
       assert.equal(subjectTestRankings[0].studentName, "Priya")

@@ -6,102 +6,72 @@ import {
   buildLeaderboardBoards,
   type LeaderboardBoards,
   type LeaderboardEntry,
+  type RawEvaluationRecord,
 } from "@/lib/leaderboard-ranking"
 
 export type { LeaderboardEntry, LeaderboardBoards }
 
 function getFallbackBoards(): LeaderboardBoards {
   const now = Date.now()
-  return {
-    testSeriesRankings: [
-      {
-        rank: 1,
-        studentName: "Aarav Sharma",
-        testTitle: "UPSC Civil Services Mains Complete Test Series 2026",
-        testSeriesId: "mock-series-1",
-        testSeriesTitle: "UPSC Civil Services Mains Complete Test Series 2026",
-        score: 338,
-        maxMarks: 400,
-        percentage: 84.5,
-        attemptNumber: 1,
-        submittedAt: new Date(now - 86400000 * 2).toISOString(),
-        subjectsCompleted: 4,
-        totalSubjects: 4,
-      },
-      {
-        rank: 2,
-        studentName: "Priya Patel",
-        testTitle: "UPSC Civil Services Mains Complete Test Series 2026",
-        testSeriesId: "mock-series-1",
-        testSeriesTitle: "UPSC Civil Services Mains Complete Test Series 2026",
-        score: 324,
-        maxMarks: 400,
-        percentage: 81.0,
-        attemptNumber: 1,
-        submittedAt: new Date(now - 86400000 * 3).toISOString(),
-        subjectsCompleted: 4,
-        totalSubjects: 4,
-      },
-      {
-        rank: 3,
-        studentName: "Rohan Verma",
-        testTitle: "UPSC Civil Services Mains Complete Test Series 2026",
-        testSeriesId: "mock-series-1",
-        testSeriesTitle: "UPSC Civil Services Mains Complete Test Series 2026",
-        score: 310,
-        maxMarks: 400,
-        percentage: 77.5,
-        attemptNumber: 2,
-        submittedAt: new Date(now - 86400000 * 1).toISOString(),
-        subjectsCompleted: 4,
-        totalSubjects: 4,
-      },
-    ],
-    subjectTestRankings: [
-      {
-        rank: 1,
-        studentName: "Aarav Sharma",
-        testTitle: "General Studies Paper I — Indian Heritage, Culture & Geography",
-        testSeriesId: "mock-series-1",
-        testSeriesTitle: "UPSC Civil Services Mains Complete Test Series 2026",
-        testId: "mock-test-1",
-        subjectName: "General Studies I",
-        score: 84.5,
-        maxMarks: 100,
-        percentage: 84.5,
-        attemptNumber: 1,
-        submittedAt: new Date(now - 86400000 * 2).toISOString(),
-      },
-      {
-        rank: 2,
-        studentName: "Priya Patel",
-        testTitle: "General Studies Paper I — Indian Heritage, Culture & Geography",
-        testSeriesId: "mock-series-1",
-        testSeriesTitle: "UPSC Civil Services Mains Complete Test Series 2026",
-        testId: "mock-test-1",
-        subjectName: "General Studies I",
-        score: 81.0,
-        maxMarks: 100,
-        percentage: 81.0,
-        attemptNumber: 1,
-        submittedAt: new Date(now - 86400000 * 3).toISOString(),
-      },
-      {
-        rank: 3,
-        studentName: "Rohan Verma",
-        testTitle: "General Studies Paper II — Governance, Constitution & Polity",
-        testSeriesId: "mock-series-1",
-        testSeriesTitle: "UPSC Civil Services Mains Complete Test Series 2026",
-        testId: "mock-test-2",
-        subjectName: "General Studies II",
-        score: 77.5,
-        maxMarks: 100,
-        percentage: 77.5,
-        attemptNumber: 2,
-        submittedAt: new Date(now - 86400000 * 1).toISOString(),
-      },
-    ],
+  const seriesTests = [
+    { id: "mock-math", maxMarks: 100 },
+    { id: "mock-sci", maxMarks: 100 },
+    { id: "mock-eng", maxMarks: 100 },
+    { id: "mock-sst", maxMarks: 100 },
+  ]
+  const seriesMeta = {
+    id: "mock-series-1",
+    title: "SSC 10th Board Complete Prelim Test Series",
+    standard: "10th",
+    maxMarks: 400,
+    tests: seriesTests,
   }
+
+  const makeMock = (
+    userId: string,
+    name: string,
+    testId: string,
+    title: string,
+    subject: string,
+    marks: number,
+    daysAgo: number
+  ): RawEvaluationRecord => ({
+    totalMarksAwarded: marks,
+    maxMarks: 100,
+    percentage: marks,
+    submission: {
+      userId,
+      testSeriesId: seriesMeta.id,
+      testId,
+      attemptNumber: 1,
+      submittedAt: new Date(now - 86400000 * daysAgo),
+      user: { name },
+      test: { id: testId, title, subject, maxMarks: 100 },
+      testSeries: seriesMeta,
+    },
+  })
+
+  return buildLeaderboardBoards([
+    makeMock("stu-1", "Ananya Deshmukh", "mock-math", "Mathematics Full Syllabus Mock", "Mathematics", 98, 2),
+    makeMock("stu-1", "Ananya Deshmukh", "mock-sci", "Science & Technology Mock", "Science", 95, 2),
+    makeMock("stu-1", "Ananya Deshmukh", "mock-eng", "English Language & Literature", "English", 92, 2),
+    makeMock("stu-1", "Ananya Deshmukh", "mock-sst", "Social Studies Board Mock", "Social Studies", 94, 2),
+
+    makeMock("stu-2", "Rohan Joshi", "mock-math", "Mathematics Full Syllabus Mock", "Mathematics", 94, 3),
+    makeMock("stu-2", "Rohan Joshi", "mock-sci", "Science & Technology Mock", "Science", 97, 3),
+    makeMock("stu-2", "Rohan Joshi", "mock-eng", "English Language & Literature", "English", 90, 3),
+    makeMock("stu-2", "Rohan Joshi", "mock-sst", "Social Studies Board Mock", "Social Studies", 93, 3),
+
+    makeMock("stu-3", "Sneha Patil", "mock-math", "Mathematics Full Syllabus Mock", "Mathematics", 91, 1),
+    makeMock("stu-3", "Sneha Patil", "mock-sci", "Science & Technology Mock", "Science", 92, 1),
+    makeMock("stu-3", "Sneha Patil", "mock-eng", "English Language & Literature", "English", 96, 1),
+    makeMock("stu-3", "Sneha Patil", "mock-sst", "Social Studies Board Mock", "Social Studies", 89, 1),
+
+    makeMock("stu-4", "Aarav Kulkarni", "mock-math", "Mathematics Full Syllabus Mock", "Mathematics", 95, 4),
+    makeMock("stu-4", "Aarav Kulkarni", "mock-sci", "Science & Technology Mock", "Science", 88, 4),
+    makeMock("stu-4", "Aarav Kulkarni", "mock-eng", "English Language & Literature", "English", 86, 4),
+    makeMock("stu-4", "Aarav Kulkarni", "mock-sst", "Social Studies Board Mock", "Social Studies", 91, 4),
+  ])
 }
 
 /**
@@ -155,6 +125,7 @@ export async function getLeaderboardBoardsAction(
             select: {
               id: true,
               title: true,
+              standard: true,
               maxMarks: true,
               tests: {
                 where: { isPublished: true },
