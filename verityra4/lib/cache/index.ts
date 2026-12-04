@@ -1,5 +1,8 @@
 import { unstable_cache, revalidatePath, revalidateTag } from "next/cache"
-import { getLeaderboardAction } from "@/actions/leaderboard-actions"
+import {
+  getLeaderboardAction,
+  getLeaderboardBoardsAction,
+} from "@/actions/leaderboard-actions"
 
 /**
  * Caching Layer for Performance Optimization
@@ -16,6 +19,17 @@ export const getCachedLeaderboard = unstable_cache(
     return getLeaderboardAction(testSeriesId)
   },
   ["leaderboard"],
+  {
+    revalidate: 300, // 5 minutes TTL
+    tags: ["leaderboard"],
+  }
+)
+
+export const getCachedLeaderboardBoards = unstable_cache(
+  async (testSeriesId?: string) => {
+    return getLeaderboardBoardsAction(testSeriesId)
+  },
+  ["leaderboard-boards"],
   {
     revalidate: 300, // 5 minutes TTL
     tags: ["leaderboard"],

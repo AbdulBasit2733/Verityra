@@ -47,11 +47,11 @@ export function LeaderboardRankCard({
             {entry.percentage.toFixed(1)}%
           </Badge>
         </div>
-        <div className="min-w-0">
-          <p className="truncate text-base font-bold text-foreground">
+        <div className="min-w-0 space-y-1">
+          <p className="text-base font-bold break-words whitespace-normal text-foreground">
             {entry.studentName}
           </p>
-          <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
+          <p className="text-xs leading-5 break-words whitespace-normal text-muted-foreground">
             {entry.testTitle}
           </p>
         </div>
@@ -70,8 +70,10 @@ export function LeaderboardRankCard({
               </span>
             </p>
           </div>
-          <Badge variant="secondary" className="text-[10px]">
-            Attempt {entry.attemptNumber}
+          <Badge variant="secondary" className="shrink-0 text-[10px]">
+            {entry.totalSubjects
+              ? `${entry.subjectsCompleted ?? 1}/${entry.totalSubjects} subjects`
+              : `Attempt ${entry.attemptNumber}`}
           </Badge>
         </div>
         <ScoreBar value={entry.percentage} />

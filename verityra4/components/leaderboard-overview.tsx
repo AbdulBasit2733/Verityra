@@ -1,13 +1,15 @@
 "use client"
 
 import { cn } from "@/lib/utils"
-import type { LeaderboardEntry } from "./leaderboard-client"
+import type { LeaderboardEntry, LeaderboardMode } from "./leaderboard-client"
 import { initials, RankChip, ScoreBar } from "./leader-board-parts"
 
 export function LeaderboardOverview({
   rankings,
+  mode = "test-series",
 }: {
   rankings: LeaderboardEntry[]
+  mode?: LeaderboardMode
 }) {
   const top = rankings.slice(0, 3)
   return (
@@ -16,11 +18,12 @@ export function LeaderboardOverview({
         aria-hidden
         className="pointer-events-none absolute top-1/2 left-1/2 hidden h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-primary/15 md:block"
       />
-      <ol className="relative grid grid-cols-1 gap-4 md:grid-cols-3 md:items-end">
+      <ol className="relative grid grid-cols-1 gap-4 md:grid-cols-3 md:items-stretch">
         {top.map((entry) => (
           <PodiumCard
-            key={`${entry.rank}-${entry.studentName}-${entry.submittedAt}`}
+            key={`${entry.rank}-${entry.studentName}-${entry.testTitle}-${entry.submittedAt}`}
             entry={entry}
+            mode={mode}
           />
         ))}
       </ol>
@@ -28,44 +31,56 @@ export function LeaderboardOverview({
   )
 }
 
-function PodiumCard({ entry }: { entry: LeaderboardEntry }) {
+function PodiumCard({
+  entry,
+  mode,
+}: {
+  entry: LeaderboardEntry
+  mode: LeaderboardMode
+}) {
   const first = entry.rank === 1
   const order =
     entry.rank === 1
-      ? "md:order-2 md:-translate-y-3"
+      ? "md:order-2 md:-translate-y-2"
       : entry.rank === 2
         ? "md:order-1"
         : "md:order-3"
+
   return (
     <li
       className={cn(
-        "relative flex min-h-56 flex-col justify-between overflow-hidden rounded-md border p-5 transition-colors duration-200 sm:p-6",
+        "relative flex h-full min-h-56 min-w-0 flex-col justify-between overflow-hidden rounded-md border p-5 transition-colors duration-200 sm:p-6",
         first
           ? "ui-ink-surface shadow-panel border-white/10"
           : "border-border bg-card shadow-none",
         order
       )}
     >
-      {first && (
-        <div className="absolute top-4 right-4 rounded-sm bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-blue-200">
-          Top rank
-        </div>
-      )}
-      <div className="flex items-center gap-3">
-        <RankChip rank={entry.rank} />
-        <span
-          aria-hidden
-          className={cn(
-            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-            first ? "bg-white/10 text-white" : "bg-muted text-foreground"
+      <div className="space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <RankChip rank={entry.rank} />
+            <span
+              aria-hidden
+              className={cn(
+                "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                first ? "bg-white/10 text-white" : "bg-muted text-foreground"
+              )}
+            >
+              {initials(entry.studentName)}
+            </span>
+          </div>
+          {first && (
+            <span className="shrink-0 rounded-sm bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-blue-200">
+              Top rank
+            </span>
           )}
-        >
-          {initials(entry.studentName)}
-        </span>
-        <div className="min-w-0">
+        </div>
+
+        <div className="min-w-0 space-y-1">
           <p
             className={cn(
-              "truncate font-bold",
+              "text-base font-bold break-words whitespace-normal",
               first ? "text-white" : "text-foreground"
             )}
           >
@@ -73,7 +88,7 @@ function PodiumCard({ entry }: { entry: LeaderboardEntry }) {
           </p>
           <p
             className={cn(
-              "mt-1 truncate text-xs",
+              "text-xs leading-relaxed break-words whitespace-normal",
               first ? "text-slate-300" : "text-muted-foreground"
             )}
           >
@@ -81,7 +96,8 @@ function PodiumCard({ entry }: { entry: LeaderboardEntry }) {
           </p>
         </div>
       </div>
-      <div className="mt-7 space-y-2.5">
+
+      <div className="mt-6 space-y-2.5">
         <p
           className={cn(
             "font-heading font-extrabold tabular-nums",
@@ -105,7 +121,10 @@ function PodiumCard({ entry }: { entry: LeaderboardEntry }) {
             first ? "text-slate-200" : "text-muted-foreground"
           )}
         >
-          {entry.percentage.toFixed(1)}% · Attempt {entry.attemptNumber}
+          {entry.percentage.toFixed(1)}%
+          {mode === "test-series" && entry.totalSubjects
+            ? ` · ${entry.subjectsCompleted ?? 1}/${entry.totalSubjects} subjects`
+            : ` · Attempt ${entry.attemptNumber}`}
         </p>
       </div>
     </li>

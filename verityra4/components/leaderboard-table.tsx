@@ -7,7 +7,7 @@ import {
   type DataTableFilter,
 } from "@/components/ui/data-table"
 import { FormattedDate } from "@/components/ui/date-picker"
-import type { LeaderboardEntry } from "./leaderboard-client"
+import type { LeaderboardEntry, LeaderboardMode } from "./leaderboard-client"
 import { LeaderboardRankCard } from "./leaderboard-rank-card"
 import { RankChip, ScoreBar, initials } from "./leader-board-parts"
 
@@ -16,8 +16,10 @@ const rowKey = (r: LeaderboardEntry) =>
 
 export function LeaderboardTable({
   rankings,
+  mode = "test-series",
 }: {
   rankings: LeaderboardEntry[]
+  mode?: LeaderboardMode
 }) {
   const columns = useMemo<DataTableColumn<LeaderboardEntry>[]>(
     () => [
@@ -48,7 +50,9 @@ export function LeaderboardTable({
                 {r.studentName}
               </p>
               <p className="text-xs text-muted-foreground">
-                Attempt {r.attemptNumber}
+                {mode === "test-series" && r.totalSubjects
+                  ? `${r.subjectsCompleted ?? 1}/${r.totalSubjects} subjects`
+                  : `Attempt ${r.attemptNumber}`}
               </p>
             </div>
           </div>
@@ -56,11 +60,11 @@ export function LeaderboardTable({
       },
       {
         id: "test",
-        header: "Paper",
+        header: mode === "test-series" ? "Test series" : "Subject test",
         sortable: true,
         sortAccessor: (r) => r.testTitle,
         cell: (r) => (
-          <span className="block max-w-xs truncate text-muted-foreground">
+          <span className="block max-w-md leading-snug break-words whitespace-normal text-muted-foreground">
             {r.testTitle}
           </span>
         ),
@@ -97,7 +101,7 @@ export function LeaderboardTable({
         cell: (r) => <FormattedDate date={r.submittedAt} />,
       },
     ],
-    []
+    [mode]
   )
 
   const filters = useMemo<DataTableFilter<LeaderboardEntry>[]>(

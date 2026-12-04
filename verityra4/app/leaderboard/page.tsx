@@ -1,4 +1,4 @@
-import { getCachedLeaderboard } from "@/lib/cache"
+import { getCachedLeaderboardBoards } from "@/lib/cache"
 import { LeaderboardClient } from "@/components/leaderboard-client"
 import { Trophy } from "lucide-react"
 import { BRAND_CONFIG } from "@/lib/brand"
@@ -7,7 +7,7 @@ import { BRAND_CONFIG } from "@/lib/brand"
 export const revalidate = 300
 
 export default async function LeaderboardPage() {
-  const rankings = await getCachedLeaderboard()
+  const boards = await getCachedLeaderboardBoards()
 
   return (
     <main className="min-h-screen bg-background">
@@ -34,7 +34,7 @@ export default async function LeaderboardPage() {
               Progress worth putting on record.
             </h1>
           </header>
-          <LeaderboardClient rankings={rankings} />
+          <LeaderboardClient boards={boards} />
         </div>
       </div>
     </main>
