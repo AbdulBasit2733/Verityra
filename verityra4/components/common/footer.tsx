@@ -1,11 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { ShieldCheck, Lock, Mail, Phone, MapPin } from "lucide-react"
-import {
-  BRAND_CONFIG,
-  getCopyrightText,
-  getSupportMailto,
-} from "@/lib/brand"
+import { BRAND_CONFIG, getCopyrightText, getSupportMailto } from "@/lib/brand"
 
 export function Footer({
   variant = "default",
@@ -15,7 +11,7 @@ export function Footer({
   if (variant === "light") {
     return (
       <footer className="overflow-x-clip border-t border-slate-200 bg-[#F8FAFC] py-10 text-slate-700 sm:py-12">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+        <div className="w-full px-5 sm:px-8 lg:px-10">
           <div className="grid gap-8 border-b border-slate-200 pb-8 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.2fr]">
             <div>
               <Link
@@ -114,10 +110,7 @@ export function Footer({
                   </a>
                 </li>
                 <li>
-                  <a
-                    className="hover:text-[#1E55C7]"
-                    href={getSupportMailto()}
-                  >
+                  <a className="hover:text-[#1E55C7]" href={getSupportMailto()}>
                     {BRAND_CONFIG.supportEmail}
                   </a>
                 </li>
@@ -161,7 +154,7 @@ export function Footer({
 
   return (
     <footer className="overflow-hidden border-t border-slate-800/90 bg-[#0B132B] pt-10 pb-8 text-slate-300 min-[375px]:pt-12 min-[375px]:pb-10 sm:py-14 lg:py-16">
-      <div className="mx-auto max-w-7xl px-3.5 min-[375px]:px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-3.5 min-[375px]:px-4 sm:px-6 lg:px-8">
         {/* Main Footer Grid:
             - Mobile S/M/L (320px - 639px): 2-column grid where Brand & Trust span 2 cols, and Platform + Candidates sit side-by-side in 2 columns for compact height.
             - Tablet (sm: 640px+): 2-column or 12-column responsive layout.
@@ -187,8 +180,8 @@ export function Footer({
             <p className="max-w-md text-[11.5px] leading-relaxed text-slate-400 min-[375px]:text-xs sm:text-[13px]">
               Online free &amp; paid test series and question papers by{" "}
               {BRAND_CONFIG.instituteName}, Chhatrapati Sambhajinagar: from Jr.
-              KG–XII school boards to NEET-UG, JEE, Olympiads, NTSE, UGC NET &amp;
-              English Grammar.
+              KG–XII school boards to NEET-UG, JEE, Olympiads, NTSE, UGC NET
+              &amp; English Grammar.
             </p>
             <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-400">
               <MapPin
@@ -213,9 +206,7 @@ export function Footer({
 
           {/* 2. Platform Links (1 col on Mobile S/M/L, 2 cols on desktop) */}
           <div className="col-span-1 space-y-2.5 sm:space-y-3 md:col-span-2">
-            <h4 className="text-xs font-bold text-white">
-              Platform
-            </h4>
+            <h4 className="text-xs font-bold text-white">Platform</h4>
             <ul className="space-y-2 text-[11.5px] text-slate-400 min-[375px]:text-xs sm:space-y-2.5 sm:text-[13px]">
               <li>
                 <Link
@@ -254,9 +245,7 @@ export function Footer({
 
           {/* 3. Candidate Portal Links (1 col on Mobile S/M/L, 2 cols on desktop) */}
           <div className="col-span-1 space-y-2.5 sm:space-y-3 md:col-span-2">
-            <h4 className="text-xs font-bold text-white">
-              Candidates
-            </h4>
+            <h4 className="text-xs font-bold text-white">Candidates</h4>
             <ul className="space-y-2 text-[11.5px] text-slate-400 min-[375px]:text-xs sm:space-y-2.5 sm:text-[13px]">
               <li>
                 <Link
@@ -295,9 +284,7 @@ export function Footer({
 
           {/* 4. Trust & Security (Full width 2-col card/section on Mobile S/M/L, 3 cols on desktop) */}
           <div className="col-span-2 space-y-2.5 border-t border-slate-800/60 pt-2 sm:space-y-3 md:col-span-3 md:border-t-0 md:pt-0">
-            <h4 className="text-xs font-bold text-white">
-              Trust & Security
-            </h4>
+            <h4 className="text-xs font-bold text-white">Trust & Security</h4>
             <ul className="space-y-2 text-[11.5px] text-slate-400 min-[375px]:text-xs sm:space-y-2.5 sm:text-[13px]">
               <li className="flex flex-wrap gap-x-4 gap-y-1.5 md:block md:space-y-2.5">
                 <Link
@@ -313,7 +300,7 @@ export function Footer({
                   Terms of Examination
                 </Link>
               </li>
-              <li className="pt-0.5 flex flex-wrap gap-2">
+              <li className="flex flex-wrap gap-2 pt-0.5">
                 <a
                   href={BRAND_CONFIG.contact.phoneHref}
                   className="inline-flex items-center gap-1.5 rounded-md border border-slate-800/80 bg-slate-900/70 px-2.5 py-1.5 text-[11px] text-slate-300 transition-colors hover:text-white min-[375px]:text-xs"
@@ -328,7 +315,9 @@ export function Footer({
                   className="inline-flex items-center gap-1.5 rounded-md border border-slate-800/80 bg-slate-900/70 px-2.5 py-1.5 text-[11px] text-slate-300 transition-colors hover:text-white min-[375px]:text-xs"
                 >
                   <Mail className="h-3 w-3 shrink-0 text-[#2A6AED]" />
-                  <span className="font-medium">{BRAND_CONFIG.supportEmail}</span>
+                  <span className="font-medium">
+                    {BRAND_CONFIG.supportEmail}
+                  </span>
                 </a>
               </li>
               <li>

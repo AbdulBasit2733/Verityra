@@ -43,7 +43,7 @@ export function InstituteHighlightsSection() {
       aria-labelledby="institute-highlights-heading"
       className="border-b border-blue-100 bg-white py-16 sm:py-20 lg:py-24"
     >
-      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+      <div className="landing-width">
         <div className="grid items-start gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12">
           {/* Left Column: Institute Story & Features */}
           <div>
@@ -117,9 +117,7 @@ export function InstituteHighlightsSection() {
                   <MapPin aria-hidden="true" className="h-5 w-5" />
                 </span>
                 <div>
-                  <dt className="text-xs font-bold text-slate-500">
-                    Address
-                  </dt>
+                  <dt className="text-xs font-bold text-slate-500">Address</dt>
                   <dd className="mt-1 leading-6 font-medium text-slate-800">
                     {contact.address}
                   </dd>
@@ -131,9 +129,7 @@ export function InstituteHighlightsSection() {
                   <Phone aria-hidden="true" className="h-5 w-5" />
                 </span>
                 <div>
-                  <dt className="text-xs font-bold text-slate-500">
-                    Phone
-                  </dt>
+                  <dt className="text-xs font-bold text-slate-500">Phone</dt>
                   <dd className="mt-1">
                     <a
                       href={contact.phoneHref}

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 
 import { Footer } from "@/components/common/footer"
 import { Navbar } from "@/components/common/navbar"
+import { PublicPageMotion } from "@/components/common/public-page-motion"
 
 export function SiteChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname()
@@ -31,7 +32,11 @@ export function SiteChrome({ children }: { children: ReactNode }) {
       {hasPublicChrome && (
         <Navbar appearance={isLandingPage ? "light" : "default"} />
       )}
-      {children}
+      {hasPublicChrome ? (
+        <PublicPageMotion key={pathname}>{children}</PublicPageMotion>
+      ) : (
+        children
+      )}
       {hasPublicChrome && (
         <Footer variant={isLandingPage ? "light" : "default"} />
       )}

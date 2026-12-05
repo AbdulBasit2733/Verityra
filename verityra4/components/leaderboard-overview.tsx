@@ -32,7 +32,6 @@ export function LeaderboardOverview({
         {top.map((entry) => {
           const first = entry.rank === 1
           const second = entry.rank === 2
-          const third = entry.rank === 3
           const isMe = Boolean(currentUserId && entry.userId === currentUserId)
 
           const orderClass =
@@ -47,18 +46,12 @@ export function LeaderboardOverview({
                 : "order-2"
 
           const cardTone = first
-            ? "border-[#DCE7FA] border-t-2 border-t-[#F59E0B] bg-white shadow-xs dark:border-border dark:border-t-[#F59E0B] dark:bg-card"
-            : second
-              ? "border-[#DCE7FA] border-t-2 border-t-[#94A3B8] bg-white dark:border-border dark:border-t-[#94A3B8] dark:bg-card"
-              : third
-                ? "border-[#DCE7FA] border-t-2 border-t-[#D97706] bg-white dark:border-border dark:border-t-[#D97706] dark:bg-card"
-                : "border-[#DCE7FA] bg-white dark:border-border dark:bg-card"
+            ? "border-primary/40 bg-primary/[0.04] shadow-sm"
+            : "border-border bg-card"
 
           const rankBadgeTone = first
-            ? "bg-[#F59E0B] text-white"
-            : second
-              ? "bg-[#94A3B8] text-white"
-              : "bg-[#D97706] text-white"
+            ? "bg-primary text-primary-foreground"
+            : "bg-muted text-muted-foreground"
 
           const best = entry.bestPeerSubject
 

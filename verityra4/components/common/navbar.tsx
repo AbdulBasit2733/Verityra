@@ -56,7 +56,7 @@ export function Navbar({
     <header
       className={`sticky top-0 z-50 w-full border-b ${isLightAppearance ? "border-slate-200 bg-white" : "border-border bg-background"}`}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:h-[72px] sm:gap-6 sm:px-8 lg:h-[76px] lg:px-10">
+      <div className="flex h-16 w-full items-center justify-between gap-4 px-5 sm:h-[72px] sm:gap-6 sm:px-8 lg:h-[76px] lg:px-10">
         <Link
           href="/"
           className="group flex shrink-0 items-center"
