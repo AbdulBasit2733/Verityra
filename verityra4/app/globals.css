@@ -216,6 +216,55 @@ input[type="number"]::-webkit-outer-spin-button {
   --sidebar-ring: #3b82f6;
 }
 
+/* Public-route transitions and scroll reveals */
+@keyframes public-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.public-page-content {
+  animation: public-page-enter 360ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.public-motion-enabled {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+.public-scroll-reveal {
+  opacity: 0;
+  transform: translateY(1rem);
+  transition:
+    opacity 560ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 560ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.public-scroll-reveal.public-scroll-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-page-content,
+  .public-scroll-reveal {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .public-motion-enabled {
+    scroll-behavior: auto;
+  }
+}
+
 /* Base resets + Tailwind tokens application */
 @layer base {
   html,
