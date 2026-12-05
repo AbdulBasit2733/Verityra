@@ -32,7 +32,7 @@ const benefits = [
 export function ProgressSection() {
   return (
     <section className="border-b border-blue-100 bg-white py-16 sm:py-20 lg:py-28">
-      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+      <div className="landing-width">
         <div className="ui-ink-surface relative overflow-hidden rounded-md p-6 sm:p-10 lg:p-14">
           <div
             aria-hidden="true"
@@ -91,7 +91,10 @@ export function ProgressSection() {
               </div>
               <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs">
                 <span className="inline-flex items-center gap-2 font-semibold text-slate-300">
-                  <TrendingUp aria-hidden="true" className="h-4 w-4 text-emerald-400" />
+                  <TrendingUp
+                    aria-hidden="true"
+                    className="h-4 w-4 text-emerald-400"
+                  />
                   Attempt 2 vs attempt 1
                 </span>
                 <span className="font-bold text-white">

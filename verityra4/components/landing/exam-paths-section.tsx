@@ -63,7 +63,7 @@ export function ExamPathsSection() {
         <div className="absolute -right-12 bottom-[-8rem] h-80 w-80 rotate-12 rounded-md bg-blue-100/80" />
       </div>
 
-      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+      <div className="landing-width">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <h2 className="max-w-2xl font-heading text-3xl font-extrabold tracking-[-0.03em] text-slate-950 sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]">
             Coaching &amp; online test paths from Jr. KG to NEET &amp; JEE.

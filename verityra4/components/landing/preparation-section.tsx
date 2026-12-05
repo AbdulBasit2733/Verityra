@@ -40,7 +40,7 @@ export function PreparationSection() {
       id="how-it-works"
       className="border-b border-border bg-white py-16 sm:py-20 lg:py-28"
     >
-      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+      <div className="landing-width">
         <div className="grid items-center gap-12 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16">
           {/* IMAGE — recommended 1000 × 1250 px (4:5), PNG/WebP, < 200 KB */}
           <figure className="relative mx-auto w-full max-w-md lg:max-w-none">
@@ -112,7 +112,10 @@ export function PreparationSection() {
                   key={label}
                   className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700"
                 >
-                  <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-[#2A6AED]" />
+                  <Icon
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0 text-[#2A6AED]"
+                  />
                   {label}
                 </li>
               ))}

@@ -12,8 +12,7 @@
 /* Map CSS variables to Tailwind tokens (v4 CSS-first) */
 @theme inline {
   --font-heading: var(--font-poppins), "Poppins", sans-serif;
-  --font-sans:
-    var(--font-poppins), "Poppins", system-ui, sans-serif;
+  --font-sans: var(--font-poppins), "Poppins", system-ui, sans-serif;
   --font-mono:
     "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, monospace;
 
@@ -136,6 +135,12 @@ input[type="number"]::-webkit-outer-spin-button {
 }
 
 .landing-light {
+  --landing-gutter: clamp(1.25rem, 4vw, 4rem);
+  --hero-surface: #0b132b;
+  --hero-foreground: #ffffff;
+  --hero-muted: #cbd5e1;
+  --hero-accent: #2a6aed;
+  --hero-accent-soft: #8db5ff;
   --surface-canvas: #f8fafc;
   --surface-raised: #ffffff;
   --surface-sunken: #f1f5f9;
@@ -239,8 +244,7 @@ input[type="number"]::-webkit-outer-spin-button {
 
   html,
   body {
-    font-family:
-      var(--font-poppins), "Poppins", system-ui, sans-serif;
+    font-family: var(--font-poppins), "Poppins", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -586,6 +590,11 @@ body.dashboard-mode main::-webkit-scrollbar-thumb:hover {
 
 /* Utility-style custom classes and overrides */
 @layer utilities {
+  .landing-width {
+    width: 100%;
+    padding-inline: var(--landing-gutter);
+  }
+
   .nav-item {
     transition:
       background-color 0.2s ease,
