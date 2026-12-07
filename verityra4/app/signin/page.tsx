@@ -10,7 +10,7 @@ export default function SignInPage() {
   return (
     <AuthShell
       title={`Sign In to ${BRAND_CONFIG.name}`}
-      subtitle="Access your authenticated candidate workspace, evaluations, and mock benchmarks"
+      subtitle="Sign in to continue your practice, review feedback, and track your progress."
       mode="signin"
     >
       <Suspense

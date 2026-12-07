@@ -7,7 +7,7 @@ export default function SignUpPage() {
   return (
     <AuthShell
       title="Create Student Account"
-      subtitle="Enroll in free & paid test series and access question papers for School Boards (Jr. KG–XII), NEET-UG, JEE, Olympiads & English Grammar"
+      subtitle="Create your account to access test series, question papers, and practice resources."
       mode="signup"
     >
       <SignUpFormCore />
