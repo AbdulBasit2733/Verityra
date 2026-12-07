@@ -38,7 +38,7 @@ export function AuthPageLayout({
 
       <main className="flex min-h-dvh min-w-0 items-start justify-center px-4 py-5 sm:px-8 sm:py-8 lg:items-center lg:px-8 lg:py-10 xl:px-14 2xl:px-20">
         <div className="w-full max-w-[34rem]">
-          <div className="mb-5 flex items-center justify-between gap-3 lg:hidden">
+          <div className="auth-mobile-nav mb-5 flex items-center justify-between gap-3 lg:hidden">
             <BrandMark compact />
             <Link
               href="/"
@@ -48,7 +48,7 @@ export function AuthPageLayout({
               Home
             </Link>
           </div>
-          <div className="mb-5 sm:mb-6">
+          <div className="auth-title-block mb-5 sm:mb-6">
             <p className="ui-eyebrow">Candidate account</p>
             <h1 className="mt-2 font-heading text-3xl font-extrabold tracking-[-0.04em] text-balance text-slate-950 sm:text-4xl dark:text-white">
               {title}

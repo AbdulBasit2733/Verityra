@@ -1225,13 +1225,60 @@ html {
   }
 }
 
-@media (min-width: 1024px) and (max-height: 760px) {
+@media (max-height: 680px) {
   .auth-page-shell main {
-    align-items: flex-start;
-    padding-block: 1.5rem;
+    align-items: center;
+    padding-block: 0.75rem;
+  }
+
+  .auth-page-shell main > div > .auth-mobile-nav {
+    margin-bottom: 0.5rem;
+  }
+
+  .auth-title-block {
+    margin-bottom: 0.75rem;
+  }
+
+  .auth-title-block h1 {
+    font-size: clamp(1.75rem, 4vh, 2.25rem);
+    line-height: 1.1;
+  }
+
+  .auth-title-block > p:last-child {
+    margin-top: 0.25rem;
+    line-height: 1.4;
+  }
+
+  .auth-form-surface {
+    padding: 1rem !important;
+  }
+
+  .auth-form-surface .auth-control {
+    height: 2.5rem;
+    min-height: 2.5rem;
+  }
+
+  .auth-form-content {
+    gap: 0.75rem;
+  }
+
+  .auth-form-content form {
+    gap: 0.625rem;
+  }
+
+  .auth-form-content form > button {
+    margin-top: 0.25rem;
+  }
+
+  .auth-form-content > div:last-child {
+    padding-top: 0;
+  }
+
+  .auth-page-shell main > div > p:last-child {
+    margin-top: 0.75rem;
   }
 
   .auth-stage {
-    padding-block: 1.5rem;
+    padding-block: 0.75rem;
   }
 }

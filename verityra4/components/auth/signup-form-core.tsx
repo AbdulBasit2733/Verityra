@@ -99,7 +99,7 @@ export function SignUpFormCore({ isMobile }: SignUpFormCoreProps) {
   }
 
   return (
-    <div className="w-full space-y-5">
+    <div className="auth-form-content flex w-full flex-col gap-4">
       {error && (
         <Alert
           variant="destructive"
@@ -145,7 +145,7 @@ export function SignUpFormCore({ isMobile }: SignUpFormCoreProps) {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div className="space-y-1.5">
           <Label
             htmlFor={`name-${isMobile ? "mobile" : "desktop"}`}
