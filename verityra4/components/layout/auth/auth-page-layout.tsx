@@ -22,7 +22,18 @@ export function AuthPageLayout({
       data-mode={mode}
     >
       <aside className="auth-stage relative hidden min-h-dvh items-center justify-center overflow-hidden px-8 py-7 lg:flex">
-        <BrandMark />
+        <div className="flex max-w-lg flex-col items-center gap-6 text-center">
+          <BrandMark />
+          <div className="flex flex-col gap-3">
+            <h2 className="font-heading text-3xl leading-tight font-bold tracking-tight text-balance text-slate-950 xl:text-4xl">
+              Practice with confidence.
+            </h2>
+            <p className="text-base leading-7 text-pretty text-slate-600">
+              Prepare with exam-style tests, question papers, and clear
+              feedback—all in one place.
+            </p>
+          </div>
+        </div>
       </aside>
 
       <main className="flex min-h-dvh min-w-0 items-start justify-center px-4 py-5 sm:px-8 sm:py-8 lg:items-center lg:px-8 lg:py-10 xl:px-14 2xl:px-20">
@@ -73,7 +84,7 @@ function BrandMark({ compact = false }: { compact?: boolean }) {
         width={2172}
         height={724}
         priority
-        className={`w-auto object-contain ${compact ? "h-8" : "h-10"}`}
+        className={`w-auto object-contain ${compact ? "h-8" : "h-12"}`}
       />
     </Link>
   )
