@@ -1,6 +1,12 @@
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowLeft, ShieldCheck } from "lucide-react"
+import {
+  ArrowLeft,
+  ClipboardCheck,
+  FileText,
+  MessageCircleCheck,
+  ShieldCheck,
+} from "lucide-react"
 import { BRAND_CONFIG } from "@/lib/brand"
 
 interface AuthPageLayoutProps {
@@ -22,17 +28,34 @@ export function AuthPageLayout({
       data-mode={mode}
     >
       <aside className="auth-stage relative hidden min-h-dvh items-center justify-center overflow-hidden px-8 py-7 lg:flex">
-        <div className="relative z-10 flex max-w-lg flex-col items-center gap-6 text-center">
-          <BrandMark />
-          <div className="flex flex-col gap-3">
-            <h2 className="font-heading text-3xl leading-tight font-bold tracking-tight text-balance text-slate-950 xl:text-4xl">
+        <div className="auth-stage-content relative z-10 flex w-full max-w-lg flex-col items-center gap-8 text-center">
+          <div className="auth-stage-logo rounded-2xl p-3">
+            <BrandMark />
+          </div>
+          <div className="flex max-w-md flex-col gap-3">
+            <p className="auth-stage-eyebrow">YOUR NEXT CHAPTER STARTS HERE</p>
+            <h2 className="font-heading text-3xl leading-tight font-bold tracking-tight text-balance xl:text-4xl">
               Practice with confidence.
             </h2>
-            <p className="text-base leading-7 text-pretty text-slate-600">
+            <p className="text-base leading-7 text-pretty">
               Prepare with exam-style tests, question papers, and clear
               feedback—all in one place.
             </p>
           </div>
+          <ul className="auth-stage-features grid w-full grid-cols-3 gap-3 text-left">
+            <li className="auth-stage-feature">
+              <ClipboardCheck aria-hidden="true" className="h-5 w-5" />
+              <span>Timed tests</span>
+            </li>
+            <li className="auth-stage-feature">
+              <FileText aria-hidden="true" className="h-5 w-5" />
+              <span>Question papers</span>
+            </li>
+            <li className="auth-stage-feature">
+              <MessageCircleCheck aria-hidden="true" className="h-5 w-5" />
+              <span>Clear feedback</span>
+            </li>
+          </ul>
         </div>
       </aside>
 

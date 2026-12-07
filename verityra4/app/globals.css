@@ -1136,42 +1136,76 @@ html {
   }
 
   .auth-stage {
-    background-color: #f8fafc;
-    background-image:
-      radial-gradient(
-        ellipse at 18% 18%,
-        rgb(42 106 237 / 0.1),
-        transparent 42%
-      ),
-      linear-gradient(135deg, #f8fafc 8%, #eff6ff 100%);
+    background: linear-gradient(145deg, #0b1f4d 0%, #123d91 54%, #2a6aed 100%);
+    color: #ffffff;
+  }
+
+  .auth-stage::before,
+  .auth-stage::after {
+    position: absolute;
+    border: 1px solid rgb(255 255 255 / 0.14);
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
   }
 
   .auth-stage::before {
-    position: absolute;
     top: 50%;
     left: 50%;
-    width: min(76vw, 26rem);
+    width: min(78vw, 34rem);
     aspect-ratio: 1;
-    border: 1px solid rgb(42 106 237 / 0.1);
-    border-radius: 50%;
-    background: radial-gradient(
-      circle,
-      rgb(255 255 255 / 0.42),
-      transparent 70%
-    );
-    content: "";
     transform: translate(-50%, -50%);
   }
 
-  .dark .auth-stage {
-    background-color: #f8fafc;
-    background-image:
-      radial-gradient(
-        ellipse at 18% 18%,
-        rgb(42 106 237 / 0.1),
-        transparent 42%
-      ),
-      linear-gradient(135deg, #f8fafc 8%, #eff6ff 100%);
+  .auth-stage::after {
+    top: 12%;
+    right: 12%;
+    width: 5.5rem;
+    aspect-ratio: 1;
+    background: rgb(255 255 255 / 0.06);
+  }
+
+  .auth-stage-logo {
+    background: #ffffff;
+    box-shadow: 0 16px 40px rgb(11 31 77 / 0.22);
+  }
+
+  .auth-stage-eyebrow {
+    color: rgb(255 255 255 / 0.76);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+  }
+
+  .auth-stage-content > div:nth-child(2) > p:last-child {
+    color: rgb(255 255 255 / 0.82);
+  }
+
+  .auth-stage-features {
+    border: 1px solid rgb(255 255 255 / 0.16);
+    border-radius: 1rem;
+    background: rgb(11 31 77 / 0.24);
+    padding: 0.875rem;
+    backdrop-filter: blur(12px);
+  }
+
+  .auth-stage-feature {
+    display: flex;
+    min-height: 5.25rem;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0.625rem;
+    border-radius: 0.75rem;
+    color: rgb(255 255 255 / 0.92);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.35;
+    padding: 0.75rem;
+  }
+
+  .auth-stage-feature svg {
+    color: #ffffff;
   }
 
   .auth-form-surface {
@@ -1280,5 +1314,19 @@ html {
 
   .auth-stage {
     padding-block: 0.75rem;
+  }
+
+  .auth-stage-content {
+    gap: 1.25rem;
+  }
+
+  .auth-stage-features {
+    padding: 0.625rem;
+  }
+
+  .auth-stage-feature {
+    min-height: 4rem;
+    gap: 0.375rem;
+    padding: 0.5rem;
   }
 }
