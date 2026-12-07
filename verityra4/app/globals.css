@@ -1137,10 +1137,41 @@ html {
 
   .auth-stage {
     background-color: #f8fafc;
+    background-image:
+      radial-gradient(
+        ellipse at 18% 18%,
+        rgb(42 106 237 / 0.1),
+        transparent 42%
+      ),
+      linear-gradient(135deg, #f8fafc 8%, #eff6ff 100%);
+  }
+
+  .auth-stage::before {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(76vw, 26rem);
+    aspect-ratio: 1;
+    border: 1px solid rgb(42 106 237 / 0.1);
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      rgb(255 255 255 / 0.42),
+      transparent 70%
+    );
+    content: "";
+    transform: translate(-50%, -50%);
   }
 
   .dark .auth-stage {
     background-color: #f8fafc;
+    background-image:
+      radial-gradient(
+        ellipse at 18% 18%,
+        rgb(42 106 237 / 0.1),
+        transparent 42%
+      ),
+      linear-gradient(135deg, #f8fafc 8%, #eff6ff 100%);
   }
 
   .auth-form-surface {

@@ -22,7 +22,7 @@ export function AuthPageLayout({
       data-mode={mode}
     >
       <aside className="auth-stage relative hidden min-h-dvh items-center justify-center overflow-hidden px-8 py-7 lg:flex">
-        <div className="flex max-w-lg flex-col items-center gap-6 text-center">
+        <div className="relative z-10 flex max-w-lg flex-col items-center gap-6 text-center">
           <BrandMark />
           <div className="flex flex-col gap-3">
             <h2 className="font-heading text-3xl leading-tight font-bold tracking-tight text-balance text-slate-950 xl:text-4xl">
