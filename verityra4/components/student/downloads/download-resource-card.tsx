@@ -1,4 +1,4 @@
-import { Download, FileText, PenLine, ExternalLink } from "lucide-react"
+import { BookCheck, Download, FileText, PenLine, ExternalLink } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
@@ -11,12 +11,15 @@ export function DownloadResourceCard({
 }) {
   const isTemplate = resource.type === "template"
   const isQuestionPaper = resource.type === "question-paper"
+  const isModelAnswer = resource.type === "model-answer"
 
   const typeLabel = isTemplate
     ? "Template"
-    : isQuestionPaper
-      ? resource.category || "Question Paper"
-      : "Paper"
+    : isModelAnswer
+      ? "Model Answer"
+      : isQuestionPaper
+        ? resource.category || "Question Paper"
+        : "Paper"
 
   const downloadUrl = `${resource.fileUrl}${resource.fileUrl.includes("?") ? "&" : "?"}download=1`
 
@@ -24,16 +27,28 @@ export function DownloadResourceCard({
     <Card className="flex h-full flex-col border-[#DCE7FA] bg-white shadow-none transition-colors hover:border-[#BFD5FA]">
       <CardHeader className="gap-3 p-5 pb-3">
         <div className="flex items-start justify-between gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-[#BFD5FA]/50 bg-[#F1F6FF] text-[#145DEB]">
+          <span
+            className={
+              isModelAnswer
+                ? "flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-[#BFD5FA]/50 bg-[#F1F6FF] text-[#145DEB]"
+            }
+          >
             {isTemplate ? (
               <PenLine className="h-5 w-5" aria-hidden="true" />
+            ) : isModelAnswer ? (
+              <BookCheck className="h-5 w-5" aria-hidden="true" />
             ) : (
               <FileText className="h-5 w-5" aria-hidden="true" />
             )}
           </span>
           <Badge
             variant={isQuestionPaper ? "secondary" : "outline"}
-            className="rounded-sm border-[#BFD5FA]/60 bg-[#F1F6FF] text-[11px] font-bold text-[#145DEB] capitalize"
+            className={
+              isModelAnswer
+                ? "rounded-sm border-emerald-200 bg-emerald-50 text-[11px] font-bold text-emerald-700"
+                : "rounded-sm border-[#BFD5FA]/60 bg-[#F1F6FF] text-[11px] font-bold text-[#145DEB] capitalize"
+            }
           >
             {typeLabel}
           </Badge>
@@ -53,7 +68,9 @@ export function DownloadResourceCard({
       <CardContent className="mt-auto px-5 py-2 text-xs text-[#64748B]">
         {isQuestionPaper
           ? "Verified PDF Question Paper"
-          : `Version ${resource.version} · PDF resource`}
+          : isModelAnswer
+            ? "Unlocked after submission · PDF"
+            : `Version ${resource.version} · PDF resource`}
       </CardContent>
 
       <CardFooter className="flex gap-2 border-t border-[#DCE7FA] bg-slate-50/50 p-4">

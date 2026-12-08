@@ -23,10 +23,14 @@ export interface StudentEvaluationQuestion {
   marksAwarded: number
   scoreBand: string
   feedback: string
+  scoreExplanation?: string | null
   strengths: string
   missingConcepts: string | null
   improvementAdvice: string
   examinerExpectation: string
+  correctAnswer?: string | null
+  handwritingFeedback?: string | null
+  adminNotes?: string | null
   isLegible: boolean
   isUncertain: boolean
 }
@@ -38,11 +42,14 @@ export interface StudentEvaluationDetail {
   attemptNumber: number
   submittedAt: string
   status: string
+  modelAnswerUrl?: string | null
   evaluation: {
     totalMarksAwarded: number
     maxMarks: number
     percentage: number
     generalFeedback: string
+    handwritingFeedback?: string | null
+    adminNotes?: string | null
     evaluatedAt: string | null
     legibilityWarning: boolean
     uncertaintyFlag: boolean

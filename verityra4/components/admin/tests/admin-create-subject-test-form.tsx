@@ -121,7 +121,7 @@ const DEFAULT_STUDENT_INSTRUCTIONS = `1. Read all questions thoroughly before an
 3. Solve all compulsory sections within the allotted duration.
 4. Scan and convert your completed physical answer sheets into a single, high-contrast upright PDF document before uploading.`
 
-const DEFAULT_EVALUATION_INSTRUCTIONS = `CONFIDENTIAL AI & HUMAN EVALUATION RUBRIC:
+const DEFAULT_EVALUATION_INSTRUCTIONS = `CHECKING & MARKING GUIDELINES:
 1. Award marks for step-by-step conceptual clarity, mathematical working, and final results.
 2. Accept mathematically or conceptually valid alternate methods.
 3. Award method marks when an arithmetic slip occurs with otherwise correct methodology.
@@ -791,7 +791,7 @@ export function AdminCreateSubjectTestForm({
             <div className="space-y-1.5 pt-1">
               <div className="flex items-center justify-between">
                 <Label htmlFor="eval-inst" className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <ShieldAlert className="h-3.5 w-3.5 text-amber-600" /> Private AI Evaluation Instructions
+                  <ShieldAlert className="h-3.5 w-3.5 text-amber-600" /> Private Checking Instructions
                 </Label>
                 <Badge variant="outline" className="text-[10px] text-amber-700 bg-amber-50 border-amber-200">
                   Strictly Confidential
@@ -910,7 +910,7 @@ export function AdminCreateSubjectTestForm({
             <DocumentUploadSlot
               id="model-upload"
               label="Model Answer Key PDF (Optional)"
-              hint="AI Reference · Max 10 MB"
+              hint="Unlocks for students after submission · Max 10 MB"
               emptyTitle="Upload model answer key PDF"
               emptySubtitle="Drag & drop or click to browse (PDF/JPG/PNG · Max 10 MB)"
               maxBytes={MAX_SUPPORTING_DOC_BYTES}

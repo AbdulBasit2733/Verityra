@@ -441,6 +441,7 @@ model Evaluation {
   maxMarks                     Float             @default(100)
   percentage         Float            @default(0)
   generalFeedback    String           @db.Text
+  handwritingFeedback String?         @db.Text
   legibilityWarning  Boolean          @default(false)
   uncertaintyFlag    Boolean          @default(false)
   status             EvaluationStatus @default(PENDING)
@@ -475,6 +476,8 @@ model QuestionEvaluation {
   scoreExplanation   String     @default("Score based on correctness, completeness, reasoning, and presentation.") @db.Text
   strengths          String     @default("No specific strengths recorded.") @db.Text
   examinerExpectation String    @default("Address the core concepts, reasoning, and evidence required by the question.") @db.Text
+  correctAnswer      String?    @db.Text
+  handwritingFeedback String?   @db.Text
   improvementAdvice  String     @default("Review the missing concepts and strengthen the explanation.") @db.Text
   isLegible          Boolean    @default(true)
   isUncertain        Boolean    @default(false)
@@ -500,6 +503,7 @@ model EvaluationRun {
   maxMarks                     Float             @default(100)
   percentage         Float             @default(0)
   generalFeedback    String            @db.Text
+  handwritingFeedback String?          @db.Text
   legibilityWarning  Boolean           @default(false)
   uncertaintyFlag    Boolean           @default(false)
   evaluatorModel     String
@@ -528,6 +532,8 @@ model EvaluationRunQuestion {
   strengths            String   @db.Text
   missingConcepts      String?  @db.Text
   examinerExpectation String   @db.Text
+  correctAnswer       String?  @db.Text
+  handwritingFeedback String?  @db.Text
   improvementAdvice   String   @db.Text
   isLegible            Boolean  @default(true)
   isUncertain          Boolean  @default(false)

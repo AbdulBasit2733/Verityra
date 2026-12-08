@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth-guard"
 import { RegistrationStatus, Role } from "@prisma/client"
 import { prisma, isDatabaseConnected } from "@/lib/prisma"
 import { getSupabase } from "@/lib/supabase"
+import { canAccessModelAnswer } from "@/lib/test-access"
 import fs from "fs"
 import path from "path"
 import { BRAND_CONFIG } from "@/lib/brand"
@@ -333,11 +334,83 @@ export async function GET(req: NextRequest) {
         }
       }
     } else if (fileType === "model-answers") {
-      if (!user || user.role !== Role.ADMIN) {
-        return NextResponse.json(
-          { error: "Admin access required for model answer keys." },
-          { status: 403 }
-        )
+      if (!user) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+      }
+      if (user.role !== Role.ADMIN) {
+        if (!dbConnected) {
+          return NextResponse.json(
+            { error: "Database unavailable to verify submission status." },
+            { status: 503 }
+          )
+        }
+
+        const [matchedTest, matchedPaper] = await Promise.all([
+          prisma.test.findFirst({
+            where: {
+              OR: [
+                { modelAnswerUrl: { contains: safeFilePath } },
+                { modelAnswerUrl: { contains: filename } },
+              ],
+            },
+            select: {
+              id: true,
+              testSeriesId: true,
+              testSeries: { select: { _count: { select: { tests: true } } } },
+            },
+          }),
+          prisma.testPaper.findFirst({
+            where: {
+              OR: [
+                { modelAnswerUrl: { contains: safeFilePath } },
+                { modelAnswerUrl: { contains: filename } },
+              ],
+            },
+            select: { testSeriesId: true },
+          }),
+        ])
+
+        const targetTestId = matchedTest?.id ?? null
+        const targetSeriesId =
+          matchedTest?.testSeriesId ?? matchedPaper?.testSeriesId ?? null
+        const isSingleTestSeries =
+          (matchedTest?.testSeries?._count?.tests ?? 0) <= 1
+
+        const userSubmissions =
+          targetTestId || targetSeriesId
+            ? await prisma.submission.findMany({
+                where: {
+                  userId: user.id,
+                  OR: [
+                    ...(targetTestId ? [{ testId: targetTestId }] : []),
+                    ...(targetSeriesId
+                      ? [{ testSeriesId: targetSeriesId }]
+                      : []),
+                  ],
+                },
+                select: { testId: true, testSeriesId: true },
+              })
+            : []
+
+        const allowed = canAccessModelAnswer({
+          role: user.role,
+          submissions: userSubmissions,
+          target: {
+            testId: targetTestId,
+            testSeriesId: targetSeriesId,
+            isSingleTestSeries,
+          },
+        })
+
+        if (!allowed) {
+          return NextResponse.json(
+            {
+              error:
+                "Submit your answer sheet first to unlock the model answer sheet.",
+            },
+            { status: 403 }
+          )
+        }
       }
     } else {
       return NextResponse.json(

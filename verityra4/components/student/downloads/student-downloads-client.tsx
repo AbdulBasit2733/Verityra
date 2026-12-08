@@ -133,9 +133,9 @@ export function StudentDownloadsClient({
       )}
 
       <p className="text-xs leading-5 text-muted-foreground">
-        All official materials and practice question papers are available for
-        authenticated offline preparation. Model answers and private evaluator
-        criteria are strictly confidential.
+        All official papers and practice materials are available for offline
+        study. Model answer sheets unlock automatically here and on your result
+        page once you submit your answer sheet.
       </p>
     </div>
   )

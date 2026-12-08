@@ -52,6 +52,10 @@ export const questionScoreSchema = z.object({
   examinerExpectation: normalizeOptionalText(
     "Address the core concepts, working steps, and evidence required by the question."
   ),
+  correctAnswer: normalizeOptionalText(""),
+  handwritingFeedback: normalizeOptionalText(
+    "Handwriting is readable; keep clear spacing between words and lines for neat presentation."
+  ),
   improvementAdvice: normalizeOptionalText(
     "Review the missing concepts and strengthen step-by-step explanation."
   ),
@@ -61,6 +65,9 @@ export const questionScoreSchema = z.object({
 
 export const aiEvaluationResponseSchema = z.object({
   generalFeedback: z.string().min(1),
+  handwritingFeedback: normalizeOptionalText(
+    "Handwriting is generally readable. Keep consistent letter spacing, clear margins, and neat line breaks between steps."
+  ),
   legibilityWarning: z.boolean().default(false),
   uncertaintyFlag: z.boolean().default(false),
   questions: z.array(questionScoreSchema).min(1),
@@ -94,12 +101,14 @@ export const scriptTranscriptionQuestionSchema = z.object({
   selectedChoice: normalizeOptionalText(""),
   transcribedWork: normalizeOptionalText("No response written."),
   diagramsOrEquationsObserved: normalizeOptionalText(""),
+  handwritingNotes: normalizeOptionalText(""),
   isLegible: z.boolean().default(true),
 })
 
 export const scriptTranscriptionSchema = z.object({
   detectedPageCount: z.number().int().min(1).optional(),
   overallLegibility: z.boolean().default(true),
+  overallHandwritingSummary: normalizeOptionalText(""),
   entries: z.array(scriptTranscriptionQuestionSchema),
 })
 

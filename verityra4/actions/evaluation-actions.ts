@@ -104,7 +104,7 @@ export async function adminReevaluateSubmissionAction(
         action: "SUBMISSION_EVALUATION_RETRIGGERED",
         targetType: "Submission",
         targetId: submission.id,
-        details: `Admin queued AI re-evaluation run #${run.runNumber}${options?.force ? " (force override)" : ""}.`,
+        details: `Admin queued re-evaluation run #${run.runNumber}${options?.force ? " (force override)" : ""}.`,
       },
     })
     .catch(() => undefined)
@@ -215,7 +215,7 @@ export async function adminReviewScoreAction(
             data: {
               adminOverrideMarks: clampedMarks,
               marksAwarded: clampedMarks,
-              adminNotes: adjustment.adminNotes,
+              adminNotes: adjustment.adminNotes?.trim() || null,
             },
           })
         )
@@ -242,7 +242,10 @@ export async function adminReviewScoreAction(
         maxMarks: authoritativeMaxMarks,
         percentage,
         status: EvaluationStatus.ADJUSTED,
-        adminNotes: adminOverallNotes || evaluation.adminNotes,
+        adminNotes:
+          adminOverallNotes !== undefined
+            ? adminOverallNotes.trim() || null
+            : evaluation.adminNotes,
         reviewedAt: new Date(),
         reviewedBy: user.email || user.id,
       },

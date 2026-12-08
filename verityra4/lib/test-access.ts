@@ -14,6 +14,40 @@ const VALID_READ_STATUSES: RegistrationStatus[] = [
   RegistrationStatus.COMPLETED,
 ]
 
+export function canAccessModelAnswer(params: {
+  role?: string | null
+  submissions: Array<{
+    testId?: string | null
+    testSeriesId?: string | null
+  }>
+  target: {
+    testId?: string | null
+    testSeriesId?: string | null
+    isSingleTestSeries?: boolean
+  }
+}): boolean {
+  if (params.role === "ADMIN") return true
+  const { target, submissions } = params
+  if (!submissions.length) return false
+
+  if (target.testId) {
+    return submissions.some(
+      (sub) =>
+        sub.testId === target.testId ||
+        (!sub.testId &&
+          Boolean(target.isSingleTestSeries) &&
+          Boolean(target.testSeriesId) &&
+          sub.testSeriesId === target.testSeriesId)
+    )
+  }
+
+  if (target.testSeriesId) {
+    return submissions.some((sub) => sub.testSeriesId === target.testSeriesId)
+  }
+
+  return false
+}
+
 export function hasValidTestRegistration(
   registrations: Array<{
     testId?: string | null

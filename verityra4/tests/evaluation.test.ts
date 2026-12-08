@@ -725,6 +725,62 @@ export function runEvaluationTests() {
       assert.equal(reconciled.questions[0].marksAwarded, 2)
       assert.equal(reconciled.questions[1].questionNumber, "Q1.B.1")
       assert.equal(reconciled.questions[1].marksAwarded, 0)
+      assert.ok(reconciled.questions[1].correctAnswer.includes("Stefan Boltzmann"))
+      assert.ok(reconciled.questions[1].handwritingFeedback.length > 0)
+    }
+  )
+
+  suite.test(
+    "Right Answer & Handwriting Feedback: Preserves AI right answers and handwriting advice while defaulting legacy payloads",
+    () => {
+      const explicit = aiEvaluationResponseSchema.parse({
+        generalFeedback: "Good effort overall.",
+        handwritingFeedback:
+          "Leave more space between equations and avoid overwriting numbers.",
+        legibilityWarning: true,
+        questions: [
+          {
+            questionNumber: "Q1",
+            maxMarks: 5,
+            marksAwarded: 2,
+            feedback: "Partial working shown.",
+            correctAnswer: "Use F = ma = 2 kg × 3 m/s² = 6 N.",
+            handwritingFeedback:
+              "Numbers in step 2 were cramped and overwritten; write each step on a new line.",
+            isLegible: false,
+          },
+        ],
+      })
+
+      assert.equal(
+        explicit.handwritingFeedback,
+        "Leave more space between equations and avoid overwriting numbers."
+      )
+      assert.equal(
+        explicit.questions[0].correctAnswer,
+        "Use F = ma = 2 kg × 3 m/s² = 6 N."
+      )
+      assert.equal(
+        explicit.questions[0].handwritingFeedback,
+        "Numbers in step 2 were cramped and overwritten; write each step on a new line."
+      )
+      assert.equal(explicit.questions[0].isLegible, false)
+
+      // Legacy payload without new fields still parses cleanly with defaults
+      const legacy = aiEvaluationResponseSchema.parse({
+        generalFeedback: "Legacy check.",
+        questions: [
+          {
+            questionNumber: "Q1",
+            maxMarks: 4,
+            marksAwarded: 4,
+            feedback: "Correct answer.",
+          },
+        ],
+      })
+      assert.ok(legacy.handwritingFeedback.length > 0)
+      assert.equal(legacy.questions[0].correctAnswer, "")
+      assert.ok(legacy.questions[0].handwritingFeedback.length > 0)
     }
   )
 

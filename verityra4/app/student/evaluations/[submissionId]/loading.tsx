@@ -2,11 +2,18 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export default function Loading() {
   return (
-    <div className="space-y-6">
-      <Skeleton className="h-16 w-full" />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Skeleton className="h-96" />
-        <Skeleton className="h-[32rem]" />
+    <div className="w-full space-y-3">
+      <Skeleton className="h-14 w-full" />
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-12">
+        <Skeleton className="col-span-2 h-24 lg:col-span-4" />
+        <Skeleton className="h-24 lg:col-span-2" />
+        <Skeleton className="h-24 lg:col-span-2" />
+        <Skeleton className="h-24 lg:col-span-2" />
+        <Skeleton className="h-24 lg:col-span-2" />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-12">
+        <Skeleton className="h-[30rem] lg:col-span-8" />
+        <Skeleton className="h-80 lg:col-span-4" />
       </div>
     </div>
   )

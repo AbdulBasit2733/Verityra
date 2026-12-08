@@ -95,10 +95,10 @@ export function AdminEvaluationLiveBanner({
 
         if (data.isComplete) {
           clearInterval(timer)
-          toast.success(`AI Evaluation Run #${runNumber} Completed`, {
+          toast.success(`Check #${runNumber} Completed`, {
             description:
               data.totalMarksAwarded != null
-                ? `Updated score: ${data.totalMarksAwarded} / ${data.maxMarks} marks (${data.percentage}%).`
+                ? `Updated marks: ${data.totalMarksAwarded} / ${data.maxMarks} (${data.percentage}%).`
                 : "Updated question review is now ready.",
           })
           router.refresh()
@@ -107,10 +107,10 @@ export function AdminEvaluationLiveBanner({
 
         if (data.isFailed) {
           clearInterval(timer)
-          toast.error("AI Evaluation Failed", {
+          toast.error("Evaluation Failed", {
             description:
               data.jobError ||
-              "Worker encountered an error. You can force-retry from this page.",
+              "Could not complete the check. You can retry from this page.",
           })
           router.refresh()
           return
@@ -143,12 +143,11 @@ export function AdminEvaluationLiveBanner({
           <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#2A6AED]" />
           <div>
             <p className="text-xs font-bold text-slate-900 sm:text-sm dark:text-slate-100">
-              AI Evaluation Run #{runNumber} in progress ({liveState.jobStatus})
+              Checking paper — Run #{runNumber} ({liveState.jobStatus})
             </p>
             <p className="text-[11px] text-slate-600 dark:text-slate-400">
-              Checking handwritten sheet against official Question Paper, Model
-              Answer, and board step-marking rules. Page will refresh
-              automatically when done.
+              Checking the answer sheet against the Question Paper, Model
+              Answer, and marking guidelines. This page will refresh when done.
             </p>
           </div>
         </div>
@@ -190,12 +189,12 @@ export function AdminSubmissionEvaluationTrigger({
   async function handleEvaluate() {
     const confirmed = await confirm({
       title: isProcessing
-        ? "Force retry stalled evaluation?"
-        : "Queue AI re-evaluation?",
+        ? "Retry stalled check?"
+        : "Re-check this answer sheet?",
       description: isProcessing
-        ? `This submission is currently marked PROCESSING. Force-retrying will mark the stalled run failed and queue run #${aiEvaluationRuns + 1}.`
-        : `This will trigger administrative AI evaluation run #${aiEvaluationRuns + 1}.`,
-      confirmText: isProcessing ? "Force Retry" : "Re-evaluate",
+        ? `This paper is currently still processing. Retrying will start check #${aiEvaluationRuns + 1}.`
+        : `This will start check #${aiEvaluationRuns + 1} for this answer sheet.`,
+      confirmText: isProcessing ? "Retry Check" : "Re-check",
       cancelText: "Cancel",
       variant: "default",
     })
@@ -207,20 +206,20 @@ export function AdminSubmissionEvaluationTrigger({
       })
       if (!result.success) {
         showError({
-          title: "AI Evaluation Failed",
-          message: result.error || "Could not evaluate this submission.",
+          title: "Evaluation Failed",
+          message: result.error || "Could not check this submission.",
           code: "SUBMISSION_EVALUATION_ERR",
         })
         return
       }
 
-      toast.success("Re-evaluation queued", { description: result.message })
+      toast.success("Re-check queued", { description: result.message })
       router.refresh()
     } catch {
       showError({
-        title: "AI Evaluation Failed",
+        title: "Evaluation Failed",
         message:
-          "An unexpected error occurred while evaluating the answer sheet.",
+          "An unexpected error occurred while checking the answer sheet.",
         code: "SUBMISSION_EVALUATION_ERR",
       })
     } finally {
@@ -268,7 +267,7 @@ export function AdminSubmissionEvaluationTrigger({
       ) : (
         <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
       )}
-      {loading ? "Queueing..." : `Re-evaluate (Run #${aiEvaluationRuns + 1})`}
+      {loading ? "Starting..." : `Re-check (Run #${aiEvaluationRuns + 1})`}
     </Button>
   )
 }
@@ -410,10 +409,10 @@ export function AdminSubmissionsClient({
               s.maxMarks != null &&
               Math.abs(s.evaluatedMaxMarks - s.maxMarks) > 0.01 && (
                 <span
-                  title={`Previous AI run used ${s.evaluatedMaxMarks} max marks instead of configured ${s.maxMarks}. Click Re-evaluate to refresh.`}
+                  title={`Previous check used ${s.evaluatedMaxMarks} max marks instead of configured ${s.maxMarks}. Click Re-check to refresh.`}
                   className="block text-[10px] font-medium text-amber-700 dark:text-amber-400"
                 >
-                  Graded /{s.evaluatedMaxMarks} · Re-evaluate
+                  Checked /{s.evaluatedMaxMarks} · Re-check
                 </span>
               )}
           </div>

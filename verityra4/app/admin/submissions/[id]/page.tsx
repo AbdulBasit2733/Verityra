@@ -11,6 +11,7 @@ import {
 import { PageHeader } from "@/components/ui/page-header"
 import {
   ArrowLeft,
+  BookOpenCheck,
   CheckCircle2,
   Clock3,
   ExternalLink,
@@ -42,6 +43,7 @@ export default async function AdminSubmissionReviewPage({
         testSeries: {
           include: {
             tests: true,
+            papers: true,
           },
         },
         test: true,
@@ -118,6 +120,13 @@ export default async function AdminSubmissionReviewPage({
     submission.test ||
     submission.registration?.test ||
     (seriesTests.length === 1 ? seriesTests[0] : null)
+  const rawModelAnswerUrl =
+    effectiveTest?.modelAnswerUrl ||
+    submission.testSeries?.papers?.find((p: { modelAnswerUrl?: string | null }) =>
+      Boolean(p.modelAnswerUrl)
+    )?.modelAnswerUrl ||
+    null
+  const modelAnswerUrl = normalizePrivateFileUrl(rawModelAnswerUrl)
   const configuredMaxMarks =
     effectiveTest?.maxMarks ?? submission.testSeries?.maxMarks ?? 100
   const subjectTitle = effectiveTest
@@ -209,6 +218,17 @@ export default async function AdminSubmissionReviewPage({
               <FileText className="h-3.5 w-3.5" /> Open answer sheet{" "}
               <ExternalLink className="h-3 w-3" />
             </a>
+            {modelAnswerUrl && (
+              <a
+                href={modelAnswerUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50/70 px-3 text-xs font-semibold text-emerald-800 hover:bg-emerald-100/70 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300"
+              >
+                <BookOpenCheck className="h-3.5 w-3.5" /> Model answer sheet{" "}
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
             {submission.evaluation &&
             (submission.status === "COMPLETED" ||
               submission.status === "REVIEW_REQUIRED" ||
@@ -255,25 +275,25 @@ export default async function AdminSubmissionReviewPage({
                 </h2>
               </div>
               <ChecklistRow
-                label="Candidate identity"
+                label="Student"
                 value={submission.user?.name || "Available"}
               />
               <ChecklistRow
-                label="Evaluation runs"
-                value={`${submission.aiEvaluationRuns || 0} run(s) recorded`}
+                label="Checks recorded"
+                value={`${submission.aiEvaluationRuns || 0} check(s)`}
               />
               <ChecklistRow
-                label="Score status"
+                label="Result status"
                 value={submission.evaluation.status}
               />
               {submission.evaluation.uncertaintyFlag ||
               submission.evaluation.legibilityWarning ? (
                 <p className="border-l-2 border-amber-500 bg-amber-50/60 px-3 py-2 text-xs leading-relaxed text-amber-900">
-                  Scan or evaluation uncertainty requires human verification.
+                  Some answers need a quick manual check.
                 </p>
               ) : (
                 <p className="border-l-2 border-emerald-500 bg-emerald-50/60 px-3 py-2 text-xs leading-relaxed text-emerald-800">
-                  No uncertainty flags were reported.
+                  All answers checked clearly.
                 </p>
               )}
             </section>
@@ -304,8 +324,8 @@ export default async function AdminSubmissionReviewPage({
                 (submission.evaluation.maxMarks || 0) - configuredMaxMarks
               ) > 0.01 && (
                 <p className="mt-2 rounded-sm border border-amber-200 bg-amber-50/70 px-2.5 py-1.5 text-[11px] leading-relaxed text-amber-900">
-                  Previous AI run graded out of {submission.evaluation.maxMarks}
-                  . Click <b>Re-evaluate</b> above to re-grade against{" "}
+                  Previous check was out of {submission.evaluation.maxMarks}{" "}
+                  marks. Click <b>Re-check</b> above to check again against{" "}
                   {configuredMaxMarks} max marks.
                 </p>
               )}

@@ -365,8 +365,8 @@ export function AdminTestSeriesEditor({
                   </span>
                 </div>
                 <p className="text-xs leading-relaxed text-amber-800 dark:text-amber-300">
-                  These instructions are kept strictly server-side for AI
-                  grading criteria and are never shown to candidates.
+                  These instructions are kept private for checking criteria and
+                  are never shown to students.
                 </p>
               </div>
               <Textarea

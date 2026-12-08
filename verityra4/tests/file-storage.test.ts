@@ -3,6 +3,7 @@ import {
   normalizePrivateFileUrl,
   parsePrivateFileReference,
 } from "../lib/supabase"
+import { canAccessModelAnswer } from "../lib/test-access"
 import { TestSuite } from "./test-utils"
 
 export function runFileStorageTests() {
@@ -73,6 +74,71 @@ export function runFileStorageTests() {
       assert.equal(
         normalizePrivateFileUrl("papers/test-abc/123-paper.pdf"),
         "/api/files/download?bucket=verityra-private&file=papers%2Ftest-abc%2F123-paper.pdf"
+      )
+    }
+  )
+
+  suite.test(
+    "Model answer access unlocks for students only after submitting the matching test",
+    () => {
+      // Admin always has access even with zero submissions
+      assert.equal(
+        canAccessModelAnswer({
+          role: "ADMIN",
+          submissions: [],
+          target: { testId: "t-sci", testSeriesId: "s-10", isSingleTestSeries: false },
+        }),
+        true
+      )
+
+      // Student with zero submissions is blocked
+      assert.equal(
+        canAccessModelAnswer({
+          role: "STUDENT",
+          submissions: [],
+          target: { testId: "t-sci", testSeriesId: "s-10", isSingleTestSeries: false },
+        }),
+        false
+      )
+
+      // Student who submitted a sibling subject in the same bundle stays blocked for Science
+      assert.equal(
+        canAccessModelAnswer({
+          role: "STUDENT",
+          submissions: [{ testId: "t-math", testSeriesId: "s-10" }],
+          target: { testId: "t-sci", testSeriesId: "s-10", isSingleTestSeries: false },
+        }),
+        false
+      )
+
+      // Student who submitted Science unlocks Science's model answer
+      assert.equal(
+        canAccessModelAnswer({
+          role: "STUDENT",
+          submissions: [{ testId: "t-sci", testSeriesId: "s-10" }],
+          target: { testId: "t-sci", testSeriesId: "s-10", isSingleTestSeries: false },
+        }),
+        true
+      )
+
+      // Legacy single-test-series submission (testId: null) unlocks its model answer
+      assert.equal(
+        canAccessModelAnswer({
+          role: "STUDENT",
+          submissions: [{ testId: null, testSeriesId: "s-single" }],
+          target: { testId: "t-only", testSeriesId: "s-single", isSingleTestSeries: true },
+        }),
+        true
+      )
+
+      // Series-level TestPaper model answer unlocks once student submits to that series
+      assert.equal(
+        canAccessModelAnswer({
+          role: "STUDENT",
+          submissions: [{ testId: "t-any", testSeriesId: "s-10" }],
+          target: { testId: null, testSeriesId: "s-10" },
+        }),
+        true
       )
     }
   )

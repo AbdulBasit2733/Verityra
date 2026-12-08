@@ -424,7 +424,7 @@ export function StudentDashboardClient({
               </p>
               <p className="text-xs text-slate-600 dark:text-slate-400">
                 {verifyFeedback ||
-                  "Confirm your email to receive instant AI scorecard and rubric alerts."}
+                  "Confirm your email to receive test results and marks alerts."}
               </p>
             </div>
           </div>

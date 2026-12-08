@@ -25,8 +25,12 @@ interface RawQuestionScore {
   scoreExplanation?: string | null
   strengths?: string | null
   examinerExpectation?: string | null
+  correctAnswer?: string | null
+  handwritingFeedback?: string | null
+  adminNotes?: string | null
   improvementAdvice?: string | null
   isLegible?: boolean | null
+  isUncertain?: boolean | null
 }
 
 interface RawEvaluationRun {
@@ -36,6 +40,10 @@ interface RawEvaluationRun {
   status: string
   totalMarksAwarded: number
   maxMarks: number
+  generalFeedback?: string | null
+  handwritingFeedback?: string | null
+  legibilityWarning?: boolean | null
+  uncertaintyFlag?: boolean | null
   questions: RawQuestionScore[]
 }
 
@@ -51,6 +59,8 @@ interface RawSubmissionRecord {
     maxMarks: number
     percentage: number
     generalFeedback: string
+    handwritingFeedback?: string | null
+    adminNotes?: string | null
     legibilityWarning?: boolean | null
     uncertaintyFlag?: boolean | null
     questions: RawQuestionScore[]
@@ -77,6 +87,8 @@ interface WorkspaceStateSeries {
   studentInstructions?: string | null
   papers: WorkspaceResourceItem[]
   templates: WorkspaceResourceItem[]
+  modelAnswers?: WorkspaceResourceItem[]
+  hasLockedModelAnswer?: boolean
 }
 
 const SUBMISSION_SELECT = {
@@ -92,6 +104,8 @@ const SUBMISSION_SELECT = {
       maxMarks: true,
       percentage: true,
       generalFeedback: true,
+      handwritingFeedback: true,
+      adminNotes: true,
       legibilityWarning: true,
       uncertaintyFlag: true,
       questions: {
@@ -107,8 +121,12 @@ const SUBMISSION_SELECT = {
           scoreExplanation: true,
           strengths: true,
           examinerExpectation: true,
+          correctAnswer: true,
+          handwritingFeedback: true,
+          adminNotes: true,
           improvementAdvice: true,
           isLegible: true,
+          isUncertain: true,
         },
       },
     },
@@ -122,6 +140,10 @@ const SUBMISSION_SELECT = {
       status: true,
       totalMarksAwarded: true,
       maxMarks: true,
+      generalFeedback: true,
+      handwritingFeedback: true,
+      legibilityWarning: true,
+      uncertaintyFlag: true,
       questions: {
         orderBy: { questionNumber: "asc" as const },
         select: {
@@ -129,12 +151,16 @@ const SUBMISSION_SELECT = {
           questionNumber: true,
           maxMarks: true,
           marksAwarded: true,
+          scoreBand: true,
           scoreExplanation: true,
           missingConcepts: true,
           strengths: true,
           examinerExpectation: true,
+          correctAnswer: true,
+          handwritingFeedback: true,
           improvementAdvice: true,
           isLegible: true,
+          isUncertain: true,
         },
       },
     },
@@ -164,7 +190,9 @@ export default async function StudentTestWorkspacePage({
             title: true,
             studentInstructions: true,
             _count: { select: { tests: true } },
-            papers: { select: { id: true, title: true, fileUrl: true } },
+            papers: {
+              select: { id: true, title: true, fileUrl: true, modelAnswerUrl: true },
+            },
             templates: { select: { id: true, title: true, fileUrl: true } },
           },
         },
@@ -259,6 +287,24 @@ export default async function StudentTestWorkspacePage({
           }
         }
 
+        const rawModelAnswers: WorkspaceResourceItem[] =
+          subjectTest.modelAnswerUrl
+            ? [
+                {
+                  id: `model-${subjectTest.id}`,
+                  title: `${subjectTest.title} — Model Answer Sheet`,
+                  fileUrl: subjectTest.modelAnswerUrl,
+                },
+              ]
+            : (subjectTest.testSeries?.papers || [])
+                .filter((p) => Boolean(p.modelAnswerUrl))
+                .map((p) => ({
+                  id: `model-paper-${p.id}`,
+                  title: `${p.title} — Model Answer Sheet`,
+                  fileUrl: p.modelAnswerUrl || "",
+                }))
+        const hasSubmitted = mergedSubmissions.length > 0
+
         testSeries = {
           id: subjectTest.id,
           title: subjectTest.title,
@@ -297,6 +343,8 @@ export default async function StudentTestWorkspacePage({
                 },
               ]
             : subjectTest.testSeries?.templates || [],
+          modelAnswers: hasSubmitted ? rawModelAnswers : [],
+          hasLockedModelAnswer: !hasSubmitted && rawModelAnswers.length > 0,
         }
       }
     } else {
@@ -601,6 +649,8 @@ export default async function StudentTestWorkspacePage({
           maxMarks: sub.evaluation.maxMarks,
           percentage: sub.evaluation.percentage,
           generalFeedback: sub.evaluation.generalFeedback,
+          handwritingFeedback: sub.evaluation.handwritingFeedback || null,
+          adminNotes: sub.evaluation.adminNotes || null,
           legibilityWarning: Boolean(sub.evaluation.legibilityWarning),
           uncertaintyFlag: Boolean(sub.evaluation.uncertaintyFlag),
           questions: [...(sub.evaluation.questions || [])]
@@ -615,10 +665,14 @@ export default async function StudentTestWorkspacePage({
               feedback: q.feedback || q.scoreExplanation || "",
               missingConcepts: q.missingConcepts || null,
               isLegible: q.isLegible !== false,
+              isUncertain: Boolean(q.isUncertain),
               scoreBand: q.scoreBand || undefined,
               scoreExplanation: q.scoreExplanation || undefined,
               strengths: q.strengths || undefined,
               examinerExpectation: q.examinerExpectation || undefined,
+              correctAnswer: q.correctAnswer || null,
+              handwritingFeedback: q.handwritingFeedback || null,
+              adminNotes: q.adminNotes || null,
               improvementAdvice: q.improvementAdvice || undefined,
             })),
         }
@@ -631,6 +685,10 @@ export default async function StudentTestWorkspacePage({
           status: run.status,
           totalMarksAwarded: run.totalMarksAwarded,
           maxMarks: run.maxMarks,
+          generalFeedback: run.generalFeedback || null,
+          handwritingFeedback: run.handwritingFeedback || null,
+          legibilityWarning: Boolean(run.legibilityWarning),
+          uncertaintyFlag: Boolean(run.uncertaintyFlag),
           questions: [...(run.questions || [])]
             .sort((a, b) =>
               compareQuestionNumbers(a.questionNumber, b.questionNumber)
@@ -642,10 +700,14 @@ export default async function StudentTestWorkspacePage({
               marksAwarded: q.marksAwarded,
               feedback: q.scoreExplanation || q.feedback || "",
               missingConcepts: q.missingConcepts || null,
+              scoreBand: q.scoreBand || undefined,
               strengths: q.strengths || undefined,
               examinerExpectation: q.examinerExpectation || undefined,
+              correctAnswer: q.correctAnswer || null,
+              handwritingFeedback: q.handwritingFeedback || null,
               improvementAdvice: q.improvementAdvice || undefined,
               isLegible: q.isLegible !== false,
+              isUncertain: Boolean(q.isUncertain),
             })),
         }))
       : [],
@@ -678,6 +740,12 @@ export default async function StudentTestWorkspacePage({
         title: t.title,
         fileUrl: normalizePrivateFileUrl(t.fileUrl) || "",
       }))}
+      modelAnswers={(testSeries.modelAnswers || []).map((m) => ({
+        id: m.id,
+        title: m.title,
+        fileUrl: normalizePrivateFileUrl(m.fileUrl) || "",
+      }))}
+      hasLockedModelAnswer={Boolean(testSeries.hasLockedModelAnswer)}
       submissions={serializedSubmissions}
     />
   )

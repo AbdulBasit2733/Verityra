@@ -478,7 +478,15 @@ export function PortalDesktopLayout({
         </header>
 
         {/* Main Workspace Canvas */}
-        <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-6 py-8 lg:px-8">
+        <main
+          className={cn(
+            "w-full flex-1",
+            pathname.startsWith("/student/evaluations/") ||
+              pathname.startsWith("/student/tests/")
+              ? "max-w-none space-y-3 px-4 py-3.5 lg:px-5 lg:py-4"
+              : "mx-auto max-w-7xl space-y-6 px-6 py-8 lg:px-8"
+          )}
+        >
           {children}
         </main>
       </div>

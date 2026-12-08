@@ -82,6 +82,7 @@ export async function persistEvaluationRun(input: {
           maxMarks: input.maxMarks,
           percentage,
           generalFeedback: input.result.generalFeedback,
+          handwritingFeedback: input.result.handwritingFeedback || null,
           legibilityWarning: input.result.legibilityWarning,
           uncertaintyFlag: input.result.uncertaintyFlag || maxMarksMismatch,
           evaluatorModel: input.evaluatorModel,
@@ -97,6 +98,8 @@ export async function persistEvaluationRun(input: {
               missingConcepts: question.missingConcepts || "",
               examinerExpectation:
                 question.examinerExpectation || "Standard answer structure.",
+              correctAnswer: question.correctAnswer || null,
+              handwritingFeedback: question.handwritingFeedback || null,
               improvementAdvice:
                 question.improvementAdvice || "Review question scope.",
               isLegible: question.isLegible,
@@ -122,6 +125,7 @@ export async function persistEvaluationRun(input: {
             maxMarks: input.maxMarks,
             percentage,
             generalFeedback: input.result.generalFeedback,
+            handwritingFeedback: input.result.handwritingFeedback || null,
             legibilityWarning: input.result.legibilityWarning,
             uncertaintyFlag: input.result.uncertaintyFlag || maxMarksMismatch,
             status,
@@ -142,6 +146,8 @@ export async function persistEvaluationRun(input: {
                 strengths: question.strengths || "Concept reasoning presented.",
                 examinerExpectation:
                   question.examinerExpectation || "Standard answer structure.",
+                correctAnswer: question.correctAnswer || null,
+                handwritingFeedback: question.handwritingFeedback || null,
                 improvementAdvice:
                   question.improvementAdvice || "Review question scope.",
                 isLegible: question.isLegible,
@@ -158,6 +164,7 @@ export async function persistEvaluationRun(input: {
             maxMarks: input.maxMarks,
             percentage,
             generalFeedback: input.result.generalFeedback,
+            handwritingFeedback: input.result.handwritingFeedback || null,
             legibilityWarning: input.result.legibilityWarning,
             uncertaintyFlag: input.result.uncertaintyFlag || maxMarksMismatch,
             status,
@@ -175,6 +182,8 @@ export async function persistEvaluationRun(input: {
                 strengths: question.strengths || "Concept reasoning presented.",
                 examinerExpectation:
                   question.examinerExpectation || "Standard answer structure.",
+                correctAnswer: question.correctAnswer || null,
+                handwritingFeedback: question.handwritingFeedback || null,
                 improvementAdvice:
                   question.improvementAdvice || "Review question scope.",
                 isLegible: question.isLegible,

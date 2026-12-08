@@ -27,12 +27,24 @@ export default async function StudentEvaluationDetailPage({
       status: true,
       fileUrl: true,
       submittedAt: true,
-      test: { select: { id: true, title: true, maxMarks: true } },
+      test: {
+        select: { id: true, title: true, maxMarks: true, modelAnswerUrl: true },
+      },
       testSeries: {
         select: {
           title: true,
           maxMarks: true,
-          tests: { select: { id: true, title: true, maxMarks: true } },
+          tests: {
+            select: {
+              id: true,
+              title: true,
+              maxMarks: true,
+              modelAnswerUrl: true,
+            },
+          },
+          papers: {
+            select: { id: true, modelAnswerUrl: true },
+          },
         },
       },
       evaluation: {
@@ -41,6 +53,8 @@ export default async function StudentEvaluationDetailPage({
           maxMarks: true,
           percentage: true,
           generalFeedback: true,
+          handwritingFeedback: true,
+          adminNotes: true,
           evaluatedAt: true,
           legibilityWarning: true,
           uncertaintyFlag: true,
@@ -53,10 +67,14 @@ export default async function StudentEvaluationDetailPage({
               marksAwarded: true,
               scoreBand: true,
               feedback: true,
+              scoreExplanation: true,
               strengths: true,
               missingConcepts: true,
               improvementAdvice: true,
               examinerExpectation: true,
+              correctAnswer: true,
+              handwritingFeedback: true,
+              adminNotes: true,
               isLegible: true,
               isUncertain: true,
             },
@@ -73,6 +91,12 @@ export default async function StudentEvaluationDetailPage({
       ? submission.testSeries.tests[0]
       : null)
 
+  const rawModelAnswerUrl =
+    effectiveTest?.modelAnswerUrl ||
+    submission.testSeries.papers.find((p) => Boolean(p.modelAnswerUrl))
+      ?.modelAnswerUrl ||
+    null
+
   const detail: StudentEvaluationDetail = {
     submissionId: submission.id,
     testSeriesId: effectiveTest?.id || submission.testSeriesId,
@@ -80,12 +104,15 @@ export default async function StudentEvaluationDetailPage({
     attemptNumber: submission.attemptNumber,
     submittedAt: submission.submittedAt.toISOString(),
     status: submission.status,
+    modelAnswerUrl: normalizePrivateFileUrl(rawModelAnswerUrl),
     evaluation: submission.evaluation
       ? {
           totalMarksAwarded: submission.evaluation.totalMarksAwarded,
           maxMarks: submission.evaluation.maxMarks,
           percentage: submission.evaluation.percentage,
           generalFeedback: submission.evaluation.generalFeedback,
+          handwritingFeedback: submission.evaluation.handwritingFeedback,
+          adminNotes: submission.evaluation.adminNotes,
           evaluatedAt: submission.evaluation.evaluatedAt?.toISOString() || null,
           legibilityWarning: submission.evaluation.legibilityWarning,
           uncertaintyFlag: submission.evaluation.uncertaintyFlag,

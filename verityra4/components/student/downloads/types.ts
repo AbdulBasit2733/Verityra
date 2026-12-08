@@ -1,6 +1,6 @@
 export interface StudentDownloadResource {
   id: string
-  type: "paper" | "template" | "question-paper"
+  type: "paper" | "template" | "question-paper" | "model-answer"
   title: string
   description?: string | null
   fileUrl: string

@@ -124,7 +124,7 @@ export function SubmissionUploadForm({
         if (!isCancelled) {
           toast.info("Evaluation Continuing in Background", {
             description:
-              "Your answer sheet was saved safely and AI grading is continuing in the background. Refresh shortly to view your scorecard.",
+              "Your answer sheet was saved safely and checking is continuing in the background. Refresh shortly to view your result.",
           })
           setEvaluatingState(null)
           router.refresh()
@@ -443,10 +443,10 @@ export function SubmissionUploadForm({
                   {evaluatingState.status === "COMPLETED"
                     ? "Detailed question scorecard and rubric breakdown have been published."
                     : evaluatingState.status === "REVIEW_REQUIRED"
-                      ? "Completed by AI; pending administrative moderator verification."
+                      ? "Checked; waiting for final teacher review."
                       : evaluatingState.status === "FAILED"
-                        ? "Your booklet was safely saved. An admin can re-run grading from the console."
-                        : "Live polling: verifying handwriting against rubric and model answers."}
+                        ? "Your answer sheet was saved safely. A teacher can re-check it from the review console."
+                        : "Checking your answer sheet against the question paper and model answers."}
                 </p>
               </div>
             </div>
@@ -698,7 +698,7 @@ export function SubmissionUploadForm({
               Uploading Your Answer Sheet...
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed">
-              Uploading your answer sheet and starting AI evaluation. Please do
+              Uploading your answer sheet and starting evaluation. Please do
               not close or refresh this page.
             </DialogDescription>
           </DialogHeader>

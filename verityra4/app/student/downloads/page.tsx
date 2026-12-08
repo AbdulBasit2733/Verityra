@@ -3,6 +3,7 @@ import { requireStudent } from "@/lib/auth-guard"
 import { prisma } from "@/lib/prisma"
 import { normalizePrivateFileUrl } from "@/lib/supabase"
 import { filterEligibleStudentRegistrations } from "@/lib/student-test-display"
+import { canAccessModelAnswer } from "@/lib/test-access"
 import { StudentDownloadsClient } from "@/components/student/downloads/student-downloads-client"
 import type {
   StudentDownloadGroup,
@@ -48,7 +49,7 @@ export default async function StudentDownloadsPage() {
       }
     ).questionPaper
 
-    const [rawRegistrations, records] = await Promise.all([
+    const [rawRegistrations, records, studentSubmissions] = await Promise.all([
       prisma.testRegistration.findMany({
         where: {
           userId: user.id,
@@ -75,11 +76,13 @@ export default async function StudentDownloadsPage() {
               testSeriesId: true,
               questionPaperUrl: true,
               answerSheetUrl: true,
+              modelAnswerUrl: true,
               createdAt: true,
               testSeries: {
                 select: {
                   id: true,
                   title: true,
+                  _count: { select: { tests: true } },
                 },
               },
             },
@@ -94,6 +97,7 @@ export default async function StudentDownloadsPage() {
                   id: true,
                   title: true,
                   fileUrl: true,
+                  modelAnswerUrl: true,
                   version: true,
                   createdAt: true,
                 },
@@ -118,6 +122,7 @@ export default async function StudentDownloadsPage() {
                   subject: true,
                   questionPaperUrl: true,
                   answerSheetUrl: true,
+                  modelAnswerUrl: true,
                   createdAt: true,
                 },
               },
@@ -136,6 +141,10 @@ export default async function StudentDownloadsPage() {
               return [] as QuestionPaperDbRecord[]
             })
         : Promise.resolve([] as QuestionPaperDbRecord[]),
+      prisma.submission.findMany({
+        where: { userId: user.id },
+        select: { testId: true, testSeriesId: true },
+      }),
     ])
 
     const registrations = filterEligibleStudentRegistrations(
@@ -202,6 +211,28 @@ export default async function StudentDownloadsPage() {
             createdAt: subjectTest.createdAt.toISOString(),
           })
         }
+        if (
+          subjectTest.modelAnswerUrl &&
+          canAccessModelAnswer({
+            role: user.role,
+            submissions: studentSubmissions,
+            target: {
+              testId: subjectTest.id,
+              testSeriesId: subjectTest.testSeriesId,
+              isSingleTestSeries:
+                (subjectTest.testSeries?._count?.tests ?? 0) <= 1,
+            },
+          })
+        ) {
+          appendResource(groupId, groupTitle, {
+            id: `test-model-${subjectTest.id}`,
+            type: "model-answer",
+            title: `${subjectTest.title} — Model Answer Sheet`,
+            fileUrl: normalizePrivateFileUrl(subjectTest.modelAnswerUrl) || "",
+            version: 1,
+            createdAt: subjectTest.createdAt.toISOString(),
+          })
+        }
         continue
       }
 
@@ -220,6 +251,23 @@ export default async function StudentDownloadsPage() {
             version: paper.version,
             createdAt: paper.createdAt.toISOString(),
           })
+          if (
+            paper.modelAnswerUrl &&
+            canAccessModelAnswer({
+              role: user.role,
+              submissions: studentSubmissions,
+              target: { testSeriesId: ts.id },
+            })
+          ) {
+            appendResource(groupId, groupTitle, {
+              id: `paper-model-${paper.id}`,
+              type: "model-answer",
+              title: `${paper.title} — Model Answer Sheet`,
+              fileUrl: normalizePrivateFileUrl(paper.modelAnswerUrl) || "",
+              version: paper.version,
+              createdAt: paper.createdAt.toISOString(),
+            })
+          }
         }
 
         for (const template of ts.templates) {
@@ -251,6 +299,27 @@ export default async function StudentDownloadsPage() {
               type: "template",
               title: `${childTest.title} — Margin Answer Sheet`,
               fileUrl: normalizePrivateFileUrl(childTest.answerSheetUrl) || "",
+              version: 1,
+              createdAt: childTest.createdAt.toISOString(),
+            })
+          }
+          if (
+            childTest.modelAnswerUrl &&
+            canAccessModelAnswer({
+              role: user.role,
+              submissions: studentSubmissions,
+              target: {
+                testId: childTest.id,
+                testSeriesId: ts.id,
+                isSingleTestSeries: (ts.tests?.length ?? 0) <= 1,
+              },
+            })
+          ) {
+            appendResource(groupId, groupTitle, {
+              id: `test-model-${childTest.id}`,
+              type: "model-answer",
+              title: `${childTest.title} — Model Answer Sheet`,
+              fileUrl: normalizePrivateFileUrl(childTest.modelAnswerUrl) || "",
               version: 1,
               createdAt: childTest.createdAt.toISOString(),
             })

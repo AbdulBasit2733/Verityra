@@ -817,7 +817,7 @@ export function AdminOverviewClient({
       tone: "var(--chart-4)",
     },
     {
-      label: "Failed AI jobs",
+      label: "Failed checks",
       value: a.totals.failedJobs,
       href: "/admin/submissions",
       tone: "var(--chart-5)",
@@ -967,7 +967,7 @@ export function AdminOverviewClient({
           <Histogram buckets={a.scoreBuckets} />
         </Panel>
 
-        <Panel title="Evaluation pipeline" subtitle="AI grading health">
+        <Panel title="Evaluation pipeline" subtitle="Checking status">
           <div className="mb-5 flex items-center gap-4">
             <div className="relative">
               <Ring value={gradedRate} color="var(--chart-3)" />
