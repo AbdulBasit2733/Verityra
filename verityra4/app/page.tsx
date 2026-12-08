@@ -8,7 +8,7 @@ export const revalidate = 300
 
 export default function HomePage() {
   return (
-    <div className="landing-light min-h-screen overflow-x-hidden bg-[var(--surface-canvas)] text-[var(--ink-primary)] selection:bg-blue-100 selection:text-[var(--brand-sapphire-hover)]">
+    <div className="landing-light min-h-screen overflow-x-clip bg-[var(--surface-canvas)] text-[var(--ink-primary)] selection:bg-blue-100 selection:text-[var(--brand-sapphire-hover)]">
       <main id="main-content">
         <HeroSection />
         <PreparationSection />
