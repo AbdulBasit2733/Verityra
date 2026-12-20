@@ -47,11 +47,7 @@ Whenever completing non-trivial tasks, the agent MUST generate or update the fol
 
 ## 4. Domain Invariants & Design System Guidelines
 
-- **Primary Brand Accent**: `#2A6AED` (Electric Sapphire / Royal Indigo). Never substitute with unapproved purples or generic blues.
-- **Color Harmony (60-30-10 Rule)**:
-  - **60%**: Neutral backgrounds (`#F8FAFC` slate-50 canvas, `#FFFFFF` cards, dark mode equivalents).
-  - **30%**: Structural layout, borders (`#E2E8F0` / `#CBD5E1`), text (`#0F172A` / `#334155`), and subtle accents.
-  - **10%**: High-contrast `#2A6AED` focal points (primary CTA buttons, active tabs, key metric highlights).
+- **Future Scholar design system** — Follow docs/HLD.md, docs/LLD.md and docs/specs/izone-design.md. Use #311CEF for primary actions, #030726 for headings and #F8F5FC for the light canvas.
 - **Candidate Isolation**: Evaluation rubrics, model prompts, and internal moderator notes are strictly isolated from candidate-facing queries and endpoints.
 - **Attempt Ceiling**: The 3-attempt ceiling per test registration is strictly enforced and compensated only on terminal system failures.
 - **Institute & Academic Domain Scope**: This platform belongs to **I Zone Coaching Classes** (`Izone`), Chhatrapati Sambhajinagar — covering **Jr. KG to Class XII (CBSE, ICSE, State Board)**, **Foundation (VI–X)**, **NEET-UG**, **JEE (Main & Advanced)**, **NTSE & Olympiads**, **UGC NET**, and **English Grammar / Spoken English** (`I Zone Training Academy`), conducting **online free and paid test series** and distributing **free and paid question papers**. Never add UPSC, State PCS, Judicial Services, or SSC government exam copy (`docs/company/izone-company-profile.md`, `docs/company/platform-overview.md`).
@@ -88,9 +84,9 @@ This file is the canonical instruction contract for Codex, Claude Code, Antigrav
 
 ## Verityra UI Architecture Rules
 
-- Use the hybrid editorial brand system: Electric Sapphire `#2A6AED` is the primary accent; deep ink/slate surfaces and paper-white reading surfaces provide structure; crimson is reserved for destructive, error, and exam-warning semantics.
-- Use semantic CSS tokens from `app/globals.css`. Do not add per-screen hardcoded colors, arbitrary radii, or one-off shadows when a token or primitive exists.
-- Use Plus Jakarta Sans for headings and UI text and JetBrains Mono for technical identifiers, audit metadata, and payment references.
+- Use the approved Future Scholar design system for the redesign.
+- Use semantic CSS tokens from `docs/specs/izone/theme.css` when creating the new style entry. Do not add per-screen hardcoded colors, arbitrary radii, or one-off shadows when a token or primitive exists.
+- Use Plus Jakarta Sans for headings and controls, DM Sans for body text and JetBrains Mono for technical identifiers, audit metadata, and payment references.
 - Keep the 4/8px spacing rhythm. Standard controls are 36px compact, 44px default, and 48–52px large; icon controls retain a 44px hit area.
 - Every interactive control needs hover, pressed, disabled, and visible keyboard-focus states. Icon-only controls require accessible names.
 - Every route must account for loading, empty, error, filtered-empty, and permission states. Responsive behavior is verified at 375px, 768px, 1024px, and 1440px.

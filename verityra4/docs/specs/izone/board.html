@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iZONE • Future Scholar</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+@font-face{font-family:"Plus Jakarta Sans";src:url(plus-jakarta-sans.woff2);font-weight:200 800}
+@font-face{font-family:"DM Sans";src:url(dm-sans.woff2);font-weight:100 1000}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(ellipse at 68% 12%,#dcd5ff,transparent 47%),linear-gradient(120deg,#faf8ff,#ede7ff)}
+main{max-width:1536px;margin:auto;padding:24px 3.25% 32px;display:grid;gap:20px}
+header,.row,button,label,footer{display:flex;align-items:center;gap:16px}
+header{padding:0 12px;gap:28px}
+header div{width:156px;aspect-ratio:156/64;background:url(hero.png) 5.94% 3.1% / 984.615% auto;mix-blend-mode:multiply;flex:none}
+h1{border-left:1px solid;padding-left:28px;font:800 36px/1.2 var(--iz-display);letter-spacing:-.04em}
+header span{margin-left:auto;font-size:19px}
+section,footer,dialog{background:#ffffffed;border:1px solid white;box-shadow:var(--iz-shadow);border-radius:var(--iz-panel);padding:28px 32px}
+.palette,.pair,.cards,.controls{display:grid;gap:16px}
+.palette{grid-template-columns:repeat(7,1fr);text-align:center;padding:24px 32px}
+figure{font:700 18px var(--iz-display)}
+figure div{height:88px;border-radius:18px;margin-bottom:10px}
+figure:nth-child(5) div{border:1px solid #cac3ef}
+figcaption{font:500 16px/1.6 var(--iz-body);color:var(--muted-foreground)}
+.pair{grid-template-columns:.94fr 1.06fr;gap:20px}
+h2,small{font:800 15px/1.4 var(--iz-display);letter-spacing:.14em;color:var(--primary);text-transform:uppercase}
+h2{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+h2:before{content:"";width:44px;height:3px;background:currentColor}
+.sample{font:800 clamp(32px,4.55vw,70px)/1.09 var(--iz-display);letter-spacing:-.05em}
+em{color:var(--primary);font-style:normal}
+.fonts{font-size:22px;margin:20px 0 16px;color:var(--muted-foreground)}
+strong{font-family:var(--iz-display);font-weight:800;color:var(--heading)}
+.fonts strong{padding-right:24px;margin-right:24px;border-right:1px solid #aaa7c6}
+.controls{grid-template-columns:1fr 1fr}
+button,input,select{min-width:0;font:inherit;color:inherit;border:0;background:transparent}
+button,select{cursor:pointer}
+button,label{min-height:54px;border-radius:var(--iz-control);padding:10px 16px;justify-content:center;gap:12px}
+button{background:var(--primary);color:white;font:700 18px var(--iz-display);letter-spacing:-.015em;transition:background var(--iz-base) var(--iz-out)}
+button:hover{background:var(--primary-hover)}
+button:active{background:var(--primary-active)}
+.outline{background:white;border:1px solid var(--heading);color:var(--heading)}
+.outline:hover,.outline:active{background:var(--border)}
+label{border:1px solid var(--input);font-size:18px;font-weight:500}
+label:first-of-type{grid-column:1/-1}
+label svg{color:var(--primary);flex:none}
+input,select{width:100%}
+input::placeholder{color:var(--muted-foreground)}
+.cards{position:relative;isolation:isolate;overflow:hidden;grid-template-columns:40% 21% 1fr;gap:24px;align-items:center;background:#faf9ff}
+.art{position:absolute;right:0;top:0;height:100%;width:38%;background:url(hero.png) right 28% / 195% auto no-repeat;mask-image:linear-gradient(90deg,transparent,black 18%);z-index:-1}
+article,aside{border-radius:var(--iz-card);box-shadow:var(--iz-shadow);background:white;padding:20px}
+article{border:1px solid var(--border)}
+article button{margin-left:auto;min-height:48px;font-size:16px}
+article span{display:block;color:var(--muted-foreground);margin-top:6px}
+article strong{font-size:21px}
+article svg{width:60px;height:60px;padding:12px;background:var(--border);border-radius:16px;color:var(--primary);flex:none}
+aside{box-shadow:var(--iz-float);font:700 16px var(--iz-display)}
+aside b{display:block;font-size:40px;letter-spacing:-.05em}
+aside span{font-size:21px;color:var(--muted-foreground);letter-spacing:0}
+aside svg{width:100%;display:block}
+footer{justify-content:space-between;flex-wrap:wrap}
+footer div{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+footer i{background:currentColor;width:16px;height:16px;border-radius:50%}
+footer span{font-weight:500;font-size:15px;color:var(--muted-foreground)}
+dialog{margin:auto;color:inherit;max-width:min(90vw,440px)}
+dialog::backdrop{background:#03072666}
+dialog p{margin:16px 0}
+@media(max-width:1200px){.cards{grid-template-columns:47% 23% 1fr}.art{width:32%}.palette{gap:8px}figure{font-size:15px}.controls{gap:10px}button,label{font-size:16px;padding:10px}.fonts{font-size:18px}section,footer,.palette{padding:20px}article{padding:12px}article strong{font-size:17px}}
+@media(max-width:960px){.palette{grid-template-columns:repeat(4,1fr)}.pair{grid-template-columns:1fr}.sample{font-size:clamp(32px,8vw,60px)}.cards{grid-template-columns:2fr 1fr}.art{display:none}header span{display:none}.cards,header{gap:12px}h1{font-size:26px;padding-left:12px}header div{width:120px}}
+@media(max-width:640px){.palette{grid-template-columns:repeat(2,1fr)}.controls,.cards{grid-template-columns:1fr}header{padding:0}header div{width:96px}h1{font-size:20px}.fonts{font-size:15px}.fonts strong{margin-right:8px;padding-right:8px}small,h2{font-size:12px}.row{flex-wrap:wrap}article button{width:100%}.art{display:block;position:static;width:100%;height:auto;aspect-ratio:2/1;border-radius:16px;mask-image:none}footer{align-items:start;flex-direction:column}main{gap:12px}}
+</style>
+<body data-izone><main>
+<header><div role="img" aria-label="iZONE"></div><h1>Future Scholar</h1><span>Design system　 /　 01</span></header>
+<section class="palette" aria-label="Brand colours">
+<figure><div style="background:var(--primary)"></div>Indigo<figcaption>#311CEF</figcaption></figure>
+<figure><div style="background:var(--secondary)"></div>Midnight<figcaption>#030726</figcaption></figure>
+<figure><div style="background:var(--accent)"></div>Gold<figcaption>#FEC451</figcaption></figure>
+<figure><div style="background:var(--background)"></div>Pale lavender<figcaption>#F8F5FC</figcaption></figure>
+<figure><div style="background:var(--surface)"></div>White<figcaption>#FFFFFF</figcaption></figure>
+<figure><div style="background:var(--border)"></div>Lilac<figcaption>#EBE4FD</figcaption></figure>
+<figure><div style="background:var(--muted-foreground)"></div>Slate<figcaption>#4D506F</figcaption></figure>
+</section>
+<div class="pair">
+<section><h2>Typography</h2><p class="sample">Your exam.<br><em>Your progress.</em></p><p class="fonts"><strong>Plus Jakarta Sans</strong>DM Sans</p><small>Classes 8–12　 •　 NEET　 •　 JEE</small></section>
+<section><h2>Actions & inputs</h2><div class="controls">
+<button>Take a Free Mock Test</button><button class="outline">Explore Test Series</button>
+<label><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0M16 16l6 6"/></svg><input type="search" aria-label="Search papers" placeholder="Search papers"></label>
+<label><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M1 8 12 3l11 5-11 5L1 8Zm4 2v7q7 5 14 0v-7m3-1v7"/></svg><select aria-label="Class"><option>Select your class</option><option>Class 8</option><option>Class 9</option><option>Class 10</option><option>Class 11</option><option>Class 12</option></select></label>
+<label><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 4q6-2 10 1 4-3 10-1v16q-6-2-10 1-4-3-10-1Zm10 1v16"/></svg><select aria-label="Subject"><option>Select your subject</option><option>Maths</option><option>Physics</option><option>Chemistry</option></select></label>
+</div></section></div>
+<section class="cards"><div><h2>Test card</h2>
+<article class="row"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 2h20v20H2ZM5 8h6M8 5v6m6-3h5M6 14l4 4m0-4-4 4m8-3h5m-5 3h5"/></svg><div><strong>Class 10 • Maths</strong><span>30 questions · 45 min</span></div><button>Start test</button></article></div>
+<aside>Mock score<b>86<span>/100</span></b>
+<svg viewBox="0 0 244 56" role="img" aria-label="Scores rose from 52 to 86 in six attempts"><defs><linearGradient id="wash" x2="0" y2="1"><stop stop-color="var(--primary)" stop-opacity=".25"/><stop offset="1" stop-color="white"/></linearGradient></defs><path d="M2 52Q25 49 42 38T84 32T132 22T177 18T215 10Q228 2 237 6V56H2" fill="url(#wash)"/><path d="M2 52Q25 49 42 38T84 32T132 22T177 18T215 10Q228 2 237 6" stroke="var(--primary)" stroke-width="3" fill="none"/><circle cx="237" cy="6" r="6" fill="var(--primary)"/></svg></aside><div class="art"></div></section>
+<footer><h2 style="margin:0">Feedback</h2><div style="color:var(--success)"><i></i>Success<span>#08734F</span></div><div style="color:var(--warning)"><i></i>Warning<span>#8B5100</span></div><div style="color:var(--error)"><i></i>Error<span>#B42336</span></div><div style="color:var(--info)"><i></i>Information<span>#1754B5</span></div></footer>
+</main><dialog aria-labelledby="title"><strong id="title"></strong><p></p><form method="dialog"><button>Close preview</button></form></dialog>
+<script>
+const modal=document.querySelector('dialog')
+document.querySelectorAll('main button').forEach((button,index)=>button.onclick=()=>{
+modal.querySelector('strong').textContent=button.textContent
+modal.querySelector('p').textContent=['Primary action • Use once per decision.','Secondary action • Browse related options without leaving the current task.','Test preview • Class 10 Maths, 30 questions, 45 minutes. No attempt will be recorded.'][index]
+modal.showModal()
+})
+</script></body></html>

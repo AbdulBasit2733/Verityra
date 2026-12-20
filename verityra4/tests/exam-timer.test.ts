@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { TestResult, TestSuite } from "./test-utils"
-import { formatTimerDigits } from "../components/student/workspace/exam-workspace-timer"
+import { formatTimerDigits } from "../lib/exam-timer"
 
 export function runExamTimerTests(): TestResult {
   const suite = new TestSuite("Exam Workspace Timer Suite")

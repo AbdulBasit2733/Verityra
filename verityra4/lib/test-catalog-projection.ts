@@ -1,4 +1,31 @@
-import type { TestCatalogItem } from "../components/test-catalog-client"
+export interface TestCatalogItem {
+  id: string
+  title: string
+  slug: string
+  description: string
+  price: number
+  bundlePrice?: number
+  maxMarks: number
+  durationMinutes: number
+  maxAttempts: number
+  studentInstructions?: string
+  papersCount?: number
+  templatesCount?: number
+  type?: "BUNDLE" | "SINGLE_TEST"
+  standard?: string
+  subject?: string
+  testsCount?: number
+  includedSubjects?: string[]
+  badge?: string
+  createdAt?: string
+  stream?: string | null
+  isStandalone?: boolean
+  parentSeriesId?: string | null
+  parentSeriesTitle?: string | null
+  parentBundlePrice?: number | null
+  individualTotalPrice?: number | null
+  savingsAmount?: number | null
+}
 
 export type CatalogFormat = "ALL" | "BUNDLE" | "SINGLE"
 export type CatalogPricing = "ALL" | "FREE" | "PAID"
@@ -74,7 +101,7 @@ export function computeSeriesPricingSummary(
 }
 
 export function formatInr(paise: number): string {
-  return `₹${(paise / 100).toLocaleString("en-IN")}`
+  return `â‚¹${(paise / 100).toLocaleString("en-IN")}`
 }
 
 export function formatStandard(standard?: string | null): string {
