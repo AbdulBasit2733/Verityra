@@ -1,5 +1,7 @@
 "use server"
 
+import { adminActionDenied } from "@/lib/admin/access"
+
 import { getCurrentUser, resolvePersistedAdminActor } from "@/lib/auth-guard"
 import { prisma, isDatabaseConnected, DB_TX_OPTIONS } from "@/lib/prisma"
 import { invalidateLeaderboardCache } from "@/lib/cache"
@@ -17,6 +19,9 @@ export async function adminReevaluateSubmissionAction(
   submissionId: string,
   options?: { force?: boolean }
 ): Promise<ActionResult<{ runNumber: number }>> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
@@ -138,23 +143,19 @@ export type QuestionAdjustment = {
 export async function adminReviewScoreAction(
   submissionId: string,
   adjustments: QuestionAdjustment[],
-  adminOverallNotes?: string
+  adminOverallNotes?: string,
+  version?: string
 ): Promise<ActionResult> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
   }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    if (process.env.NODE_ENV === "production") {
-      return {
-        success: false,
-        error: "Database temporarily unavailable. Please try again shortly.",
-      }
-    }
-    return { success: true, message: "Review saved (Dev Mode)." }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   const actor = await resolvePersistedAdminActor(sessionUser)
   if (!actor.success) return { success: false, error: actor.error }
@@ -190,6 +191,13 @@ export async function adminReviewScoreAction(
     effectiveTest?.maxMarks ??
     evaluation.submission.testSeries.maxMarks ??
     evaluation.maxMarks
+
+  if (version && version !== evaluation.updatedAt.toISOString()) {
+    return { success: false, error: "This evaluation changed. Reload before reviewing." }
+  }
+  if (adjustments.some(a => !Number.isFinite(a.newMarksAwarded) || !evaluation.questions.some(q => q.id === a.questionEvaluationId && a.newMarksAwarded >= 0 && a.newMarksAwarded <= q.maxMarks))) {
+    return { success: false, error: "Check the question marks." }
+  }
 
   // Update questions and recalculate total
   await prisma.$transaction(async (tx) => {
@@ -236,7 +244,7 @@ export async function adminReviewScoreAction(
         : 0
 
     await tx.evaluation.update({
-      where: { id: evaluation.id },
+      where: { id: evaluation.id, updatedAt: evaluation.updatedAt },
       data: {
         totalMarksAwarded: cappedTotal,
         maxMarks: authoritativeMaxMarks,
@@ -252,7 +260,7 @@ export async function adminReviewScoreAction(
     })
 
     await tx.submission.update({
-      where: { id: submissionId },
+      where: { id: submissionId, status: evaluation.submission.status },
       data: {
         status: SubmissionStatus.COMPLETED,
         ...(effectiveTest && !evaluation.submission.testId
@@ -300,65 +308,9 @@ export async function adminGrantExtraAttemptAction(
   registrationId: string,
   reason: string
 ): Promise<ActionResult> {
-  const sessionUser = await getCurrentUser()
-  if (!sessionUser || sessionUser.role !== Role.ADMIN) {
-    return { success: false, error: "Unauthorized. Admin privileges required." }
-  }
-
-  if (!reason || reason.trim().length < 5) {
-    return {
-      success: false,
-      error: "An audit reason must be provided (minimum 5 characters).",
-    }
-  }
-
-  const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    if (process.env.NODE_ENV === "production") {
-      return {
-        success: false,
-        error: "Database temporarily unavailable. Please try again shortly.",
-      }
-    }
-    return { success: true, message: "Extra attempt granted (Dev Mode)." }
-  }
-
-  const actor = await resolvePersistedAdminActor(sessionUser)
-  if (!actor.success) return { success: false, error: actor.error }
-  const user = actor.user
-
-  const registration = await prisma.testRegistration.findUnique({
-    where: { id: registrationId },
-  })
-
-  if (!registration) {
-    return { success: false, error: "Registration not found." }
-  }
-
-  const newMax = registration.maxAttempts + 1
-
-  await prisma.$transaction([
-    prisma.testRegistration.update({
-      where: { id: registrationId },
-      data: { maxAttempts: newMax },
-    }),
-    prisma.auditLog.create({
-      data: {
-        adminId: user.id,
-        action: "EXTRA_ATTEMPT_GRANTED",
-        targetType: "TestRegistration",
-        targetId: registrationId,
-        details: `Granted additional attempt (increased limit to ${newMax}). Justification: ${reason}`,
-      },
-    }),
-  ])
-
-  revalidatePath("/admin/students")
-  revalidatePath("/student/tests")
-  revalidatePath(`/admin/registrations/${registrationId}`)
-
-  return {
-    success: true,
-    message: `Extra attempt granted. New maximum attempts for this student is ${newMax}.`,
-  }
+  const denied = await adminActionDenied()
+  if (denied) return denied
+  void registrationId
+  void reason
+  return { success: false, error: "Manual attempt increases are disabled. Failed submissions follow the automatic compensation policy." }
 }

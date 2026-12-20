@@ -1,5 +1,7 @@
 "use server"
 
+import { adminActionDenied } from "@/lib/admin/access"
+
 import { getCurrentUser, resolvePersistedAdminActor } from "@/lib/auth-guard"
 import { prisma, isDatabaseConnected } from "@/lib/prisma"
 import { uploadPrivateFile } from "@/lib/supabase"
@@ -60,6 +62,9 @@ export type QuestionPaperData = {
 export async function uploadQuestionPaperAction(
   formData: FormData
 ): Promise<ActionResult<{ paper: QuestionPaperData }>> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
@@ -283,6 +288,9 @@ export async function uploadQuestionPaperAction(
 export async function deleteQuestionPaperAction(
   id: string
 ): Promise<ActionResult> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
@@ -341,6 +349,9 @@ export async function togglePublishQuestionPaperAction(
   id: string,
   isPublished: boolean
 ): Promise<ActionResult> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
@@ -407,35 +418,16 @@ export type TestSeriesAttachmentOption = {
 export async function getTestSeriesForAttachmentAction(): Promise<
   ActionResult<{ testSeries: TestSeriesAttachmentOption[] }>
 > {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
   }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    return {
-      success: true,
-      data: {
-        testSeries: [
-          {
-            id: "demo-series-10",
-            title: "Class 10th CBSE Comprehensive Board Mock Series",
-            standard: "10th",
-            stream: "Science & Maths",
-            type: "BUNDLE",
-          },
-          {
-            id: "demo-series-12",
-            title: "Class 12th Senior Secondary Mock Examination",
-            standard: "12th",
-            stream: "Physics & Maths",
-            type: "BUNDLE",
-          },
-        ],
-      },
-    }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   try {
     const list = await prisma.testSeries.findMany({

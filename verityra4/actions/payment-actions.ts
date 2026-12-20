@@ -1,5 +1,8 @@
 "use server"
 
+import { adminActionDenied } from "@/lib/admin/access"
+import { withinRefundWindow } from "@/lib/admin/policy"
+
 import { requireAdmin, resolvePersistedAdminActor } from "@/lib/auth-guard"
 import { prisma, isDatabaseConnected, DB_TX_OPTIONS } from "@/lib/prisma"
 import { sendEnrollmentReceiptEmail } from "@/lib/email"
@@ -60,120 +63,14 @@ const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000
 export async function getAdminPaymentsAction(): Promise<
   ActionResult<{ payments: AdminPaymentRow[] }>
 > {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   try {
     await requireAdmin("/admin/payments")
     const dbConnected = await isDatabaseConnected()
 
-    if (!dbConnected) {
-      // Dev mode mock payments
-      const now = Date.now()
-      const mockPayments: AdminPaymentRow[] = [
-        {
-          id: "pay_mock_1",
-          userId: "usr_mock_1",
-          candidateName: "Aarav Sharma",
-          candidateEmail: "aarav@example.com",
-          testSeriesId: "ts_1",
-          testSeriesTitle: "UPSC GS Paper I Full Mock (Mains 2026)",
-          razorpayOrderId: "order_mock_001",
-          razorpayPaymentId: "pay_mock_123456",
-          amount: 49900,
-          amountInRupees: 499,
-          amountRefunded: 0,
-          amountRefundedInRupees: 0,
-          currency: "INR",
-          status: PaymentStatus.COMPLETED,
-          paymentMethod: "upi",
-          bankReference: "UPI-42890129384",
-          createdAt: new Date(now - 2 * 24 * 60 * 60 * 1000).toISOString(),
-          within7Days: true,
-          daysElapsed: 2,
-          attemptsUsed: 1,
-          maxAttempts: 3,
-          hasSubmissions: true,
-        },
-        {
-          id: "pay_mock_2",
-          userId: "usr_mock_2",
-          candidateName: "Priya Patel",
-          candidateEmail: "priya@example.com",
-          testSeriesId: "ts_2",
-          testSeriesTitle: "UPSC GS Paper II Ethics & Governance Mock",
-          razorpayOrderId: "order_mock_002",
-          razorpayPaymentId: "pay_mock_654321",
-          amount: 99900,
-          amountInRupees: 999,
-          amountRefunded: 0,
-          amountRefundedInRupees: 0,
-          currency: "INR",
-          status: PaymentStatus.COMPLETED,
-          paymentMethod: "card",
-          bankReference: "HDFC-TXN-90218",
-          createdAt: new Date(now - 5 * 24 * 60 * 60 * 1000).toISOString(),
-          within7Days: true,
-          daysElapsed: 5,
-          attemptsUsed: 0,
-          maxAttempts: 3,
-          hasSubmissions: false,
-        },
-        {
-          id: "pay_mock_3",
-          userId: "usr_mock_3",
-          candidateName: "Rohan Verma",
-          candidateEmail: "rohan@example.com",
-          testSeriesId: "ts_1",
-          testSeriesTitle: "UPSC GS Paper I Full Mock (Mains 2026)",
-          razorpayOrderId: "order_mock_003",
-          razorpayPaymentId: "pay_mock_778899",
-          amount: 49900,
-          amountInRupees: 499,
-          amountRefunded: 49900,
-          amountRefundedInRupees: 499,
-          currency: "INR",
-          status: PaymentStatus.REFUNDED,
-          paymentMethod: "netbanking",
-          bankReference: "SBIN-REF-1123",
-          createdAt: new Date(now - 12 * 24 * 60 * 60 * 1000).toISOString(),
-          within7Days: false,
-          daysElapsed: 12,
-          attemptsUsed: 0,
-          maxAttempts: 0,
-          hasSubmissions: false,
-          refundDetails: {
-            refundId: "rfnd_mock_001",
-            reason: "STUDENT_REQUEST_7DAY_WINDOW",
-            adminName: "Administrator",
-            refundedAt: new Date(now - 10 * 24 * 60 * 60 * 1000).toISOString(),
-            adminNotes: "Student requested cancellation within return policy.",
-          },
-        },
-        {
-          id: "pay_mock_4",
-          userId: "usr_mock_4",
-          candidateName: "Neha Gupta",
-          candidateEmail: "neha@example.com",
-          testSeriesId: "ts_3",
-          testSeriesTitle: "UPSC Essay Masterclass & Evaluation Series",
-          razorpayOrderId: "order_mock_004",
-          razorpayPaymentId: null,
-          amount: 49900,
-          amountInRupees: 499,
-          amountRefunded: 0,
-          amountRefundedInRupees: 0,
-          currency: "INR",
-          status: PaymentStatus.PENDING,
-          paymentMethod: null,
-          bankReference: null,
-          createdAt: new Date(now - 25 * 60 * 1000).toISOString(),
-          within7Days: true,
-          daysElapsed: 0,
-          attemptsUsed: 0,
-          maxAttempts: 3,
-          hasSubmissions: false,
-        },
-      ]
-      return { success: true, data: { payments: mockPayments } }
-    }
+    if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
     const payments = await prisma.payment.findMany({
       orderBy: { createdAt: "desc" },
@@ -310,6 +207,9 @@ export async function adminTriggerRefundAction(params: {
   confirmEvaluationForfeiture?: boolean
   override7DayPolicy?: boolean
 }): Promise<ActionResult<{ refundId: string; amountRefunded: number }>> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   try {
     const sessionAdmin = await requireAdmin("/admin/payments")
     const dbConnected = await isDatabaseConnected()
@@ -325,24 +225,7 @@ export async function adminTriggerRefundAction(params: {
       }
     }
 
-    if (!dbConnected) {
-      if (process.env.NODE_ENV === "production") {
-        return {
-          success: false,
-          error: "Database temporarily unavailable. Please try again shortly.",
-        }
-      }
-      // Dev mode mock success
-      return {
-        success: true,
-        message:
-          "Refund processed successfully (Development Mock). Access revoked.",
-        data: {
-          refundId: "rfnd_dev_" + Date.now(),
-          amountRefunded: 49900,
-        },
-      }
-    }
+    if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
     const actor = await resolvePersistedAdminActor(sessionAdmin)
     if (!actor.success) return { success: false, error: actor.error }
@@ -468,13 +351,13 @@ export async function adminTriggerRefundAction(params: {
 
     // 2. 7-Day Return Policy Check
     const diffMs = Date.now() - payment.createdAt.getTime()
-    const isWithin7Days = diffMs <= SEVEN_DAYS_MS
+    const isWithin7Days = withinRefundWindow(payment.createdAt.getTime())
 
-    if (!isWithin7Days && !params.override7DayPolicy) {
+    if (!isWithin7Days) {
       const daysElapsed = Math.floor(diffMs / (24 * 60 * 60 * 1000))
       return {
         success: false,
-        error: `7-Day Return Policy Expired: Payment was captured ${daysElapsed} days ago (allowed maximum: 7 days). Check 'Superadmin 7-Day Override' to bypass.`,
+        error: `7-Day Return Policy Expired: Payment was captured ${daysElapsed} days ago (allowed maximum: 7 days).`,
       }
     }
 
@@ -702,37 +585,14 @@ export async function adminTriggerRefundAction(params: {
 export async function getPaymentLedgerAction(
   paymentId: string
 ): Promise<ActionResult<{ logs: PaymentLedgerItem[] }>> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   try {
     await requireAdmin("/admin/payments")
     const dbConnected = await isDatabaseConnected()
 
-    if (!dbConnected) {
-      return {
-        success: true,
-        data: {
-          logs: [
-            {
-              id: "log_1",
-              eventType: "ORDER_CREATED",
-              actorType: "SYSTEM",
-              actorName: `${BRAND_CONFIG.name} Core`,
-              details: "Razorpay order created for candidate checkout.",
-              rawPayload: JSON.stringify({ amount: 49900, currency: "INR" }),
-              createdAt: new Date(Date.now() - 3600000).toISOString(),
-            },
-            {
-              id: "log_2",
-              eventType: "PAYMENT_CAPTURED",
-              actorType: "GATEWAY_WEBHOOK",
-              actorName: "Razorpay Gateway",
-              details: "Payment captured successfully via UPI intent.",
-              rawPayload: JSON.stringify({ status: "captured", method: "upi" }),
-              createdAt: new Date(Date.now() - 3500000).toISOString(),
-            },
-          ],
-        },
-      }
-    }
+    if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
     const logs = await prisma.paymentLedger.findMany({
       where: { paymentId },
@@ -745,7 +605,7 @@ export async function getPaymentLedgerAction(
       actorType: l.actorType,
       actorName: l.actorType === "ADMIN_USER" ? "Platform Admin" : l.actorType,
       details: l.details,
-      rawPayload: l.rawPayload,
+      rawPayload: null,
       createdAt: l.createdAt.toISOString(),
     }))
 
@@ -764,18 +624,13 @@ export async function getPaymentLedgerAction(
 export async function reconcilePendingPaymentsAction(): Promise<
   ActionResult<{ reconciledCount: number; message: string }>
 > {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   try {
     await requireAdmin("/admin/payments")
     const dbConnected = await isDatabaseConnected()
-    if (!dbConnected) {
-      return {
-        success: true,
-        data: {
-          reconciledCount: 0,
-          message: "DB offline dev mode: No stale orders reconciled.",
-        },
-      }
-    }
+    if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
     // Find payments stuck in PENDING older than 10 minutes
     const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000)

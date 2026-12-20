@@ -1,5 +1,7 @@
 "use server"
 
+import { adminActionDenied } from "@/lib/admin/access"
+
 import {
   registerSchema,
   forgotPasswordSchema,
@@ -694,32 +696,16 @@ export async function getAdminProfileAction(): Promise<
     totalReviewsPerformed: number
   }>
 > {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const user = await getCurrentUser()
   if (!user || user.role !== Role.ADMIN) {
     return { success: false, error: "Administrator authorization required." }
   }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    if (process.env.NODE_ENV === "production") {
-      return {
-        success: false,
-        error: "Database temporarily unavailable. Please try again shortly.",
-      }
-    }
-    return {
-      success: true,
-      data: {
-        name: user.name || "System Administrator",
-        email: user.email || BRAND_CONFIG.defaultAdminEmail,
-        role: "ADMIN",
-        phoneNumber: "+91 11 2345 6789",
-        bio: "Lead Controller of Examinations and Evaluation Reviewer.",
-        createdAt: new Date().toISOString(),
-        totalReviewsPerformed: 12,
-      },
-    }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   const actor = await resolvePersistedAdminActor(user)
   if (!actor.success) return { success: false, error: actor.error }
@@ -760,6 +746,9 @@ export async function updateAdminProfileAction(data: {
   phoneNumber?: string
   bio?: string
 }): Promise<ActionResult> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const user = await getCurrentUser()
   if (!user || user.role !== Role.ADMIN) {
     return { success: false, error: "Administrator authorization required." }
@@ -774,18 +763,7 @@ export async function updateAdminProfileAction(data: {
   }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    if (process.env.NODE_ENV === "production") {
-      return {
-        success: false,
-        error: "Database temporarily unavailable. Please try again shortly.",
-      }
-    }
-    return {
-      success: true,
-      message: "Admin profile updated (development mode).",
-    }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   const actor = await resolvePersistedAdminActor(user)
   if (!actor.success) return { success: false, error: actor.error }

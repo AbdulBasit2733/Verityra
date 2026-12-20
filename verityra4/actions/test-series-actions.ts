@@ -1,5 +1,8 @@
 "use server"
 
+import { adminActionDenied } from "@/lib/admin/access"
+import { validAttempts } from "@/lib/admin/policy"
+
 import { getCurrentUser, resolvePersistedAdminActor } from "@/lib/auth-guard"
 import { prisma, isDatabaseConnected } from "@/lib/prisma"
 import {
@@ -79,6 +82,10 @@ export type CreateTestSeriesInput = {
 export async function createTestSeriesAction(
   input: CreateTestSeriesInput
 ): Promise<ActionResult<{ id: string }>> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+  if (!validAttempts(input.maxAttempts)) return { success: false, error: "Use one to three attempts." }
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
@@ -98,20 +105,7 @@ export async function createTestSeriesAction(
   const academicYear = input.academicYear?.trim() || "2025"
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    if (process.env.NODE_ENV === "production") {
-      return {
-        success: false,
-        error: "Database temporarily unavailable. Please try again shortly.",
-      }
-    }
-    return {
-      success: true,
-      message:
-        "Test series created (Dev Mode). Connect PostgreSQL to persist permanently.",
-      data: { id: "dev-test-series-" + Date.now() },
-    }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   const actor = await resolvePersistedAdminActor(sessionUser)
   if (!actor.success) return { success: false, error: actor.error }
@@ -196,21 +190,17 @@ export async function updateTestSeriesAction(
     resultsPublished?: boolean
   }
 ): Promise<ActionResult> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+  if (!validAttempts(input.maxAttempts)) return { success: false, error: "Use one to three attempts." }
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
   }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    if (process.env.NODE_ENV === "production") {
-      return {
-        success: false,
-        error: "Database temporarily unavailable. Please try again shortly.",
-      }
-    }
-    return { success: true, message: "Test series updated (Dev Mode)." }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   if (
     input.maxMarks !== undefined &&
@@ -229,7 +219,7 @@ export async function updateTestSeriesAction(
 
   const dataToUpdate: Record<string, unknown> = {}
   if (input.title) dataToUpdate.title = input.title
-  if (input.description) dataToUpdate.description = input.description
+  if (input.description !== undefined) dataToUpdate.description = input.description
   if (input.price !== undefined)
     dataToUpdate.price = Math.round(input.price * 100)
   if (input.maxMarks !== undefined) dataToUpdate.maxMarks = input.maxMarks
@@ -237,9 +227,10 @@ export async function updateTestSeriesAction(
     dataToUpdate.maxAttempts = input.maxAttempts
   if (input.durationMinutes !== undefined)
     dataToUpdate.durationMinutes = input.durationMinutes
-  if (input.studentInstructions)
+  if (input.academicYear) dataToUpdate.academicYear = input.academicYear
+  if (input.studentInstructions !== undefined)
     dataToUpdate.studentInstructions = input.studentInstructions
-  if (input.privateEvaluationInstructions)
+  if (input.privateEvaluationInstructions !== undefined)
     dataToUpdate.privateEvaluationInstructions =
       input.privateEvaluationInstructions
   if (input.status) dataToUpdate.status = input.status
@@ -255,8 +246,8 @@ export async function updateTestSeriesAction(
     dataToUpdate.bundlePrice =
       input.bundlePrice !== null ? Math.round(input.bundlePrice * 100) : null
   }
-  if (input.startDate) dataToUpdate.startDate = new Date(input.startDate)
-  if (input.endDate) dataToUpdate.endDate = new Date(input.endDate)
+  if (input.startDate !== undefined) dataToUpdate.startDate = input.startDate ? new Date(input.startDate) : null
+  if (input.endDate !== undefined) dataToUpdate.endDate = input.endDate ? new Date(input.endDate) : null
 
   await prisma.testSeries.update({
     where: { id },
@@ -288,6 +279,9 @@ export async function togglePublishTestSeriesAction(
   id: string,
   publish: boolean
 ): Promise<ActionResult> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
@@ -339,6 +333,9 @@ export async function togglePublishResultsAction(
   testSeriesId: string,
   publish: boolean
 ): Promise<ActionResult> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
@@ -389,6 +386,9 @@ export async function togglePublishResultsAction(
 export async function uploadTestPaperAction(
   formData: FormData
 ): Promise<ActionResult> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
@@ -518,6 +518,9 @@ export async function uploadTestPaperAction(
 export async function uploadAnswerSheetTemplateAction(
   formData: FormData
 ): Promise<ActionResult> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
@@ -624,18 +627,16 @@ export async function uploadAnswerSheetTemplateAction(
 export async function validateTestSeriesDeletionAction(
   testSeriesId: string
 ): Promise<ActionResult<{ canDelete: boolean; activeRegistrations: number }>> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const user = await getCurrentUser()
   if (!user || user.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
   }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    return {
-      success: false,
-      error: "Database connection required to validate deletion.",
-    }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   const activeRegistrations = await prisma.testRegistration.count({
     where: {
@@ -666,18 +667,16 @@ export async function validateTestSeriesDeletionAction(
 export async function archiveTestSeriesAction(
   testSeriesId: string
 ): Promise<ActionResult> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
   }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    return {
-      success: false,
-      error: "Database connection required.",
-    }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   const actor = await resolvePersistedAdminActor(sessionUser)
   if (!actor.success) return { success: false, error: actor.error }
@@ -717,15 +716,16 @@ export async function deleteTestSeriesAction(
   testSeriesId: string,
   options?: { force?: boolean }
 ): Promise<ActionResult<{ requiresForce?: boolean; completedPayments?: number }>> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
   }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    return { success: false, error: "Database connection required." }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   const actor = await resolvePersistedAdminActor(sessionUser)
   if (!actor.success) return { success: false, error: actor.error }
@@ -911,6 +911,10 @@ export type UpdateSubjectTestInput = Partial<CreateSubjectTestInput>
 export async function createSubjectTestAction(
   input: CreateSubjectTestInput
 ): Promise<ActionResult<{ id: string }>> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+  if (!validAttempts(input.maxAttempts)) return { success: false, error: "Use one to three attempts." }
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
@@ -921,16 +925,7 @@ export async function createSubjectTestAction(
   }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    if (process.env.NODE_ENV === "production") {
-      return { success: false, error: "Database temporarily unavailable." }
-    }
-    return {
-      success: true,
-      message: "Subject test created (Dev Mode).",
-      data: { id: "dev-subject-test-" + Date.now() },
-    }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   const actor = await resolvePersistedAdminActor(sessionUser)
   if (!actor.success) return { success: false, error: actor.error }
@@ -991,18 +986,17 @@ export async function updateSubjectTestAction(
   id: string,
   input: UpdateSubjectTestInput
 ): Promise<ActionResult> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+  if (!validAttempts(input.maxAttempts)) return { success: false, error: "Use one to three attempts." }
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
   }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    if (process.env.NODE_ENV === "production") {
-      return { success: false, error: "Database temporarily unavailable." }
-    }
-    return { success: true, message: "Subject test updated (Dev Mode)." }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   const actor = await resolvePersistedAdminActor(sessionUser)
   if (!actor.success) return { success: false, error: actor.error }
@@ -1124,6 +1118,9 @@ export async function prepareSubjectTestDocumentUploadsAction(input: {
     uploads: Partial<Record<SubjectTestDocumentRole, PreparedSubjectTestUploadItem>>
   }>
 > {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
@@ -1188,6 +1185,9 @@ export async function saveSubjectTestFormAction(formData: FormData): Promise<
     answerSheetUrl?: string | null
   }>
 > {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
@@ -1209,7 +1209,7 @@ export async function saveSubjectTestFormAction(formData: FormData): Promise<
     String(formData.get("durationMinutes") || 180),
     10
   )
-  const maxAttempts = parseInt(String(formData.get("maxAttempts") || 3), 10)
+  const maxAttempts = Number(formData.get("maxAttempts") || 3)
   const studentInstructions =
     ((formData.get("studentInstructions") as string) || "").trim() || null
   const privateEvaluationInstructions =
@@ -1265,10 +1265,10 @@ export async function saveSubjectTestFormAction(formData: FormData): Promise<
       error: "Duration must be between 10 and 600 minutes.",
     }
   }
-  if (!Number.isFinite(maxAttempts) || maxAttempts < 1 || maxAttempts > 10) {
+  if (!validAttempts(maxAttempts)) {
     return {
       success: false,
-      error: "Max attempts must be between 1 and 10.",
+      error: "Max attempts must be between 1 and 3.",
     }
   }
 
@@ -1284,19 +1284,7 @@ export async function saveSubjectTestFormAction(formData: FormData): Promise<
   }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    if (process.env.NODE_ENV === "production") {
-      return { success: false, error: "Database temporarily unavailable." }
-    }
-    return {
-      success: true,
-      message:
-        mode === "edit"
-          ? "Subject test updated (Dev Mode)."
-          : "Subject test created (Dev Mode).",
-      data: { id: testId || `dev-subject-test-${Date.now()}` },
-    }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   const actor = await resolvePersistedAdminActor(sessionUser)
   if (!actor.success) return { success: false, error: actor.error }
@@ -1526,18 +1514,16 @@ export async function assignSubjectTestToSeriesAction(
   testId: string,
   testSeriesId: string
 ): Promise<ActionResult> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
   }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    if (process.env.NODE_ENV === "production") {
-      return { success: false, error: "Database temporarily unavailable." }
-    }
-    return { success: true, message: "Subject test assigned to series (Dev Mode)." }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   const actor = await resolvePersistedAdminActor(sessionUser)
   if (!actor.success) return { success: false, error: actor.error }
@@ -1583,18 +1569,16 @@ export async function assignSubjectTestToSeriesAction(
 export async function unassignSubjectTestFromSeriesAction(
   testId: string
 ): Promise<ActionResult> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
   }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    if (process.env.NODE_ENV === "production") {
-      return { success: false, error: "Database temporarily unavailable." }
-    }
-    return { success: true, message: "Subject test unassigned from series (Dev Mode)." }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   const actor = await resolvePersistedAdminActor(sessionUser)
   if (!actor.success) return { success: false, error: actor.error }
@@ -1645,15 +1629,16 @@ export async function unassignSubjectTestFromSeriesAction(
 export async function getAvailableTestsForAssignmentAction(
   currentSeriesId?: string
 ): Promise<ActionResult<{ tests: Array<{ id: string; title: string; subject: string; maxMarks: number; durationMinutes: number; currentSeriesTitle?: string | null }> }>> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
   }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    return { success: true, data: { tests: [] } }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   const unassignedOrOther = await prisma.test.findMany({
     where: currentSeriesId
@@ -1699,15 +1684,16 @@ export async function deleteSubjectTestAction(
   id: string,
   options?: { force?: boolean }
 ): Promise<ActionResult<{ requiresForce?: boolean; submissionsCount?: number }>> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
   }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    return { success: false, error: "Database connection required." }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   const actor = await resolvePersistedAdminActor(sessionUser)
   if (!actor.success) return { success: false, error: actor.error }
@@ -1845,6 +1831,9 @@ export async function togglePublishSubjectTestAction(
   id: string,
   publish: boolean
 ): Promise<ActionResult> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
@@ -1921,65 +1910,16 @@ export type AdminAllSubjectTestItem = {
 export async function getAllSubjectTestsAction(
   query?: string
 ): Promise<ActionResult<{ tests: AdminAllSubjectTestItem[] }>> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const sessionUser = await getCurrentUser()
   if (!sessionUser || sessionUser.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
   }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    return {
-      success: true,
-      data: {
-        tests: [
-          {
-            id: "demo-test-math-10",
-            title: "Class 10th CBSE Mathematics Standard Mock 1",
-            slug: "class-10th-cbse-mathematics-standard-mock-1",
-            subject: "Mathematics",
-            price: 99,
-            isStandalone: true,
-            maxMarks: 80,
-            durationMinutes: 180,
-            maxAttempts: 3,
-            questionPaperUrl: "/api/files/download?file=demo-math-10.pdf",
-            answerSheetUrl: null,
-            modelAnswerUrl: null,
-            status: TestSeriesStatus.PUBLISHED,
-            isPublished: true,
-            testSeriesId: "demo-series-10",
-            testSeriesTitle: "Class 10th CBSE Comprehensive Board Mock Series",
-            testSeriesStandard: "10th",
-            testSeriesStream: "CBSE Board",
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          },
-          {
-            id: "demo-test-sci-10",
-            title: "Class 10th CBSE Science & Technology Mock 1",
-            slug: "class-10th-cbse-science-technology-mock-1",
-            subject: "Science",
-            price: 99,
-            isStandalone: true,
-            maxMarks: 80,
-            durationMinutes: 180,
-            maxAttempts: 3,
-            questionPaperUrl: "/api/files/download?file=demo-sci-10.pdf",
-            answerSheetUrl: null,
-            modelAnswerUrl: null,
-            status: TestSeriesStatus.PUBLISHED,
-            isPublished: true,
-            testSeriesId: "demo-series-10",
-            testSeriesTitle: "Class 10th CBSE Comprehensive Board Mock Series",
-            testSeriesStandard: "10th",
-            testSeriesStream: "CBSE Board",
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          },
-        ],
-      },
-    }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   try {
     const q = query?.trim().toLowerCase()

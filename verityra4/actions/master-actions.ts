@@ -1,33 +1,13 @@
 "use server"
 
+import { adminActionDenied } from "@/lib/admin/access"
+
 import { getCurrentUser } from "@/lib/auth-guard"
 import { prisma, isDatabaseConnected } from "@/lib/prisma"
 import { Role } from "@prisma/client"
 import { revalidatePath } from "next/cache"
 import { ActionResult } from "./auth-actions"
-import {
-  MasterItem,
-  DEFAULT_STANDARDS,
-  DEFAULT_BOARDS,
-  DEFAULT_SUBJECTS,
-} from "@/lib/mock-masters"
-
-// In-memory runtime fallbacks for development / demo mode
-let runtimeSubjects: MasterItem[] = DEFAULT_SUBJECTS.map((s) => ({
-  ...s,
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString(),
-}))
-let runtimeStandards: MasterItem[] = DEFAULT_STANDARDS.map((s) => ({
-  ...s,
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString(),
-}))
-let runtimeBoards: MasterItem[] = DEFAULT_BOARDS.map((b) => ({
-  ...b,
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString(),
-}))
+import type {MasterItem} from "@/lib/mock-masters"
 
 /**
  * Get active standards, boards, and subjects in a single round-trip for dropdowns
@@ -39,18 +19,12 @@ export async function getMastersOverviewAction(): Promise<
     subjects: MasterItem[]
   }>
 > {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const dbConnected = await isDatabaseConnected()
 
-  if (!dbConnected) {
-    return {
-      success: true,
-      data: {
-        standards: runtimeStandards.filter((s) => s.isActive),
-        boards: runtimeBoards.filter((b) => b.isActive),
-        subjects: runtimeSubjects.filter((s) => s.isActive),
-      },
-    }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   try {
     const [dbStandards, dbBoards, dbSubjects] = await Promise.all([
@@ -83,7 +57,7 @@ export async function getMastersOverviewAction(): Promise<
                 createdAt: s.createdAt.toISOString(),
                 updatedAt: s.updatedAt.toISOString(),
               }))
-            : runtimeStandards.filter((s) => s.isActive),
+            : [],
         boards:
           dbBoards.length > 0
             ? dbBoards.map((b) => ({
@@ -95,7 +69,7 @@ export async function getMastersOverviewAction(): Promise<
                 createdAt: b.createdAt.toISOString(),
                 updatedAt: b.updatedAt.toISOString(),
               }))
-            : runtimeBoards.filter((b) => b.isActive),
+            : [],
         subjects:
           dbSubjects.length > 0
             ? dbSubjects.map((sub) => ({
@@ -107,19 +81,12 @@ export async function getMastersOverviewAction(): Promise<
                 createdAt: sub.createdAt.toISOString(),
                 updatedAt: sub.updatedAt.toISOString(),
               }))
-            : runtimeSubjects.filter((s) => s.isActive),
+            : [],
       },
     }
   } catch (err: any) {
     console.error("[GET MASTERS OVERVIEW ERROR]", err)
-    return {
-      success: true,
-      data: {
-        standards: runtimeStandards.filter((s) => s.isActive),
-        boards: runtimeBoards.filter((b) => b.isActive),
-        subjects: runtimeSubjects.filter((s) => s.isActive),
-      },
-    }
+    return {success:false,error:"Could not load academic masters."}
   }
 }
 
@@ -131,15 +98,13 @@ export async function getSubjectsAction(params?: {
   query?: string
   activeOnly?: boolean
 }): Promise<ActionResult<{ subjects: MasterItem[] }>> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const dbConnected = await isDatabaseConnected()
   const q = params?.query?.trim().toLowerCase()
 
-  if (!dbConnected) {
-    let list = runtimeSubjects
-    if (params?.activeOnly) list = list.filter((s) => s.isActive)
-    if (q) list = list.filter((s) => s.name.toLowerCase().includes(q))
-    return { success: true, data: { subjects: list } }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   try {
     const records = await prisma.subjectMaster.findMany({
@@ -151,7 +116,7 @@ export async function getSubjectsAction(params?: {
     })
 
     if (records.length === 0 && !q) {
-      return { success: true, data: { subjects: runtimeSubjects } }
+      return { success: true, data: { subjects: [] } }
     }
 
     return {
@@ -169,7 +134,7 @@ export async function getSubjectsAction(params?: {
       },
     }
   } catch (err: any) {
-    return { success: true, data: { subjects: runtimeSubjects } }
+    return { success: true, data: { subjects: [] } }
   }
 }
 
@@ -179,6 +144,9 @@ export async function createSubjectAction(data: {
   description?: string
   isActive?: boolean
 }): Promise<ActionResult<{ subject: MasterItem }>> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const user = await getCurrentUser()
   if (!user || user.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
@@ -188,20 +156,7 @@ export async function createSubjectAction(data: {
   if (!name) return { success: false, error: "Subject name is required." }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    const newItem: MasterItem = {
-      id: "sub-dev-" + Date.now(),
-      name,
-      code: data.code?.trim() || null,
-      description: data.description?.trim() || null,
-      isActive: data.isActive ?? true,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    }
-    runtimeSubjects = [newItem, ...runtimeSubjects]
-    revalidatePath("/admin/masters")
-    return { success: true, message: `Subject "${name}" created.`, data: { subject: newItem } }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   try {
     const created = await prisma.subjectMaster.create({
@@ -242,6 +197,9 @@ export async function updateSubjectAction(
   id: string,
   data: { name: string; code?: string; description?: string; isActive?: boolean }
 ): Promise<ActionResult<{ subject: MasterItem }>> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const user = await getCurrentUser()
   if (!user || user.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
@@ -251,23 +209,7 @@ export async function updateSubjectAction(
   if (!name) return { success: false, error: "Subject name is required." }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    runtimeSubjects = runtimeSubjects.map((s) =>
-      s.id === id
-        ? {
-            ...s,
-            name,
-            code: data.code?.trim() || null,
-            description: data.description?.trim() || null,
-            isActive: data.isActive ?? s.isActive,
-            updatedAt: new Date().toISOString(),
-          }
-        : s
-    )
-    const updated = runtimeSubjects.find((s) => s.id === id)!
-    revalidatePath("/admin/masters")
-    return { success: true, message: `Subject "${name}" updated.`, data: { subject: updated } }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   try {
     const updated = await prisma.subjectMaster.update({
@@ -303,20 +245,23 @@ export async function updateSubjectAction(
 }
 
 export async function deleteSubjectAction(id: string): Promise<ActionResult> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const user = await getCurrentUser()
   if (!user || user.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
   }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    runtimeSubjects = runtimeSubjects.filter((s) => s.id !== id)
-    revalidatePath("/admin/masters")
-    return { success: true, message: "Subject removed." }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   try {
-    await prisma.subjectMaster.delete({ where: { id } })
+    const record=await prisma.subjectMaster.findUnique({where:{id}})
+ if(!record)return {success:false,error:"Record not found."}
+ const linked=await prisma.test.count({where:{OR:[{subjectId:id},{subject:record.name}]}}) || await prisma.questionPaper.count({where:{OR:[{subjectId:id},{subject:record.name}]}})
+ if(linked)return {success:false,error:"This record is in use. Deactivate it instead."}
+ await prisma.subjectMaster.delete({ where: { id } })
     revalidatePath("/admin/masters")
     revalidatePath("/admin/masters/subjects")
     return { success: true, message: "Subject deleted successfully." }
@@ -333,15 +278,13 @@ export async function getStandardsAction(params?: {
   query?: string
   activeOnly?: boolean
 }): Promise<ActionResult<{ standards: MasterItem[] }>> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const dbConnected = await isDatabaseConnected()
   const q = params?.query?.trim().toLowerCase()
 
-  if (!dbConnected) {
-    let list = runtimeStandards
-    if (params?.activeOnly) list = list.filter((s) => s.isActive)
-    if (q) list = list.filter((s) => s.name.toLowerCase().includes(q))
-    return { success: true, data: { standards: list } }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   try {
     const records = await prisma.standardMaster.findMany({
@@ -353,7 +296,7 @@ export async function getStandardsAction(params?: {
     })
 
     if (records.length === 0 && !q) {
-      return { success: true, data: { standards: runtimeStandards } }
+      return { success: true, data: { standards: [] } }
     }
 
     return {
@@ -372,7 +315,7 @@ export async function getStandardsAction(params?: {
       },
     }
   } catch (err: any) {
-    return { success: true, data: { standards: runtimeStandards } }
+    return { success: true, data: { standards: [] } }
   }
 }
 
@@ -383,6 +326,9 @@ export async function createStandardAction(data: {
   description?: string
   isActive?: boolean
 }): Promise<ActionResult<{ standard: MasterItem }>> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const user = await getCurrentUser()
   if (!user || user.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
@@ -392,21 +338,7 @@ export async function createStandardAction(data: {
   if (!name) return { success: false, error: "Standard name is required." }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    const newItem: MasterItem = {
-      id: "std-dev-" + Date.now(),
-      name,
-      code: data.code?.trim() || null,
-      order: data.order ?? 10,
-      description: data.description?.trim() || null,
-      isActive: data.isActive ?? true,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    }
-    runtimeStandards = [newItem, ...runtimeStandards]
-    revalidatePath("/admin/masters")
-    return { success: true, message: `Standard "${name}" created.`, data: { standard: newItem } }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   try {
     const created = await prisma.standardMaster.create({
@@ -449,6 +381,9 @@ export async function updateStandardAction(
   id: string,
   data: { name: string; code?: string; order?: number; description?: string; isActive?: boolean }
 ): Promise<ActionResult<{ standard: MasterItem }>> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const user = await getCurrentUser()
   if (!user || user.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
@@ -458,24 +393,7 @@ export async function updateStandardAction(
   if (!name) return { success: false, error: "Standard name is required." }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    runtimeStandards = runtimeStandards.map((s) =>
-      s.id === id
-        ? {
-            ...s,
-            name,
-            code: data.code?.trim() || null,
-            order: data.order ?? s.order,
-            description: data.description?.trim() || null,
-            isActive: data.isActive ?? s.isActive,
-            updatedAt: new Date().toISOString(),
-          }
-        : s
-    )
-    const updated = runtimeStandards.find((s) => s.id === id)!
-    revalidatePath("/admin/masters")
-    return { success: true, message: `Standard "${name}" updated.`, data: { standard: updated } }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   try {
     const updated = await prisma.standardMaster.update({
@@ -513,20 +431,23 @@ export async function updateStandardAction(
 }
 
 export async function deleteStandardAction(id: string): Promise<ActionResult> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const user = await getCurrentUser()
   if (!user || user.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
   }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    runtimeStandards = runtimeStandards.filter((s) => s.id !== id)
-    revalidatePath("/admin/masters")
-    return { success: true, message: "Standard removed." }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   try {
-    await prisma.standardMaster.delete({ where: { id } })
+    const record=await prisma.standardMaster.findUnique({where:{id}})
+ if(!record)return {success:false,error:"Record not found."}
+ const linked=await prisma.testSeries.count({where:{standard:record.name}})
+ if(linked)return {success:false,error:"This record is in use. Deactivate it instead."}
+ await prisma.standardMaster.delete({ where: { id } })
     revalidatePath("/admin/masters")
     revalidatePath("/admin/masters/standards")
     return { success: true, message: "Standard deleted successfully." }
@@ -543,15 +464,13 @@ export async function getBoardsAction(params?: {
   query?: string
   activeOnly?: boolean
 }): Promise<ActionResult<{ boards: MasterItem[] }>> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const dbConnected = await isDatabaseConnected()
   const q = params?.query?.trim().toLowerCase()
 
-  if (!dbConnected) {
-    let list = runtimeBoards
-    if (params?.activeOnly) list = list.filter((b) => b.isActive)
-    if (q) list = list.filter((b) => b.name.toLowerCase().includes(q))
-    return { success: true, data: { boards: list } }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   try {
     const records = await prisma.boardMaster.findMany({
@@ -563,7 +482,7 @@ export async function getBoardsAction(params?: {
     })
 
     if (records.length === 0 && !q) {
-      return { success: true, data: { boards: runtimeBoards } }
+      return { success: true, data: { boards: [] } }
     }
 
     return {
@@ -581,7 +500,7 @@ export async function getBoardsAction(params?: {
       },
     }
   } catch (err: any) {
-    return { success: true, data: { boards: runtimeBoards } }
+    return { success: true, data: { boards: [] } }
   }
 }
 
@@ -591,6 +510,9 @@ export async function createBoardAction(data: {
   description?: string
   isActive?: boolean
 }): Promise<ActionResult<{ board: MasterItem }>> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const user = await getCurrentUser()
   if (!user || user.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
@@ -600,20 +522,7 @@ export async function createBoardAction(data: {
   if (!name) return { success: false, error: "Board name is required." }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    const newItem: MasterItem = {
-      id: "brd-dev-" + Date.now(),
-      name,
-      code: data.code?.trim() || null,
-      description: data.description?.trim() || null,
-      isActive: data.isActive ?? true,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    }
-    runtimeBoards = [newItem, ...runtimeBoards]
-    revalidatePath("/admin/masters")
-    return { success: true, message: `Board "${name}" created.`, data: { board: newItem } }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   try {
     const created = await prisma.boardMaster.create({
@@ -654,6 +563,9 @@ export async function updateBoardAction(
   id: string,
   data: { name: string; code?: string; description?: string; isActive?: boolean }
 ): Promise<ActionResult<{ board: MasterItem }>> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const user = await getCurrentUser()
   if (!user || user.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
@@ -663,23 +575,7 @@ export async function updateBoardAction(
   if (!name) return { success: false, error: "Board name is required." }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    runtimeBoards = runtimeBoards.map((b) =>
-      b.id === id
-        ? {
-            ...b,
-            name,
-            code: data.code?.trim() || null,
-            description: data.description?.trim() || null,
-            isActive: data.isActive ?? b.isActive,
-            updatedAt: new Date().toISOString(),
-          }
-        : b
-    )
-    const updated = runtimeBoards.find((b) => b.id === id)!
-    revalidatePath("/admin/masters")
-    return { success: true, message: `Board "${name}" updated.`, data: { board: updated } }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   try {
     const updated = await prisma.boardMaster.update({
@@ -715,20 +611,23 @@ export async function updateBoardAction(
 }
 
 export async function deleteBoardAction(id: string): Promise<ActionResult> {
+  const denied = await adminActionDenied()
+  if (denied) return denied
+
   const user = await getCurrentUser()
   if (!user || user.role !== Role.ADMIN) {
     return { success: false, error: "Unauthorized. Admin privileges required." }
   }
 
   const dbConnected = await isDatabaseConnected()
-  if (!dbConnected) {
-    runtimeBoards = runtimeBoards.filter((b) => b.id !== id)
-    revalidatePath("/admin/masters")
-    return { success: true, message: "Board removed." }
-  }
+  if (!dbConnected) return { success: false, error: "Database unavailable. Please try again." }
 
   try {
-    await prisma.boardMaster.delete({ where: { id } })
+    const record=await prisma.boardMaster.findUnique({where:{id}})
+ if(!record)return {success:false,error:"Record not found."}
+ const linked=await prisma.testSeries.count({where:{stream:record.name}})
+ if(linked)return {success:false,error:"This record is in use. Deactivate it instead."}
+ await prisma.boardMaster.delete({ where: { id } })
     revalidatePath("/admin/masters")
     revalidatePath("/admin/masters/boards")
     return { success: true, message: "Board deleted successfully." }
