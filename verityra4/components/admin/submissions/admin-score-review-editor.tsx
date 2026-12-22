@@ -559,7 +559,7 @@ export function AdminScoreReviewEditor({
         </TabsContent>
 
         <TabsContent value="finalize" className="space-y-5 pt-1">
-          <div className="rounded-md border border-blue-200 bg-blue-50/60 p-4 text-xs leading-relaxed text-slate-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-slate-200">
+          <div className="rounded-md border border-border bg-secondary/60 p-4 text-xs leading-relaxed text-foreground dark:border-blue-900 dark:bg-blue-950/40 dark:text-slate-200">
             Any overall note you enter here will appear on the student&apos;s
             result page along with your question-wise feedback.
           </div>
@@ -582,7 +582,7 @@ export function AdminScoreReviewEditor({
       </Tabs>
 
       <Separator />
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 border-t bg-white p-2">
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 border-t bg-card p-2">
         <p className="text-xs text-muted-foreground">
           Total marks:{" "}
           <span className="font-bold text-foreground">
@@ -698,7 +698,7 @@ function QuestionFeedbackCell({ question }: { question: ReviewQuestion }) {
           <p className="text-emerald-800 dark:text-emerald-300">
             <b>What went right:</b> {question.strengths || "Not recorded"}
           </p>
-          <p className="text-indigo-800 dark:text-indigo-300">
+          <p className="text-foreground dark:text-indigo-300">
             <b>How to improve:</b>{" "}
             {question.improvementAdvice || "Review the missing points."}
           </p>

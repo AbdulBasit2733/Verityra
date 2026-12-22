@@ -66,7 +66,7 @@ export function AdminTestSeriesMaxMarksEditor({
         <IconActionButton
           label="Edit maximum marks"
           variant="outline"
-          className="border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
+          className="border-border text-muted-foreground hover:bg-muted dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
           onClick={() => setEditing(true)}
         >
           <FileText className="h-3.5 w-3.5" />

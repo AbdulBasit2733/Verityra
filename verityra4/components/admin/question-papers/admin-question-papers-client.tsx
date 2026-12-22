@@ -268,14 +268,14 @@ export function AdminQuestionPapersClient({
       </div>
 
       {/* Filter and Search Bar using PopoverDropdownFilter */}
-      <div className="flex flex-col gap-3 rounded-md border border-[#DCE7FA] bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-md border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
         <div className="relative max-w-md flex-1">
-          <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by title, subject, year, or category..."
-            className="h-10 border-[#DCE7FA] pl-10 text-xs sm:text-sm"
+            className="h-10 border-border pl-10 text-xs sm:text-sm"
           />
         </div>
 
@@ -306,10 +306,10 @@ export function AdminQuestionPapersClient({
       </div>
 
       {/* Data Table */}
-      <div className="overflow-hidden rounded-md border border-[#DCE7FA] bg-white shadow-xs">
+      <div className="overflow-hidden rounded-md border border-border bg-card shadow-xs">
         <div className="overflow-x-auto">
           <Table className="w-full text-left text-xs sm:text-sm">
-            <TableHeader className="border-b border-[#DCE7FA] bg-[#F1F6FF]/70 font-semibold text-slate-600">
+            <TableHeader className="border-b border-border bg-muted/70 font-semibold text-muted-foreground">
               <TableRow>
                 <TableHead className="px-4 py-3.5 sm:px-6">
                   Question Paper
@@ -325,7 +325,7 @@ export function AdminQuestionPapersClient({
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-[#DCE7FA]/70">
+            <TableBody className="divide-y divide-border/70">
               {filteredPapers.length > 0 ? (
                 filteredPapers.map((paper) => (
                   <AdminRecordRow
@@ -333,20 +333,20 @@ export function AdminQuestionPapersClient({
                     name={
                       <>
                         <div className="flex items-start gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-[#BFD5FA]/60 bg-[#F1F6FF] text-[#145DEB]">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-border/60 bg-muted text-primary">
                             <FileText className="h-4 w-4" />
                           </div>
                           <div className="min-w-0">
-                            <p className="line-clamp-1 font-bold text-[#071B3A]">
+                            <p className="line-clamp-1 font-bold text-foreground">
                               {paper.title}
                             </p>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#64748B]">
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                               <span>
                                 {paper.subject || "General"}{" "}
                                 {paper.year ? `· ${paper.year}` : ""}
                               </span>
                               {paper.testSeriesTitle && (
-                                <span className="inline-flex items-center gap-1 rounded border border-indigo-200/60 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">
+                                <span className="inline-flex items-center gap-1 rounded border border-border/60 bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-brand-primary-hover">
                                   <Layers className="h-2.5 w-2.5" />
                                   {paper.testSeriesTitle}
                                 </span>
@@ -360,21 +360,21 @@ export function AdminQuestionPapersClient({
                     <TableCell data-field="Stream" className="px-3 py-4">
                       <Badge
                         variant="secondary"
-                        className="rounded-sm border border-[#BFD5FA]/50 bg-[#F1F6FF] text-[11px] font-semibold text-[#145DEB]"
+                        className="rounded-sm border border-border/50 bg-muted text-[11px] font-semibold text-primary"
                       >
                         {paper.category}
                       </Badge>
                     </TableCell>
 
                     <TableCell data-field="Details" className="px-3 py-4">
-                      <div className="flex flex-col gap-0.5 text-xs text-[#64748B]">
-                        <span className="flex items-center gap-1 font-semibold text-slate-800">
-                          <Award className="h-3 w-3 text-[#145DEB]" />{" "}
+                      <div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1 font-semibold text-foreground">
+                          <Award className="h-3 w-3 text-primary" />{" "}
                           {paper.maxMarks} Marks
                         </span>
                         {paper.durationMinutes && (
                           <span className="flex items-center gap-1">
-                            <Clock className="h-3 w-3 text-slate-400" />{" "}
+                            <Clock className="h-3 w-3 text-muted-foreground" />{" "}
                             {paper.durationMinutes} Mins
                           </span>
                         )}
@@ -395,7 +395,7 @@ export function AdminQuestionPapersClient({
                         ) : (
                           <Badge
                             variant="outline"
-                            className="gap-1 border-slate-300 text-[10px] font-bold text-slate-500 hover:bg-slate-50"
+                            className="gap-1 border-input text-[10px] font-bold text-muted-foreground hover:bg-muted"
                           >
                             <EyeOff className="h-3 w-3" /> Draft
                           </Badge>
@@ -404,7 +404,7 @@ export function AdminQuestionPapersClient({
                     </TableCell>
 
                     <TableCell data-field="Downloads" className="px-3 py-4">
-                      <span className="text-xs font-bold text-slate-800">
+                      <span className="text-xs font-bold text-foreground">
                         {paper.downloadsCount || 0}
                       </span>
                     </TableCell>
@@ -419,7 +419,7 @@ export function AdminQuestionPapersClient({
                           variant="ghost"
                           onClick={() => setPreviewPaper(paper)}
                           title="Preview Document"
-                          className="h-8 w-8 p-0 text-[#145DEB] hover:bg-[#F1F6FF]"
+                          className="h-8 w-8 p-0 text-primary hover:bg-muted"
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
@@ -429,7 +429,7 @@ export function AdminQuestionPapersClient({
                             size="sm"
                             variant="ghost"
                             title="Download PDF"
-                            className="h-8 w-8 p-0 text-slate-600 hover:bg-[#F1F6FF] hover:text-[#145DEB]"
+                            className="h-8 w-8 p-0 text-muted-foreground hover:bg-muted hover:text-primary"
                           >
                             <Download className="h-4 w-4" />
                           </Button>
@@ -453,13 +453,13 @@ export function AdminQuestionPapersClient({
                 <TableRow>
                   <TableCell
                     colSpan={6}
-                    className="py-12 text-center text-slate-500"
+                    className="py-12 text-center text-muted-foreground"
                   >
-                    <FileText className="mx-auto mb-2 h-8 w-8 text-slate-300" />
-                    <p className="text-sm font-bold text-slate-700">
+                    <FileText className="mx-auto mb-2 h-8 w-8 text-muted-foreground" />
+                    <p className="text-sm font-bold text-foreground">
                       No question papers found
                     </p>
-                    <p className="mt-1 text-xs text-slate-400">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       {searchQuery ||
                       streamFilter !== "ALL" ||
                       statusFilter !== "ALL"

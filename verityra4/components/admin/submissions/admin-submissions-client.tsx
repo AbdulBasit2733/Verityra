@@ -137,15 +137,15 @@ export function AdminEvaluationLiveBanner({
   }, [submissionId, runNumber, router])
 
   return (
-    <div className="space-y-2.5 rounded-md border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900/60 dark:bg-blue-950/40">
+    <div className="space-y-2.5 rounded-md border border-border bg-secondary/70 p-4 dark:border-blue-900/60 dark:bg-blue-950/40">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#2A6AED]" />
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
           <div>
-            <p className="text-xs font-bold text-slate-900 sm:text-sm dark:text-slate-100">
+            <p className="text-xs font-bold text-foreground sm:text-sm dark:text-slate-100">
               Checking paper — Run #{runNumber} ({liveState.jobStatus})
             </p>
-            <p className="text-[11px] text-slate-600 dark:text-slate-400">
+            <p className="text-[11px] text-muted-foreground dark:text-slate-400">
               Checking the answer sheet against the Question Paper, Model
               Answer, and marking guidelines. This page will refresh when done.
             </p>
@@ -153,14 +153,14 @@ export function AdminEvaluationLiveBanner({
         </div>
         <Badge
           variant="outline"
-          className="border-blue-300 bg-white text-[11px] font-semibold text-[#2A6AED]"
+          className="border-border bg-card text-[11px] font-semibold text-primary"
         >
           Attempt {Math.max(1, liveState.attempts)} · {liveState.progress}%
         </Badge>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-blue-200/70 dark:bg-blue-900/50">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary dark:bg-blue-900/50">
         <div
-          className="h-full origin-left rounded-full bg-[#2A6AED] transition-all duration-500"
+          className="h-full origin-left rounded-full bg-primary transition-all duration-500"
           style={{
             width: `${Math.min(100, Math.max(8, liveState.progress))}%`,
           }}
@@ -259,7 +259,7 @@ export function AdminSubmissionEvaluationTrigger({
       className={
         compact
           ? "h-8 rounded-md border-amber-200 px-3 text-xs font-semibold text-amber-800 hover:bg-amber-50"
-          : "h-10 rounded-md bg-[#2A6AED] px-4 text-white hover:bg-[#1E55C7]"
+          : "h-10 rounded-md bg-primary px-4 text-primary-foreground hover:bg-brand-primary-hover"
       }
       disabled={loading}
       onClick={handleEvaluate}
@@ -325,10 +325,10 @@ export function AdminSubmissionsClient({
         `${s.candidateName} ${s.candidateEmail} ${s.subjectTestTitle || ""} ${s.testSeriesTitle || ""} ${s.testTitle} ${s.status}`,
       cell: (s) => (
         <div>
-          <span className="block font-bold text-slate-900 dark:text-slate-100">
+          <span className="block font-bold text-foreground dark:text-slate-100">
             {s.candidateName}
           </span>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+          <span className="text-[11px] text-muted-foreground dark:text-slate-400">
             {s.candidateEmail}
           </span>
         </div>
@@ -342,14 +342,14 @@ export function AdminSubmissionsClient({
       cell: (s) => (
         <div className="min-w-0">
           <p
-            className="max-w-xs truncate text-xs font-bold text-slate-900 sm:text-sm dark:text-slate-100"
+            className="max-w-xs truncate text-xs font-bold text-foreground sm:text-sm dark:text-slate-100"
             title={s.subjectTestTitle || s.testSeriesTitle || s.testTitle}
           >
             {s.subjectTestTitle || s.testSeriesTitle || s.testTitle}
           </p>
           {s.subjectTestTitle && s.testSeriesTitle && (
             <span
-              className="mt-0.5 block max-w-xs truncate text-[11px] font-normal text-slate-500 dark:text-slate-400"
+              className="mt-0.5 block max-w-xs truncate text-[11px] font-normal text-muted-foreground dark:text-slate-400"
               title={s.testSeriesTitle}
             >
               {s.testSeriesTitle}
@@ -366,7 +366,7 @@ export function AdminSubmissionsClient({
       cell: (s) => (
         <Badge
           variant="outline"
-          className="rounded-sm border-blue-200 bg-blue-50 text-[11px] font-semibold text-[#2A6AED] dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-400"
+          className="rounded-sm border-border bg-secondary text-[11px] font-semibold text-primary dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-400"
         >
           Attempt #{s.attemptNumber} of 3
         </Badge>
@@ -418,7 +418,7 @@ export function AdminSubmissionsClient({
       cell: (s) =>
         s.totalMarksAwarded !== null ? (
           <div className="space-y-0.5">
-            <span className="block text-xs font-extrabold text-[#2A6AED] sm:text-sm dark:text-blue-400">
+            <span className="block text-xs font-extrabold text-primary sm:text-sm dark:text-blue-400">
               {s.totalMarksAwarded} / {s.maxMarks}
             </span>
             {s.evaluatedMaxMarks != null &&
@@ -433,7 +433,7 @@ export function AdminSubmissionsClient({
               )}
           </div>
         ) : (
-          <span className="text-xs text-slate-400">
+          <span className="text-xs text-muted-foreground">
             {s.status === "FAILED"
               ? `— / ${s.maxMarks}`
               : `Processing / ${s.maxMarks}`}
@@ -500,7 +500,7 @@ export function AdminSubmissionsClient({
               }
               nativeButton={false}
               variant="outline"
-              className="border-slate-200 text-slate-500 hover:border-blue-200 hover:bg-blue-50 hover:text-[#2A6AED] dark:border-slate-800 dark:hover:bg-blue-950"
+              className="border-border text-muted-foreground hover:border-border hover:bg-secondary hover:text-primary dark:border-slate-800 dark:hover:bg-blue-950"
             >
               <Download className="h-3.5 w-3.5" />
             </IconActionButton>
@@ -510,7 +510,7 @@ export function AdminSubmissionsClient({
             render={<Link href={`/admin/submissions/${s.id}`} />}
             nativeButton={false}
             variant="outline"
-            className="border-slate-200 text-[#2A6AED] hover:border-blue-200 hover:bg-blue-50 dark:border-slate-800 dark:text-blue-400 dark:hover:bg-blue-950"
+            className="border-border text-primary hover:border-border hover:bg-secondary dark:border-slate-800 dark:text-blue-400 dark:hover:bg-blue-950"
           >
             <Edit className="h-3.5 w-3.5" />
           </IconActionButton>
@@ -631,13 +631,13 @@ export function AdminSubmissionsClient({
           defaultValue={q}
           placeholder="Search all students or tests"
           aria-label="Search all submissions"
-          className="min-w-0 flex-1 basis-56 border bg-white px-3"
+          className="min-w-0 flex-1 basis-56 border bg-card px-3"
         />
         <select
           name="review"
           defaultValue={review}
           aria-label="Grading queue"
-          className="h-[var(--control-md)] rounded-md border bg-white px-2"
+          className="h-[var(--control-md)] rounded-md border bg-card px-2"
         >
           <option value="">All submissions</option>
           <option value="REVIEW_REQUIRED">Review required</option>
@@ -706,12 +706,12 @@ export function AdminSubmissionsClient({
               {/* Card Header: SN + Attempt + Status */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-sm bg-slate-100 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-sm bg-muted text-[11px] font-bold text-muted-foreground dark:bg-slate-800 dark:text-slate-400">
                     #{sn}
                   </span>
                   <Badge
                     variant="outline"
-                    className="rounded-sm border-blue-200 bg-blue-50 text-[10px] font-semibold text-[#2A6AED] dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-400"
+                    className="rounded-sm border-border bg-secondary text-[10px] font-semibold text-primary dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-400"
                   >
                     Attempt #{s.attemptNumber} of 3
                   </Badge>
@@ -724,7 +724,7 @@ export function AdminSubmissionsClient({
                       ? "rounded-sm border-emerald-200 bg-emerald-50 text-[10px] font-semibold text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-400"
                       : s.status === "REVIEW_REQUIRED"
                         ? "rounded-sm border-amber-200 bg-amber-50 text-[10px] font-semibold text-amber-700 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-400"
-                        : "rounded-sm border-blue-200 bg-blue-50 text-[10px] font-semibold text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-400"
+                        : "rounded-sm border-border bg-secondary text-[10px] font-semibold text-brand-primary-hover dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-400"
                   }
                 >
                   {s.status === "COMPLETED"
@@ -737,47 +737,47 @@ export function AdminSubmissionsClient({
 
               {/* Candidate Info */}
               <div>
-                <h4 className="text-sm leading-snug font-bold text-slate-900 dark:text-slate-100">
+                <h4 className="text-sm leading-snug font-bold text-foreground dark:text-slate-100">
                   {s.candidateName}
                 </h4>
-                <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                <p className="truncate text-xs text-muted-foreground dark:text-slate-400">
                   {s.candidateEmail}
                 </p>
               </div>
 
               {/* Subject Test & Series Title */}
-              <div className="border-t border-slate-100 pt-2.5 dark:border-slate-800">
-                <div className="mb-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              <div className="border-t border-border pt-2.5 dark:border-slate-800">
+                <div className="mb-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground dark:text-slate-400">
                   <FileText className="h-3 w-3" />
                   <span>Subject Test & Series</span>
                 </div>
-                <p className="line-clamp-1 text-xs font-bold text-slate-900 dark:text-slate-100">
+                <p className="line-clamp-1 text-xs font-bold text-foreground dark:text-slate-100">
                   {s.subjectTestTitle || s.testSeriesTitle || s.testTitle}
                 </p>
                 {s.subjectTestTitle && s.testSeriesTitle && (
-                  <span className="mt-0.5 line-clamp-1 block text-[11px] text-slate-500 dark:text-slate-400">
+                  <span className="mt-0.5 line-clamp-1 block text-[11px] text-muted-foreground dark:text-slate-400">
                     {s.testSeriesTitle}
                   </span>
                 )}
               </div>
 
               {/* Marks & Uncertainty Flag */}
-              <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-xs dark:border-slate-800">
+              <div className="flex items-center justify-between border-t border-border pt-2 text-xs dark:border-slate-800">
                 <div>
-                  <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                  <span className="block text-[11px] text-muted-foreground dark:text-slate-400">
                     Awarded Marks
                   </span>
                   {s.totalMarksAwarded !== null ? (
-                    <span className="text-sm font-black text-[#2A6AED] dark:text-blue-400">
+                    <span className="text-sm font-black text-primary dark:text-blue-400">
                       {s.totalMarksAwarded} / {s.maxMarks}
                     </span>
                   ) : (
-                    <span className="text-xs text-slate-400">Processing</span>
+                    <span className="text-xs text-muted-foreground">Processing</span>
                   )}
                 </div>
 
                 <div className="text-right">
-                  <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                  <span className="block text-[11px] text-muted-foreground dark:text-slate-400">
                     Confidence
                   </span>
                   {s.uncertaintyFlag ? (
@@ -793,13 +793,13 @@ export function AdminSubmissionsClient({
               </div>
 
               {/* Submitted Date */}
-              <div className="text-[11px] text-slate-400 dark:text-slate-500">
+              <div className="text-[11px] text-muted-foreground dark:text-slate-500">
                 Submitted <FormattedDate date={s.submittedAt} includeTime />
               </div>
             </div>
 
             {/* Actions */}
-            <div className="flex items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+            <div className="flex items-center gap-2 border-t border-border pt-3 dark:border-slate-800">
               {(s.status === "COMPLETED" ||
                 s.status === "FAILED" ||
                 s.status === "REVIEW_REQUIRED") && (
@@ -820,7 +820,7 @@ export function AdminSubmissionsClient({
                   rel="noreferrer"
                   download
                   title="Download booklet"
-                  className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-blue-50 hover:text-[#2A6AED] dark:border-slate-800 dark:text-slate-300 dark:hover:bg-blue-950"
+                  className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-primary dark:border-slate-800 dark:text-slate-300 dark:hover:bg-blue-950"
                 >
                   <Download className="h-3.5 w-3.5" />
                   PDF

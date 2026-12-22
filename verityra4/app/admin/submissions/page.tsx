@@ -102,7 +102,7 @@ export default async function AdminSubmissionsPage({
     })
   } catch {
     return (
-      <p role="alert" className="rounded-lg border bg-white p-4">
+      <p role="alert" className="rounded-lg border bg-card p-4">
         Unable to load submissions. Please refresh to try again.
       </p>
     )

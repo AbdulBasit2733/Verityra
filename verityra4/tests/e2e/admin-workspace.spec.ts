@@ -9,6 +9,24 @@ test("admin outlet fills its viewport, keeps one copy and supports keyboard navi
   const { ADMIN_INITIAL_EMAIL: email, ADMIN_INITIAL_PASSWORD: password } =
     process.env
   test.skip(!email || !password, "Local admin test account required")
+  const palette = () =>
+    page.locator("body").evaluate((body) => {
+      const css = getComputedStyle(body)
+      return [
+        "--card",
+        "--muted",
+        "--foreground",
+        "--muted-foreground",
+        "--primary",
+        "--primary-hover",
+        "--border",
+        "--ring",
+        "--score-accent",
+      ].map((token) => css.getPropertyValue(token).trim())
+    })
+  await page.goto("/")
+  const publicPalette = await palette()
+  expect(publicPalette).not.toContain("")
   await page.goto("/signin", { waitUntil: "networkidle" })
   await page.locator('[name="email"]').fill(email!)
   await page.locator('[name="password"]').fill(password!)
@@ -16,6 +34,11 @@ test("admin outlet fills its viewport, keeps one copy and supports keyboard navi
   await page.waitForURL(/\/admin/, { timeout: 45000 })
   const outlet = page.locator("[data-admin-outlet]")
   await expect(outlet).toHaveCount(1)
+  await expect.poll(palette).toEqual(publicPalette)
+  await expect(outlet.locator("h1")).toHaveCSS("color", "rgb(11, 38, 86)")
+  await expect(
+    outlet.getByRole("link", { name: "Create test series" })
+  ).toHaveCSS("background-color", "rgb(7, 84, 249)")
   await expect(page.locator("main")).toHaveCount(1)
   for (const width of [
     320, 375, 390, 430, 768, 1024, 1280, 1366, 1440, 1536, 1920, 2560,

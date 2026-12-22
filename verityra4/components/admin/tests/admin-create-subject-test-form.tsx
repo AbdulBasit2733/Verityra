@@ -534,11 +534,11 @@ export function AdminCreateSubjectTestForm({
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
                     {doc.file ? (
-                      <Badge className="h-5 border-0 bg-emerald-600 px-2 text-[10px] font-bold text-white">
+                      <Badge className="h-5 border-0 bg-emerald-700 px-2 text-[10px] font-bold text-white">
                         Ready
                       </Badge>
                     ) : doc.missing ? (
-                      <Badge className="h-5 border-0 bg-amber-600 px-2 text-[10px] font-bold text-white">
+                      <Badge className="h-5 border-0 bg-amber-600 px-2 text-[10px] font-bold text-primary-foreground">
                         Missing
                       </Badge>
                     ) : doc.url ? (
@@ -1153,7 +1153,7 @@ function DocumentUploadSlot({
                 {file.name}
               </p>
               <div className="mt-0.5 flex items-center gap-1.5">
-                <Badge className="h-4 border-0 bg-emerald-600 px-1.5 text-[10px] font-bold text-white">
+                <Badge className="h-4 border-0 bg-emerald-700 px-1.5 text-[10px] font-bold text-white">
                   New file ready
                 </Badge>
                 <span className="text-[10px] text-muted-foreground">
@@ -1206,7 +1206,7 @@ function DocumentUploadSlot({
                 </p>
                 <div className="mt-0.5 flex items-center gap-1.5">
                   {isMissing ? (
-                    <Badge className="h-4 border-0 bg-amber-600 px-1.5 text-[10px] font-bold text-white">
+                    <Badge className="h-4 border-0 bg-amber-600 px-1.5 text-[10px] font-bold text-primary-foreground">
                       Missing in storage — re-upload required
                     </Badge>
                   ) : (

@@ -362,10 +362,10 @@ export function AdminSubjectTestsManager({
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+          <h3 className="text-sm font-bold text-foreground dark:text-slate-100">
             Subject Tests in this Series ({tests.length})
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-muted-foreground dark:text-slate-400">
             Add or assign subject tests (e.g. Mathematics, Science) that students can access via this bundle package.
           </p>
         </div>
@@ -383,7 +383,7 @@ export function AdminSubjectTestsManager({
             <Button
               type="button"
               size="sm"
-              className="h-9 gap-1.5 bg-[#2A6AED] hover:bg-[#2055c0] text-xs font-semibold text-white shadow-sm"
+              className="h-9 gap-1.5 bg-primary hover:bg-brand-primary-hover text-xs font-semibold text-primary-foreground shadow-sm"
             >
               <Plus className="h-4 w-4" /> Add Subject Test
             </Button>
@@ -392,12 +392,12 @@ export function AdminSubjectTestsManager({
       </div>
 
       {tests.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-8 text-center bg-slate-50/50 dark:bg-slate-900/30">
-          <BookOpen className="h-10 w-10 text-slate-400 mb-2" />
-          <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-input dark:border-slate-800 p-8 text-center bg-muted/50 dark:bg-slate-900/30">
+          <BookOpen className="h-10 w-10 text-muted-foreground mb-2" />
+          <p className="text-sm font-semibold text-foreground dark:text-slate-200">
             No subject tests added yet
           </p>
-          <p className="text-xs text-slate-500 max-w-sm mt-1">
+          <p className="text-xs text-muted-foreground max-w-sm mt-1">
             Build your bundle by adding individual subject tests. Students will be able to buy them individually or purchase the complete package.
           </p>
           <Button
@@ -419,17 +419,17 @@ export function AdminSubjectTestsManager({
             return (
               <div
                 key={test.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm hover:border-slate-300 transition-colors"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-border dark:border-slate-800 bg-card dark:bg-slate-900 p-4 shadow-sm hover:border-input transition-colors"
               >
                 <div className="space-y-1.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge
                       variant="secondary"
-                      className="bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border-blue-200 dark:border-blue-800 text-[11px] font-bold"
+                      className="bg-secondary text-brand-primary-hover dark:bg-blue-950 dark:text-blue-300 border-border dark:border-blue-800 text-[11px] font-bold"
                     >
                       {test.subject}
                     </Badge>
-                    <span className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">
+                    <span className="font-semibold text-sm text-foreground dark:text-slate-100 truncate">
                       {test.title}
                     </span>
                     {test.isPublished ? (
@@ -437,30 +437,30 @@ export function AdminSubjectTestsManager({
                         Live
                       </Badge>
                     ) : (
-                      <Badge variant="outline" className="text-[10px] text-slate-500">
+                      <Badge variant="outline" className="text-[10px] text-muted-foreground">
                         Draft
                       </Badge>
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground dark:text-slate-400">
                     <span className="flex items-center gap-1">
-                      <Award className="h-3 w-3 text-slate-400" />
+                      <Award className="h-3 w-3 text-muted-foreground" />
                       {test.maxMarks} Marks
                     </span>
                     <span className="flex items-center gap-1">
-                      <Clock className="h-3 w-3 text-slate-400" />
+                      <Clock className="h-3 w-3 text-muted-foreground" />
                       {test.durationMinutes} Mins
                     </span>
-                    <span className="font-medium text-slate-700 dark:text-slate-300">
+                    <span className="font-medium text-foreground dark:text-slate-300">
                       {test.isStandalone ? (
                         priceInRupees === 0 ? (
                           <span className="text-emerald-600 font-bold">Free Standalone</span>
                         ) : (
-                          <span className="text-blue-600 font-bold">₹{priceInRupees} Standalone</span>
+                          <span className="text-primary font-bold">₹{priceInRupees} Standalone</span>
                         )
                       ) : (
-                        <span className="text-slate-400">Bundle Only</span>
+                        <span className="text-muted-foreground">Bundle Only</span>
                       )}
                     </span>
                   </div>
@@ -477,7 +477,7 @@ export function AdminSubjectTestsManager({
                     title={test.isPublished ? "Unpublish Test" : "Publish Test"}
                   >
                     {test.isPublished ? (
-                      <EyeOff className="h-3.5 w-3.5 text-slate-500" />
+                      <EyeOff className="h-3.5 w-3.5 text-muted-foreground" />
                     ) : (
                       <Globe className="h-3.5 w-3.5 text-emerald-600" />
                     )}
@@ -535,7 +535,7 @@ export function AdminSubjectTestsManager({
 
           <form onSubmit={handleSave} className="space-y-4 pt-2">
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-900 dark:text-slate-100">
+              <Label className="text-xs font-bold text-foreground dark:text-slate-100">
                 Subject Name *
               </Label>
               <Input
@@ -551,7 +551,7 @@ export function AdminSubjectTestsManager({
                     key={s}
                     type="button"
                     onClick={() => setSubject(s)}
-                    className="text-[10px] px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
+                    className="text-[10px] px-2 py-0.5 rounded-full border border-border dark:border-slate-800 hover:bg-muted dark:hover:bg-slate-800 text-muted-foreground dark:text-slate-300 transition-colors"
                   >
                     {s}
                   </button>
@@ -560,7 +560,7 @@ export function AdminSubjectTestsManager({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-900 dark:text-slate-100">
+              <Label className="text-xs font-bold text-foreground dark:text-slate-100">
                 Test Title *
               </Label>
               <Input
@@ -573,7 +573,7 @@ export function AdminSubjectTestsManager({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-900 dark:text-slate-100">
+              <Label className="text-xs font-bold text-foreground dark:text-slate-100">
                 Short Description / Syllabus Scope
               </Label>
               <Textarea
@@ -585,13 +585,13 @@ export function AdminSubjectTestsManager({
               />
             </div>
 
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-3 bg-slate-50/50 dark:bg-slate-900/50">
+            <div className="rounded-lg border border-border dark:border-slate-800 p-3 space-y-3 bg-muted/50 dark:bg-slate-900/50">
               <div className="flex items-center justify-between">
                 <div>
-                  <Label className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                  <Label className="text-xs font-bold text-foreground dark:text-slate-100">
                     Standalone Purchase
                   </Label>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-muted-foreground">
                     Allow students to buy only this subject test without buying the full bundle.
                   </p>
                 </div>
@@ -600,17 +600,17 @@ export function AdminSubjectTestsManager({
                   id="standalone-toggle"
                   checked={isStandalone}
                   onChange={(e) => setIsStandalone(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                  className="h-4 w-4 rounded border-input text-primary focus:ring-ring cursor-pointer"
                 />
               </div>
 
               {isStandalone && (
                 <div className="space-y-1.5 pt-1">
-                  <Label className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                  <Label className="text-xs font-bold text-foreground dark:text-slate-100">
                     Individual Test Price (INR ₹)
                   </Label>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-slate-600">₹</span>
+                    <span className="text-sm font-bold text-muted-foreground">₹</span>
                     <Input
                       type="number"
                       min={0}
@@ -619,7 +619,7 @@ export function AdminSubjectTestsManager({
                       onChange={(e) => setPriceInInr(Number(e.target.value))}
                       className="h-9 text-xs w-32"
                     />
-                    <span className="text-[11px] text-slate-500">
+                    <span className="text-[11px] text-muted-foreground">
                       (0 = Free for all students)
                     </span>
                   </div>
@@ -629,7 +629,7 @@ export function AdminSubjectTestsManager({
 
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                <Label className="text-xs font-bold text-foreground dark:text-slate-100">
                   Max Marks
                 </Label>
                 <Input
@@ -643,7 +643,7 @@ export function AdminSubjectTestsManager({
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                <Label className="text-xs font-bold text-foreground dark:text-slate-100">
                   Duration (Mins)
                 </Label>
                 <Input
@@ -657,7 +657,7 @@ export function AdminSubjectTestsManager({
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                <Label className="text-xs font-bold text-foreground dark:text-slate-100">
                   Max Attempts
                 </Label>
                 <Input
@@ -672,7 +672,7 @@ export function AdminSubjectTestsManager({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-900 dark:text-slate-100">
+              <Label className="text-xs font-bold text-foreground dark:text-slate-100">
                 Question Paper URL (Optional)
               </Label>
               <Input
@@ -697,7 +697,7 @@ export function AdminSubjectTestsManager({
                 type="submit"
                 size="sm"
                 disabled={isSubmitting}
-                className="bg-[#2A6AED] hover:bg-[#2055c0] text-xs font-semibold text-white"
+                className="bg-primary hover:bg-brand-primary-hover text-xs font-semibold text-primary-foreground"
               >
                 {isSubmitting && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
                 {editingTest ? "Update Subject Test" : "Add to Bundle"}

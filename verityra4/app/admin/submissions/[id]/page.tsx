@@ -164,7 +164,7 @@ export default async function AdminSubmissionReviewPage({
         ? "border-amber-200 bg-amber-50 text-amber-800"
         : submission.status === "FAILED"
           ? "border-red-200 bg-red-50 text-red-700"
-          : "border-blue-200 bg-blue-50 text-blue-700"
+          : "border-border bg-secondary text-brand-primary-hover"
 
   const isActivelyProcessing =
     submission.status === "PROCESSING" ||

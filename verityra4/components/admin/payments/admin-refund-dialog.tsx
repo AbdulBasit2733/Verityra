@@ -169,7 +169,7 @@ export function AdminRefundDialog({
   // Only completed payments can be refunded
   if (payment.status !== "COMPLETED") {
     return (
-      <span className="text-xs text-slate-400 italic dark:text-slate-500">
+      <span className="text-xs text-muted-foreground italic dark:text-slate-500">
         Ineligible ({payment.status})
       </span>
     )
@@ -221,11 +221,11 @@ export function AdminRefundDialog({
       )}
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-base font-bold text-slate-900 sm:text-lg dark:text-slate-100">
-            <CreditCard className="h-5 w-5 text-[#2A6AED]" />
+          <DialogTitle className="flex items-center gap-2 text-base font-bold text-foreground sm:text-lg dark:text-slate-100">
+            <CreditCard className="h-5 w-5 text-primary" />
             Initiate 7-Day Policy Refund
           </DialogTitle>
-          <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
+          <DialogDescription className="text-xs text-muted-foreground dark:text-slate-400">
             Review candidate attempt usage, verify return policy eligibility,
             and execute an audited reverse transaction via Razorpay.
           </DialogDescription>
@@ -233,34 +233,34 @@ export function AdminRefundDialog({
 
         <form onSubmit={handleRefund} className="space-y-4 py-2">
           {/* Summary Box */}
-          <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50/70 p-3.5 text-xs dark:border-slate-800 dark:bg-slate-950/60">
+          <div className="space-y-2 rounded-md border border-border bg-muted/70 p-3.5 text-xs dark:border-slate-800 dark:bg-slate-950/60">
             <div className="flex items-center justify-between">
-              <span className="text-slate-500 dark:text-slate-400">
+              <span className="text-muted-foreground dark:text-slate-400">
                 Candidate:
               </span>
-              <span className="font-bold text-slate-900 dark:text-slate-100">
+              <span className="font-bold text-foreground dark:text-slate-100">
                 {payment.candidateName} ({payment.candidateEmail})
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-500 dark:text-slate-400">
+              <span className="text-muted-foreground dark:text-slate-400">
                 Enrolled Series:
               </span>
-              <span className="max-w-[240px] truncate font-bold text-slate-900 dark:text-slate-100">
+              <span className="max-w-[240px] truncate font-bold text-foreground dark:text-slate-100">
                 {payment.testSeriesTitle}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-500 dark:text-slate-400">
+              <span className="text-muted-foreground dark:text-slate-400">
                 Payment Amount:
               </span>
-              <span className="text-sm font-extrabold text-[#2A6AED]">
+              <span className="text-sm font-extrabold text-primary">
                 ₹{payment.amountInRupees}.00
               </span>
             </div>
-            <div className="flex items-center justify-between border-t border-slate-200 pt-2 dark:border-slate-800">
-              <span className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
-                <Clock className="h-3.5 w-3.5 text-slate-400" />
+            <div className="flex items-center justify-between border-t border-border pt-2 dark:border-slate-800">
+              <span className="flex items-center gap-1 text-muted-foreground dark:text-slate-400">
+                <Clock className="h-3.5 w-3.5 text-muted-foreground" />
                 Return Policy Status:
               </span>
               {isEligibleWindow ? (
@@ -298,7 +298,7 @@ export function AdminRefundDialog({
                   type="checkbox"
                   checked={confirmForfeiture}
                   onChange={(e) => setConfirmForfeiture(e.target.checked)}
-                  className="rounded text-[#2A6AED] focus:ring-[#2A6AED]"
+                  className="rounded text-primary focus:ring-primary"
                 />
                 <span className="text-[11px]">
                   I acknowledge evaluation costs are forfeited and confirm
@@ -342,7 +342,7 @@ export function AdminRefundDialog({
           <div className="space-y-1.5">
             <Label
               htmlFor="reason"
-              className="text-xs font-bold text-slate-800 dark:text-slate-200"
+              className="text-xs font-bold text-foreground dark:text-slate-200"
             >
               Refund Reason (Audit Tag)
             </Label>
@@ -352,7 +352,7 @@ export function AdminRefundDialog({
             >
               <SelectTrigger
                 id="reason"
-                className="h-10 rounded-md border-slate-200 bg-white text-xs dark:border-slate-800 dark:bg-slate-900"
+                className="h-10 rounded-md border-border bg-card text-xs dark:border-slate-800 dark:bg-slate-900"
               >
                 <SelectValue placeholder="Select refund category" />
               </SelectTrigger>
@@ -395,7 +395,7 @@ export function AdminRefundDialog({
           <div className="space-y-1.5">
             <Label
               htmlFor="adminNotes"
-              className="text-xs font-bold text-slate-800 dark:text-slate-200"
+              className="text-xs font-bold text-foreground dark:text-slate-200"
             >
               Administrative Explanation & Verification Notes
             </Label>
@@ -406,7 +406,7 @@ export function AdminRefundDialog({
               value={adminNotes}
               onChange={(e) => setAdminNotes(e.target.value)}
               placeholder="e.g. Student submitted written ticket #892 within 4 days of enrollment. Bank verification confirmed."
-              className="rounded-md border-slate-200 bg-white text-xs dark:border-slate-800 dark:bg-slate-900"
+              className="rounded-md border-border bg-card text-xs dark:border-slate-800 dark:bg-slate-900"
             />
           </div>
 
@@ -425,7 +425,7 @@ export function AdminRefundDialog({
               type="submit"
               size="sm"
               disabled={loading}
-              className="h-9 rounded-md bg-red-600 px-4 text-xs font-semibold text-white shadow-xs hover:bg-red-700"
+              className="h-9 rounded-md bg-destructive px-4 text-xs font-semibold text-destructive-foreground shadow-xs hover:bg-red-700"
             >
               {loading ? (
                 <>

@@ -450,7 +450,7 @@ export function AdminTestsClient({
         <Link href="/admin/tests/new">
           <Button
             size="sm"
-            className="h-9 rounded-md bg-[#145DEB] px-3.5 text-xs font-semibold text-white shadow-xs hover:bg-[#0F4DC7]"
+            className="h-9 rounded-md bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-brand-primary-hover"
           >
             <Plus className="mr-1.5 h-4 w-4" /> Create Subject Test
           </Button>

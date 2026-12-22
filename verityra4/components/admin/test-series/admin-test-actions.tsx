@@ -173,15 +173,15 @@ export function AdminTestDocumentForms({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-8 divide-y divide-slate-200 md:grid-cols-2 md:divide-x md:divide-y-0">
+    <div className="grid grid-cols-1 gap-8 divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
       {/* Upload Question Paper — Flat Section */}
       <div className="space-y-4 md:pr-6">
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-bold text-[#0F172A] sm:text-base">
-            <FileText className="h-4 w-4 shrink-0 text-[#2A6AED]" />
+          <h3 className="flex items-center gap-2 text-sm font-bold text-foreground sm:text-base">
+            <FileText className="h-4 w-4 shrink-0 text-primary" />
             Upload Question Paper & Rubric
           </h3>
-          <p className="mt-0.5 text-xs text-[#64748B]">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             PDF paper and model answer rubric used for grading.
           </p>
         </div>
@@ -192,30 +192,30 @@ export function AdminTestDocumentForms({
           className="space-y-3.5"
         >
           <div>
-            <Label className="text-xs font-bold text-[#0F172A]">
+            <Label className="text-xs font-bold text-foreground">
               Paper Title
             </Label>
             <Input
               value={paperTitle}
               onChange={(e) => setPaperTitle(e.target.value)}
-              className="mt-1 h-10 rounded-md border-slate-200 bg-white text-xs sm:text-sm"
+              className="mt-1 h-10 rounded-md border-border bg-card text-xs sm:text-sm"
             />
           </div>
 
           <div>
-            <Label className="text-xs font-bold text-[#0F172A]">
+            <Label className="text-xs font-bold text-foreground">
               Paper PDF File
             </Label>
             <Input
               type="file"
               accept=".pdf,image/jpeg,image/png,image/webp"
               onChange={(e) => setPaperFile(e.target.files?.[0] || null)}
-              className="mt-1 h-10 rounded-md border-slate-200 bg-white text-xs sm:text-sm"
+              className="mt-1 h-10 rounded-md border-border bg-card text-xs sm:text-sm"
             />
           </div>
 
           <div>
-            <Label className="text-xs font-bold text-[#0F172A]">
+            <Label className="text-xs font-bold text-foreground">
               Rubric & Model Answer Summary
             </Label>
             <Textarea
@@ -223,7 +223,7 @@ export function AdminTestDocumentForms({
               onChange={(e) => setRubricContent(e.target.value)}
               placeholder="Question 1 (10 marks): key points... Question 2 (15 marks): concepts..."
               rows={3}
-              className="mt-1 rounded-md border-slate-200 bg-white text-xs sm:text-sm"
+              className="mt-1 rounded-md border-border bg-card text-xs sm:text-sm"
             />
           </div>
 
@@ -231,7 +231,7 @@ export function AdminTestDocumentForms({
             type="button"
             onClick={handlePaperUpload}
             disabled={!paperFile || paperLoading}
-            className="h-10 w-full rounded-md bg-[#2A6AED] text-xs font-semibold text-white hover:bg-[#1E55C7] sm:text-sm"
+            className="h-10 w-full rounded-md bg-primary text-xs font-semibold text-primary-foreground hover:bg-brand-primary-hover sm:text-sm"
           >
             {paperLoading ? (
               <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
@@ -246,11 +246,11 @@ export function AdminTestDocumentForms({
       {/* Upload Answer Sheet Template — Flat Section */}
       <div className="flex flex-col justify-between space-y-4 pt-6 md:pt-0 md:pl-6">
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-bold text-[#0F172A] sm:text-base">
-            <Download className="h-4 w-4 shrink-0 text-[#2A6AED]" />
+          <h3 className="flex items-center gap-2 text-sm font-bold text-foreground sm:text-base">
+            <Download className="h-4 w-4 shrink-0 text-primary" />
             Upload Answer Sheet Template
           </h3>
-          <p className="mt-0.5 text-xs text-[#64748B]">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             Printable PDF template provided to students for handwriting.
           </p>
         </div>
@@ -261,25 +261,25 @@ export function AdminTestDocumentForms({
           className="space-y-3.5"
         >
           <div>
-            <Label className="text-xs font-bold text-[#0F172A]">
+            <Label className="text-xs font-bold text-foreground">
               Template Title
             </Label>
             <Input
               value={templateTitle}
               onChange={(e) => setTemplateTitle(e.target.value)}
-              className="mt-1 h-10 rounded-md border-slate-200 bg-white text-xs sm:text-sm"
+              className="mt-1 h-10 rounded-md border-border bg-card text-xs sm:text-sm"
             />
           </div>
 
           <div>
-            <Label className="text-xs font-bold text-[#0F172A]">
+            <Label className="text-xs font-bold text-foreground">
               Template PDF / Image File
             </Label>
             <Input
               type="file"
               accept=".pdf,image/png,image/jpeg,image/webp"
               onChange={(e) => setTemplateFile(e.target.files?.[0] || null)}
-              className="mt-1 h-10 rounded-md border-slate-200 bg-white text-xs sm:text-sm"
+              className="mt-1 h-10 rounded-md border-border bg-card text-xs sm:text-sm"
             />
           </div>
 
@@ -289,11 +289,11 @@ export function AdminTestDocumentForms({
               id="templateRequired"
               checked={templateRequired}
               onChange={(e) => setTemplateRequired(e.target.checked)}
-              className="rounded-sm border-slate-300 text-[#2A6AED] focus:ring-[#2A6AED]"
+              className="rounded-sm border-input text-primary focus:ring-primary"
             />
             <Label
               htmlFor="templateRequired"
-              className="cursor-pointer text-xs font-medium text-slate-700"
+              className="cursor-pointer text-xs font-medium text-foreground"
             >
               Strict Template Required for this examination
             </Label>
@@ -303,7 +303,7 @@ export function AdminTestDocumentForms({
             type="button"
             onClick={handleTemplateUpload}
             disabled={!templateFile || templateLoading}
-            className="h-10 w-full rounded-md bg-[#2A6AED] text-xs font-semibold text-white hover:bg-[#1E55C7] sm:text-sm"
+            className="h-10 w-full rounded-md bg-primary text-xs font-semibold text-primary-foreground hover:bg-brand-primary-hover sm:text-sm"
           >
             {templateLoading ? (
               <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
@@ -314,7 +314,7 @@ export function AdminTestDocumentForms({
           </Button>
         </div>
       </div>
-      <div className="col-span-full grid grid-cols-1 gap-6 border-t border-slate-200 pt-6 md:grid-cols-2">
+      <div className="col-span-full grid grid-cols-1 gap-6 border-t border-border pt-6 md:grid-cols-2">
         <AttachedDocumentList
           title={`Attached Question Papers (${papers.length})`}
           empty="No question papers uploaded yet."
@@ -347,12 +347,12 @@ function AttachedDocumentList({
   template?: boolean
 }) {
   return (
-    <section className="space-y-3 rounded-md border border-slate-200/80 bg-white p-5 shadow-none dark:border-slate-800 dark:bg-slate-900">
-      <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+    <section className="space-y-3 rounded-md border border-border/80 bg-card p-5 shadow-none dark:border-slate-800 dark:bg-slate-900">
+      <h3 className="text-sm font-bold text-foreground dark:text-slate-100">
         {title}
       </h3>
       {items.length ? (
-        <div className="divide-y divide-slate-100 border-t border-slate-100 dark:divide-slate-800 dark:border-slate-800">
+        <div className="divide-y divide-border border-t border-border dark:divide-slate-800 dark:border-slate-800">
           {items.map((item) => {
             const resolvedHref =
               normalizePrivateFileUrl(item.fileUrl) || item.fileUrl
@@ -362,10 +362,10 @@ function AttachedDocumentList({
                 className="flex items-center justify-between gap-3 py-3 text-xs"
               >
                 <div>
-                  <span className="block font-bold text-slate-900 dark:text-slate-100">
+                  <span className="block font-bold text-foreground dark:text-slate-100">
                     {item.title}
                   </span>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[11px] text-muted-foreground">
                     {template
                       ? (item as TemplateDocument).templateRequired
                         ? "Mandatory for students"
@@ -377,7 +377,7 @@ function AttachedDocumentList({
                   href={resolvedHref}
                   target="_blank"
                   rel="noreferrer"
-                  className="shrink-0 font-bold text-[#2A6AED] hover:underline"
+                  className="shrink-0 font-bold text-primary hover:underline"
                 >
                   {linkLabel}
                 </a>
@@ -386,7 +386,7 @@ function AttachedDocumentList({
           })}
         </div>
       ) : (
-        <p className="text-xs text-slate-500">{empty}</p>
+        <p className="text-xs text-muted-foreground">{empty}</p>
       )}
     </section>
   )
@@ -495,8 +495,8 @@ export function AdminPublishToggles({
         className={cn(
           "h-8 rounded-md px-2.5 text-xs font-semibold transition-all",
           isPublished
-            ? "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700 hover:text-white aria-pressed:bg-emerald-600 aria-pressed:text-white"
-            : "border-slate-300 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+            ? "border-emerald-600 bg-emerald-600 text-primary-foreground hover:bg-emerald-700 hover:text-primary-foreground aria-pressed:bg-emerald-600 aria-pressed:text-primary-foreground"
+            : "border-input text-foreground hover:bg-muted dark:border-slate-700 dark:text-slate-300"
         )}
       >
         {pubLoading ? (
@@ -517,8 +517,8 @@ export function AdminPublishToggles({
         className={cn(
           "h-8 rounded-md px-2.5 text-xs font-semibold transition-all",
           resultsPublished
-            ? "border-purple-600 bg-purple-600 text-white hover:bg-purple-700 hover:text-white aria-pressed:bg-purple-600 aria-pressed:text-white"
-            : "border-[#2A6AED] text-[#2A6AED] hover:bg-blue-50/50"
+            ? "border-purple-600 bg-purple-600 text-primary-foreground hover:bg-purple-700 hover:text-primary-foreground aria-pressed:bg-purple-600 aria-pressed:text-primary-foreground"
+            : "border-primary text-primary hover:bg-secondary/50"
         )}
       >
         {resLoading ? (

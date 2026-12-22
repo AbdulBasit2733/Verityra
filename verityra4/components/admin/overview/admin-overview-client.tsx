@@ -548,7 +548,7 @@ export function AdminOverviewClient({
         {(Object.keys(METRICS) as MetricKey[]).map((key) => {
           const { now, change } = stat(key)
           return (
-            <div key={key} className="bg-white px-3 py-3 sm:px-4">
+            <div key={key} className="bg-card px-3 py-3 sm:px-4">
               <dt className="text-[13px] text-muted-foreground">
                 {METRICS[key].label}
               </dt>
@@ -575,7 +575,7 @@ export function AdminOverviewClient({
           subtitle={"Last " + range + " days compared with the previous period"}
           action={
             <select
-              className="h-[var(--control-md)] rounded-md border bg-white px-2 text-sm"
+              className="h-[var(--control-md)] rounded-md border bg-card px-2 text-sm"
               aria-label="Trend metric"
               value={metric}
               onChange={(e) => setMetric(e.target.value as MetricKey)}
@@ -592,7 +592,7 @@ export function AdminOverviewClient({
             className="aspect-auto h-[200px] w-full"
             config={{
               current: { label: "Current", color: "var(--primary)" },
-              previous: { label: "Previous", color: "#8394b2" },
+              previous: { label: "Previous", color: "var(--muted-foreground)" },
             }}
           >
             <LineChart
@@ -664,7 +664,14 @@ export function AdminOverviewClient({
                 className="flex items-center gap-3 py-3.5 hover:text-primary"
               >
                 {label}
-                <strong className="ml-auto tabular-nums">
+                <strong
+                  className={cn(
+                    "ml-auto tabular-nums",
+                    status === "REVIEW_REQUIRED" &&
+                      count > 0 &&
+                      "rounded bg-score-accent px-2 py-0.5 text-score-accent-foreground"
+                  )}
+                >
                   {fmtNum(count)}
                 </strong>
                 <ArrowRight className="size-4 text-muted-foreground" />
@@ -776,7 +783,7 @@ export function AdminOverviewClient({
               action={
                 <Link
                   href="/admin/test-series"
-                  className="inline-flex items-center text-xs font-semibold text-[#2A6AED] hover:underline dark:text-blue-400"
+                  className="inline-flex items-center text-xs font-semibold text-primary hover:underline dark:text-blue-400"
                 >
                   Manage{" "}
                   <ArrowRight aria-hidden="true" className="ml-1 h-3.5 w-3.5" />

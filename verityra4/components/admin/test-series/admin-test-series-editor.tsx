@@ -158,7 +158,7 @@ export function AdminTestSeriesEditor({
       <Tabs defaultValue="details" className="space-y-6">
         <TabsList
           variant="line"
-          className="w-full justify-start overflow-x-auto border-b border-slate-200 dark:border-slate-800"
+          className="w-full justify-start overflow-x-auto border-b border-border dark:border-slate-800"
         >
           <TabsTrigger
             value="details"
@@ -188,7 +188,7 @@ export function AdminTestSeriesEditor({
 
         <TabsContent value="details" className="space-y-5 pt-1">
           <div className="space-y-1.5">
-            <Label htmlFor="title" className="text-xs font-bold text-slate-900">
+            <Label htmlFor="title" className="text-xs font-bold text-foreground">
               Test Series Title
             </Label>
             <Input
@@ -203,7 +203,7 @@ export function AdminTestSeriesEditor({
           <div className="space-y-1.5">
             <Label
               htmlFor="description"
-              className="text-xs font-bold text-slate-900"
+              className="text-xs font-bold text-foreground"
             >
               Syllabus & Scope Description
             </Label>
@@ -217,13 +217,13 @@ export function AdminTestSeriesEditor({
               className="rounded-md"
             />
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 rounded-lg border border-slate-200 dark:border-slate-800 p-4 bg-slate-50/50 dark:bg-slate-900/50">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 rounded-lg border border-border dark:border-slate-800 p-4 bg-muted/50 dark:bg-slate-900/50">
             <Field label="Catalog Format" htmlFor="type">
               <select
                 id="type"
                 value={values.type}
                 onChange={(e) => set("type", e.target.value as "BUNDLE" | "SINGLE_TEST")}
-                className="h-10 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-semibold"
+                className="h-10 w-full rounded-md border border-input dark:border-slate-700 bg-card dark:bg-slate-900 px-3 text-xs font-semibold"
               >
                 <option value="BUNDLE">All-Subjects Bundle Package</option>
                 <option value="SINGLE_TEST">Single Subject Series</option>
@@ -235,7 +235,7 @@ export function AdminTestSeriesEditor({
                 id="standard"
                 value={values.standard}
                 onChange={(e) => set("standard", e.target.value)}
-                className="h-10 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-semibold"
+                className="h-10 w-full rounded-md border border-input dark:border-slate-700 bg-card dark:bg-slate-900 px-3 text-xs font-semibold"
               >
                 <option value="10th">Class 10th</option>
                 <option value="11th">Class 11th</option>
@@ -280,7 +280,7 @@ export function AdminTestSeriesEditor({
                 onChange={(e) => set("price", Number(e.target.value))}
                 className="h-10 rounded-md"
               />
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-muted-foreground">
                 0 = Free enrollment
               </span>
             </Field>
@@ -308,12 +308,12 @@ export function AdminTestSeriesEditor({
               tests={subjectTests}
             />
           ) : (
-            <div className="rounded-md border border-dashed border-slate-300 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/30 p-8 text-center">
-              <Layers className="mx-auto mb-3 h-8 w-8 text-slate-400" />
-              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            <div className="rounded-md border border-dashed border-input dark:border-slate-800 bg-muted/60 dark:bg-slate-900/30 p-8 text-center">
+              <Layers className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
+              <h3 className="text-sm font-bold text-foreground dark:text-slate-100">
                 Save the test series first
               </h3>
-              <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-slate-500">
+              <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
                 After saving this series, you can add individual subject tests (Maths, Science, etc.) with standalone prices.
               </p>
             </div>
@@ -322,20 +322,20 @@ export function AdminTestSeriesEditor({
 
         <TabsContent value="instructions" className="space-y-5 pt-1">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div className="flex flex-col justify-between space-y-1.5 rounded-md border border-slate-200/80 bg-white p-5 shadow-none dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-col justify-between space-y-1.5 rounded-md border border-border/80 bg-card p-5 shadow-none dark:border-slate-800 dark:bg-slate-900">
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Label
                     htmlFor="studentInstructions"
-                    className="text-xs font-bold text-slate-900 dark:text-slate-100"
+                    className="text-xs font-bold text-foreground dark:text-slate-100"
                   >
                     Student-Facing Instructions
                   </Label>
-                  <span className="rounded-sm bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[#2A6AED] dark:bg-blue-950/60 dark:text-blue-300">
+                  <span className="rounded-sm bg-secondary px-2 py-0.5 text-[10px] font-bold text-primary dark:bg-blue-950/60 dark:text-blue-300">
                     Visible to candidates
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-muted-foreground dark:text-slate-400">
                   Rules and submission directives shown to enrolled students
                   before and during writing.
                 </p>
@@ -377,7 +377,7 @@ export function AdminTestSeriesEditor({
                   set("privateEvaluationInstructions", e.target.value)
                 }
                 rows={10}
-                className="mt-3 rounded-md bg-white font-mono text-xs leading-relaxed dark:bg-slate-900"
+                className="mt-3 rounded-md bg-card font-mono text-xs leading-relaxed dark:bg-slate-900"
               />
             </div>
           </div>
@@ -387,12 +387,12 @@ export function AdminTestSeriesEditor({
           {testSeriesId && documents ? (
             documents
           ) : (
-            <div className="rounded-md border border-dashed border-slate-300 bg-slate-50/60 p-8 text-center">
-              <UploadCloud className="mx-auto mb-3 h-8 w-8 text-slate-400" />
-              <h3 className="text-sm font-bold text-slate-900">
+            <div className="rounded-md border border-dashed border-input bg-muted/60 p-8 text-center">
+              <UploadCloud className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
+              <h3 className="text-sm font-bold text-foreground">
                 Save the series first
               </h3>
-              <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-slate-500">
+              <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
                 After creation, return to this editor to upload the question
                 paper, rubric, and answer-sheet template.
               </p>
@@ -414,7 +414,7 @@ export function AdminTestSeriesEditor({
         <Button
           type="submit"
           disabled={loading}
-          className="h-10 rounded-md bg-[#2A6AED] px-6 font-semibold text-white hover:bg-[#1E55C7]"
+          className="h-10 rounded-md bg-primary px-6 font-semibold text-primary-foreground hover:bg-brand-primary-hover"
         >
           {loading ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -439,7 +439,7 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={htmlFor} className="text-xs font-bold text-slate-900">
+      <Label htmlFor={htmlFor} className="text-xs font-bold text-foreground">
         {label}
       </Label>
       {children}

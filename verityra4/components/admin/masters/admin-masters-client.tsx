@@ -199,7 +199,7 @@ export function AdminMastersClient({
                 setSubjectDialogOpen(true)
               }}
               size="sm"
-              className="h-10 rounded-md bg-[#145DEB] px-4 text-xs font-semibold text-white shadow-xs hover:bg-[#0F4DC7]"
+              className="h-10 rounded-md bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-brand-primary-hover"
             >
               <Plus className="mr-1.5 h-4 w-4" /> Add Subject
             </Button>
@@ -211,7 +211,7 @@ export function AdminMastersClient({
                 setStandardDialogOpen(true)
               }}
               size="sm"
-              className="h-10 rounded-md bg-[#145DEB] px-4 text-xs font-semibold text-white shadow-xs hover:bg-[#0F4DC7]"
+              className="h-10 rounded-md bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-brand-primary-hover"
             >
               <Plus className="mr-1.5 h-4 w-4" /> Add Standard
             </Button>
@@ -223,7 +223,7 @@ export function AdminMastersClient({
                 setBoardDialogOpen(true)
               }}
               size="sm"
-              className="h-10 rounded-md bg-[#145DEB] px-4 text-xs font-semibold text-white shadow-xs hover:bg-[#0F4DC7]"
+              className="h-10 rounded-md bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-brand-primary-hover"
             >
               <Plus className="mr-1.5 h-4 w-4" /> Add Board
             </Button>

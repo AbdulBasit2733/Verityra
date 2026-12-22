@@ -26,7 +26,7 @@ export default function AdminSubmissionsLoading() {
 
       {/* Submissions table skeleton */}
       <div className="overflow-hidden rounded-md border border-border/80 bg-card">
-        <div className="flex h-12 items-center justify-between border-b border-border bg-slate-50/80 px-6">
+        <div className="flex h-12 items-center justify-between border-b border-border bg-muted/80 px-6">
           <Skeleton className="h-4 w-32" />
           <Skeleton className="h-4 w-24" />
           <Skeleton className="h-4 w-24" />

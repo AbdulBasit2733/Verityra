@@ -157,17 +157,17 @@ export function AdminAddQuestionPaperModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto border-[#DCE7FA] bg-white">
-        <DialogHeader className="border-b border-[#DCE7FA] pb-4">
+      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto border-border bg-card">
+        <DialogHeader className="border-b border-border pb-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-sm border border-[#BFD5FA] bg-[#F1F6FF] text-[#145DEB]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-sm border border-border bg-muted text-primary">
               <UploadCloud className="h-5 w-5" />
             </div>
             <div>
-              <DialogTitle className="font-heading text-xl font-bold text-[#071B3A]">
+              <DialogTitle className="font-heading text-xl font-bold text-foreground">
                 Upload Question Paper
               </DialogTitle>
-              <DialogDescription className="mt-0.5 text-xs text-[#64748B]">
+              <DialogDescription className="mt-0.5 text-xs text-muted-foreground">
                 Add a standalone question paper accessible at
                 http://localhost:3001/question-papers.
               </DialogDescription>
@@ -180,7 +180,7 @@ export function AdminAddQuestionPaperModal({
           <div className="space-y-1.5">
             <Label
               htmlFor="qp-title"
-              className="text-xs font-semibold text-[#071B3A]"
+              className="text-xs font-semibold text-foreground"
             >
               Question Paper Title <span className="text-red-500">*</span>
             </Label>
@@ -189,7 +189,7 @@ export function AdminAddQuestionPaperModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. CBSE Class 10 Mathematics Board Paper 2026"
-              className="h-10 border-[#DCE7FA] text-sm"
+              className="h-10 border-border text-sm"
               required
             />
           </div>
@@ -197,7 +197,7 @@ export function AdminAddQuestionPaperModal({
           {/* Category & Subject */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-[#071B3A]">
+              <Label className="text-xs font-semibold text-foreground">
                 Examination Stream / Category{" "}
                 <span className="text-red-500">*</span>
               </Label>
@@ -205,7 +205,7 @@ export function AdminAddQuestionPaperModal({
                 value={category}
                 onValueChange={(val) => setCategory(val || "General")}
               >
-                <SelectTrigger className="h-10 border-[#DCE7FA] text-sm">
+                <SelectTrigger className="h-10 border-border text-sm">
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent className="max-h-60">
@@ -221,7 +221,7 @@ export function AdminAddQuestionPaperModal({
             <div className="space-y-1.5">
               <Label
                 htmlFor="qp-subject"
-                className="text-xs font-semibold text-[#071B3A]"
+                className="text-xs font-semibold text-foreground"
               >
                 Subject / Discipline
               </Label>
@@ -230,7 +230,7 @@ export function AdminAddQuestionPaperModal({
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="e.g. Mathematics, Physics, Biology, Reasoning"
-                className="h-10 border-[#DCE7FA] text-sm"
+                className="h-10 border-border text-sm"
               />
             </div>
           </div>
@@ -240,7 +240,7 @@ export function AdminAddQuestionPaperModal({
             <div className="space-y-1.5">
               <Label
                 htmlFor="qp-year"
-                className="text-xs font-semibold text-[#071B3A]"
+                className="text-xs font-semibold text-foreground"
               >
                 Exam Year
               </Label>
@@ -250,14 +250,14 @@ export function AdminAddQuestionPaperModal({
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
                 placeholder="2025"
-                className="h-10 border-[#DCE7FA] text-sm"
+                className="h-10 border-border text-sm"
               />
             </div>
 
             <div className="space-y-1.5">
               <Label
                 htmlFor="qp-marks"
-                className="text-xs font-semibold text-[#071B3A]"
+                className="text-xs font-semibold text-foreground"
               >
                 Max Marks
               </Label>
@@ -267,14 +267,14 @@ export function AdminAddQuestionPaperModal({
                 value={maxMarks}
                 onChange={(e) => setMaxMarks(e.target.value)}
                 placeholder="100"
-                className="h-10 border-[#DCE7FA] text-sm"
+                className="h-10 border-border text-sm"
               />
             </div>
 
             <div className="space-y-1.5">
               <Label
                 htmlFor="qp-duration"
-                className="text-xs font-semibold text-[#071B3A]"
+                className="text-xs font-semibold text-foreground"
               >
                 Duration (Mins)
               </Label>
@@ -284,7 +284,7 @@ export function AdminAddQuestionPaperModal({
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(e.target.value)}
                 placeholder="180"
-                className="h-10 border-[#DCE7FA] text-sm"
+                className="h-10 border-border text-sm"
               />
             </div>
           </div>
@@ -293,7 +293,7 @@ export function AdminAddQuestionPaperModal({
           <div className="space-y-1.5">
             <Label
               htmlFor="qp-desc"
-              className="text-xs font-semibold text-[#071B3A]"
+              className="text-xs font-semibold text-foreground"
             >
               Description / Examination Instructions (Optional)
             </Label>
@@ -303,13 +303,13 @@ export function AdminAddQuestionPaperModal({
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Provide a brief summary of sections, marking scheme, or syllabus topics covered..."
               rows={2}
-              className="resize-none border-[#DCE7FA] text-sm"
+              className="resize-none border-border text-sm"
             />
           </div>
 
           {/* PDF File Dropzone */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-[#071B3A]">
+            <Label className="text-xs font-semibold text-foreground">
               Question Paper Document (PDF){" "}
               <span className="text-red-500">*</span>
             </Label>
@@ -322,10 +322,10 @@ export function AdminAddQuestionPaperModal({
               onDrop={handleDrop}
               className={`cursor-pointer rounded-md border-2 border-dashed p-5 text-center transition-colors ${
                 isDragging
-                  ? "border-[#145DEB] bg-[#F1F6FF]"
+                  ? "border-primary bg-muted"
                   : file
                     ? "border-emerald-300 bg-emerald-50/40"
-                    : "border-[#DCE7FA] bg-[#F1F6FF]/30 hover:border-[#BFD5FA]"
+                    : "border-border bg-muted/30 hover:border-border"
               }`}
               onClick={() =>
                 document.getElementById("pdf-upload-input")?.click()
@@ -344,10 +344,10 @@ export function AdminAddQuestionPaperModal({
                     <CheckCircle2 className="h-5 w-5" />
                   </div>
                   <div className="text-left">
-                    <p className="max-w-xs truncate text-sm font-bold text-slate-900">
+                    <p className="max-w-xs truncate text-sm font-bold text-foreground">
                       {file.name}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-muted-foreground">
                       {(file.size / 1024 / 1024).toFixed(2)} MB · Ready to
                       upload
                     </p>
@@ -355,11 +355,11 @@ export function AdminAddQuestionPaperModal({
                 </div>
               ) : (
                 <div className="space-y-1.5">
-                  <UploadCloud className="mx-auto h-8 w-8 text-[#145DEB]" />
-                  <p className="text-sm font-semibold text-[#071B3A]">
+                  <UploadCloud className="mx-auto h-8 w-8 text-primary" />
+                  <p className="text-sm font-semibold text-foreground">
                     Click to browse or drag and drop PDF
                   </p>
-                  <p className="text-xs text-[#64748B]">
+                  <p className="text-xs text-muted-foreground">
                     Maximum file size: 25 MB (PDF format only)
                   </p>
                 </div>
@@ -368,12 +368,12 @@ export function AdminAddQuestionPaperModal({
           </div>
 
           {/* Published Toggle */}
-          <div className="flex items-center justify-between border-t border-slate-200/80 pt-3.5">
+          <div className="flex items-center justify-between border-t border-border/80 pt-3.5">
             <div>
-              <p className="text-sm font-bold text-[#071B3A]">
+              <p className="text-sm font-bold text-foreground">
                 Publish to Public Library
               </p>
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-muted-foreground">
                 Immediately visible to students on /question-papers and
                 downloads
               </p>
@@ -383,7 +383,7 @@ export function AdminAddQuestionPaperModal({
               id="qp-published"
               checked={isPublished}
               onChange={(e) => setIsPublished(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 text-[#145DEB] focus:ring-[#145DEB]"
+              className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
             />
           </div>
 
@@ -393,14 +393,14 @@ export function AdminAddQuestionPaperModal({
               variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={loading}
-              className="border-[#DCE7FA]"
+              className="border-border"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={loading || !title.trim() || !file}
-              className="bg-[#145DEB] font-semibold text-white hover:bg-[#0F4DC7]"
+              className="bg-primary font-semibold text-primary-foreground hover:bg-brand-primary-hover"
             >
               {loading ? (
                 <>

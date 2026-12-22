@@ -1,27 +1,13 @@
 /* Keep admin tokens on body too for Base UI and Radix portals. */
 body:has([data-workspace="admin"]),
 [data-workspace="admin"] {
-  --background: #f7f9fc;
-  --foreground: #0b2656;
-  --card: white;
-  --card-foreground: var(--foreground);
-  --primary: #0754f9;
-  --primary-foreground: white;
-  --secondary: #eaf2ff;
-  --secondary-foreground: var(--foreground);
-  --accent: var(--secondary);
-  --accent-foreground: var(--primary);
-  --muted: #f5f9ff;
-  --muted-foreground: #596b84;
-  --border: #dfe6ef;
-  --input: #899ab2;
-  --ring: var(--primary);
-  --brand-sapphire: var(--primary);
-  --brand-sapphire-hover: #0646ce;
-  --sidebar: white;
-  --sidebar-foreground: #263b59;
-  --sidebar-accent: #eaf2ff;
-  --sidebar-accent-foreground: #0646ce;
+  --background: var(--muted);
+  --sidebar: var(--paper);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--secondary);
+  --sidebar-accent-foreground: var(--primary-hover);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
   --control-sm: 32px;
@@ -31,11 +17,11 @@ body:has([data-workspace="admin"]),
   --radius-card: 8px;
   --gutter: 20px;
   --bar: 52px;
-  --chart-1: #0754f9;
-  --chart-2: #137a75;
-  --chart-3: #324e86;
-  --chart-4: #ac6705;
-  --chart-5: #b42318;
+  --chart-1: var(--primary);
+  --chart-2: var(--status-success);
+  --chart-3: var(--foreground);
+  --chart-4: var(--status-warning);
+  --chart-5: var(--status-error);
   font-family: var(--font-dm), sans-serif;
   font-size: 14px;
   line-height: 20px;
@@ -128,8 +114,8 @@ body:has([data-workspace="admin"]) {
   }
   & [data-sidebar="menu-button"][data-active] {
     font-weight: 650;
-    color: #0646ce;
-    background: #eaf2ff;
+    color: var(--sidebar-accent-foreground);
+    background: var(--sidebar-accent);
   }
   & [data-sidebar="group-label"] {
     font-size: 12px;
@@ -186,7 +172,7 @@ body:has([data-workspace="admin"]) {
     z-index: 30;
     height: var(--bar);
     padding-inline: var(--gutter);
-    background: white;
+    background: var(--card);
     border-bottom: 1px solid var(--border);
   }
   & [data-sidebar="trigger"] {
@@ -299,18 +285,12 @@ body:has([data-workspace="admin"]) {
     font-size: 13px;
     font-weight: 550;
   }
-  & [class*="bg-[#2A6AED]"]:not(:hover) {
-    background-color: var(--primary);
-  }
-  & [class~="text-[#2A6AED]"] {
-    color: var(--primary);
-  }
   & .grid:has(> [data-slot="metric"]) {
     display: flex;
     flex-wrap: wrap;
     gap: 8px 20px;
     padding: 10px 14px;
-    background: white;
+    background: var(--card);
     border: 1px solid var(--border);
     border-radius: 8px;
   }
@@ -342,17 +322,17 @@ body:has([data-workspace="admin"]) {
   }
   & table {
     font-size: 13px;
-    color: #263b59;
+    color: var(--foreground);
   }
   & th {
     font-size: 12px;
-    color: #445978;
+    color: var(--muted-foreground);
     height: 38px;
     font-weight: 600;
     text-transform: none;
     letter-spacing: normal;
     padding: 0 12px;
-    background: #f7f9fc;
+    background: var(--muted);
   }
   & th button {
     min-height: var(--control-sm);
@@ -376,7 +356,7 @@ body:has([data-workspace="admin"]) {
     font-size: 13px;
   }
   & tbody tr:hover {
-    background: #f5f9ff;
+    background: var(--secondary);
   }
   & [data-admin-grid] [data-slot="table-container"] {
     border: 0;
@@ -390,7 +370,7 @@ body:has([data-workspace="admin"]) {
     padding: 10px 12px;
   }
   & [data-admin-grid] input {
-    background: white;
+    background: var(--card);
   }
   & [data-admin-grid] [class~="max-w-2xl"] {
     max-width: 320px;
@@ -615,7 +595,7 @@ body:has([data-workspace="admin"]) {
     padding-inline: 10px;
   }
   & [data-admin-grid] [data-slot="table-container"] {
-    background: white;
+    background: var(--card);
   }
 }
 

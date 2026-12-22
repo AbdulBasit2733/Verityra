@@ -78,7 +78,7 @@ export function AdminReviewWorkspace({
       <div className="lg:h-[max(540px,calc(100dvh-255px))]">
         <ResizablePanelGroup orientation="horizontal">
           <ResizablePanel defaultSize="42%" minSize="25%">
-            <div className="flex h-full flex-col rounded-lg border bg-white">
+            <div className="flex h-full flex-col rounded-lg border bg-card">
               <a
                 className="p-3 font-medium text-primary"
                 href={fileUrl}

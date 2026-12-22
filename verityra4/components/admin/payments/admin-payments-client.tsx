@@ -112,10 +112,10 @@ export function AdminPaymentsClient({
         `${p.candidateName} ${p.candidateEmail} ${p.razorpayOrderId} ${p.razorpayPaymentId || ""} ${p.testSeriesTitle}`,
       cell: (p) => (
         <div className="space-y-0.5">
-          <span className="block font-bold text-slate-900 dark:text-slate-100">
+          <span className="block font-bold text-foreground dark:text-slate-100">
             {p.candidateName}
           </span>
-          <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+          <span className="block text-[11px] text-muted-foreground dark:text-slate-400">
             {p.candidateEmail}
           </span>
         </div>
@@ -127,7 +127,7 @@ export function AdminPaymentsClient({
       sortable: true,
       sortAccessor: (p) => p.testSeriesTitle,
       cell: (p) => (
-        <span className="block max-w-xs truncate font-semibold text-slate-900 dark:text-slate-100">
+        <span className="block max-w-xs truncate font-semibold text-foreground dark:text-slate-100">
           {p.testSeriesTitle}
         </span>
       ),
@@ -139,7 +139,7 @@ export function AdminPaymentsClient({
       sortAccessor: (p) => p.amount,
       cell: (p) => (
         <div className="space-y-0.5">
-          <span className="text-sm font-extrabold text-[#2A6AED] dark:text-blue-400">
+          <span className="text-sm font-extrabold text-primary dark:text-blue-400">
             ₹{p.amountInRupees}.00
           </span>
           {p.status === "REFUNDED" && (
@@ -157,7 +157,7 @@ export function AdminPaymentsClient({
       cell: (p) => (
         <div className="space-y-1 font-mono text-[11px]">
           {p.razorpayPaymentId ? (
-            <div className="flex items-center gap-1.5 text-slate-800 dark:text-slate-200">
+            <div className="flex items-center gap-1.5 text-foreground dark:text-slate-200">
               <span className="max-w-[120px] truncate font-semibold">
                 {p.razorpayPaymentId}
               </span>
@@ -166,23 +166,23 @@ export function AdminPaymentsClient({
                 onClick={() =>
                   copyToClipboard(p.razorpayPaymentId!, "Payment ID")
                 }
-                className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                className="text-muted-foreground hover:text-foreground dark:hover:text-slate-200"
                 title="Copy Payment ID"
               >
                 <Copy className="h-3 w-3" />
               </button>
             </div>
           ) : (
-            <span className="text-slate-400 italic">No Payment ID</span>
+            <span className="text-muted-foreground italic">No Payment ID</span>
           )}
-          <div className="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground dark:text-slate-400">
             <span className="max-w-[120px] truncate">
               Ord: {p.razorpayOrderId}
             </span>
             <button
               type="button"
               onClick={() => copyToClipboard(p.razorpayOrderId, "Order ID")}
-              className="text-slate-400 hover:text-slate-700"
+              className="text-muted-foreground hover:text-foreground"
               title="Copy Order ID"
             >
               <Copy className="h-2.5 w-2.5" />
@@ -199,7 +199,7 @@ export function AdminPaymentsClient({
       cell: (p) => (
         <Badge
           variant="outline"
-          className="border-slate-200 bg-slate-50 font-mono text-[10px] font-bold text-slate-700 uppercase dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+          className="border-border bg-muted font-mono text-[10px] font-bold text-foreground uppercase dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
         >
           {p.paymentMethod || "GATEWAY"}
         </Badge>
@@ -244,7 +244,7 @@ export function AdminPaymentsClient({
         return (
           <Badge
             variant="outline"
-            className="rounded-sm border-blue-200 bg-blue-50 text-[11px] font-semibold text-[#2A6AED] dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-400"
+            className="rounded-sm border-border bg-secondary text-[11px] font-semibold text-primary dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-400"
           >
             Pending
           </Badge>
@@ -263,7 +263,7 @@ export function AdminPaymentsClient({
             {7 - p.daysElapsed}d eligible
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 dark:text-slate-500">
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground dark:text-slate-500">
             Expired ({p.daysElapsed}d)
           </span>
         ),
@@ -343,10 +343,10 @@ export function AdminPaymentsClient({
           size="sm"
           onClick={handleReconcile}
           disabled={reconciling}
-          className="h-10 rounded-md border-slate-200 px-3.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
+          className="h-10 rounded-md border-border px-3.5 text-xs font-semibold text-foreground shadow-2xs hover:bg-muted dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           <RefreshCw
-            className={`mr-1.5 h-3.5 w-3.5 ${reconciling ? "animate-spin text-[#2A6AED]" : ""}`}
+            className={`mr-1.5 h-3.5 w-3.5 ${reconciling ? "animate-spin text-primary" : ""}`}
           />
           {reconciling ? "Reconciling Orders..." : "Reconcile Stale Orders"}
         </Button>
@@ -403,14 +403,14 @@ export function AdminPaymentsClient({
             <div className="space-y-2.5">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-slate-100 text-[11px] font-bold text-slate-500 dark:bg-slate-800">
+                  <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-muted text-[11px] font-bold text-muted-foreground dark:bg-slate-800">
                     #{serialNumber}
                   </span>
                   <div>
-                    <span className="block text-sm font-bold text-slate-900 dark:text-slate-100">
+                    <span className="block text-sm font-bold text-foreground dark:text-slate-100">
                       {p.candidateName}
                     </span>
-                    <span className="block max-w-[200px] truncate text-[11px] text-slate-400">
+                    <span className="block max-w-[200px] truncate text-[11px] text-muted-foreground">
                       {p.candidateEmail}
                     </span>
                   </div>
@@ -424,7 +424,7 @@ export function AdminPaymentsClient({
                         ? "shrink-0 border-purple-200 bg-purple-50 text-[10px] font-semibold text-purple-700 dark:border-purple-900 dark:bg-purple-950/50 dark:text-purple-400"
                         : p.status === "FAILED"
                           ? "shrink-0 border-rose-200 bg-rose-50 text-[10px] font-semibold text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-400"
-                          : "shrink-0 border-blue-200 bg-blue-50 text-[10px] font-semibold text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-400"
+                          : "shrink-0 border-border bg-secondary text-[10px] font-semibold text-brand-primary-hover dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-400"
                   }
                 >
                   {p.status === "COMPLETED" ? "Captured" : p.status}
@@ -432,17 +432,17 @@ export function AdminPaymentsClient({
               </div>
 
               <div className="pt-1">
-                <span className="line-clamp-1 block text-xs font-semibold text-slate-800 dark:text-slate-200">
+                <span className="line-clamp-1 block text-xs font-semibold text-foreground dark:text-slate-200">
                   {p.testSeriesTitle}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs dark:border-slate-800">
+              <div className="flex items-center justify-between border-t border-border pt-2.5 text-xs dark:border-slate-800">
                 <div>
-                  <span className="block text-[11px] text-slate-400">
+                  <span className="block text-[11px] text-muted-foreground">
                     Captured Amount
                   </span>
-                  <span className="text-sm font-extrabold text-[#2A6AED] dark:text-blue-400">
+                  <span className="text-sm font-extrabold text-primary dark:text-blue-400">
                     ₹{p.amountInRupees}.00
                   </span>
                   {p.status === "REFUNDED" && (
@@ -458,13 +458,13 @@ export function AdminPaymentsClient({
                   >
                     {p.paymentMethod || "GATEWAY"}
                   </Badge>
-                  <span className="block text-[11px] text-slate-500">
+                  <span className="block text-[11px] text-muted-foreground">
                     {p.within7Days ? (
                       <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                         {7 - p.daysElapsed}d return eligible
                       </span>
                     ) : (
-                      <span className="text-slate-400">
+                      <span className="text-muted-foreground">
                         Return window expired
                       </span>
                     )}
@@ -473,10 +473,10 @@ export function AdminPaymentsClient({
               </div>
 
               {/* Identifiers & Date */}
-              <div className="space-y-1 border-t border-slate-100 pt-2.5 font-mono text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
+              <div className="space-y-1 border-t border-border pt-2.5 font-mono text-[11px] text-muted-foreground dark:border-slate-800 dark:text-slate-400">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Order:</span>
-                  <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-300">
+                  <span className="text-muted-foreground">Order:</span>
+                  <div className="flex items-center gap-1.5 font-semibold text-foreground dark:text-slate-300">
                     <span className="max-w-[150px] truncate">
                       {p.razorpayOrderId}
                     </span>
@@ -485,7 +485,7 @@ export function AdminPaymentsClient({
                       onClick={() =>
                         copyToClipboard(p.razorpayOrderId, "Order ID")
                       }
-                      className="cursor-pointer text-slate-400 hover:text-slate-700"
+                      className="cursor-pointer text-muted-foreground hover:text-foreground"
                     >
                       <Copy className="h-3 w-3" />
                     </button>
@@ -493,8 +493,8 @@ export function AdminPaymentsClient({
                 </div>
                 {p.razorpayPaymentId && (
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400">Payment:</span>
-                    <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-300">
+                    <span className="text-muted-foreground">Payment:</span>
+                    <div className="flex items-center gap-1.5 font-semibold text-foreground dark:text-slate-300">
                       <span className="max-w-[150px] truncate">
                         {p.razorpayPaymentId}
                       </span>
@@ -503,15 +503,15 @@ export function AdminPaymentsClient({
                         onClick={() =>
                           copyToClipboard(p.razorpayPaymentId!, "Payment ID")
                         }
-                        className="cursor-pointer text-slate-400 hover:text-slate-700"
+                        className="cursor-pointer text-muted-foreground hover:text-foreground"
                       >
                         <Copy className="h-3 w-3" />
                       </button>
                     </div>
                   </div>
                 )}
-                <div className="flex items-center justify-between border-t border-slate-200/50 pt-1 font-sans text-[10px] dark:border-slate-800/50">
-                  <span className="text-slate-400">Date:</span>
+                <div className="flex items-center justify-between border-t border-border/50 pt-1 font-sans text-[10px] dark:border-slate-800/50">
+                  <span className="text-muted-foreground">Date:</span>
                   <span>
                     <FormattedDate date={p.createdAt} includeTime />
                   </span>
@@ -520,7 +520,7 @@ export function AdminPaymentsClient({
             </div>
 
             {/* Actions */}
-            <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
+            <div className="flex items-center justify-end gap-2 border-t border-border pt-2 dark:border-slate-800">
               <AdminPaymentLedgerSheet payment={p} />
               <AdminRefundDialog payment={p} />
             </div>

@@ -52,10 +52,10 @@ export function AdminStudentsClient({
         `${r.studentName} ${r.studentEmail} ${r.testTitle}`,
       cell: (r) => (
         <div>
-          <span className="block font-bold text-slate-900 dark:text-slate-100">
+          <span className="block font-bold text-foreground dark:text-slate-100">
             {r.studentName}
           </span>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+          <span className="text-[11px] text-muted-foreground dark:text-slate-400">
             {r.studentEmail}
           </span>
         </div>
@@ -67,7 +67,7 @@ export function AdminStudentsClient({
       sortable: true,
       sortAccessor: (r) => r.testTitle,
       cell: (r) => (
-        <span className="block max-w-xs truncate font-semibold text-slate-900 dark:text-slate-100">
+        <span className="block max-w-xs truncate font-semibold text-foreground dark:text-slate-100">
           {r.testTitle}
         </span>
       ),
@@ -83,7 +83,7 @@ export function AdminStudentsClient({
         return (
           <div className="w-40 space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-slate-900 dark:text-slate-100">
+              <span className="font-bold text-foreground dark:text-slate-100">
                 {r.attemptsUsed} / {r.maxAttempts} used
               </span>
               <Badge
@@ -91,7 +91,7 @@ export function AdminStudentsClient({
                 className={
                   isExhausted
                     ? "rounded-sm border-red-200 bg-red-50 px-2 py-0 text-[10px] font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-400"
-                    : "rounded-sm border-blue-200 bg-blue-50 px-2 py-0 text-[10px] font-semibold text-[#2A6AED] dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-400"
+                    : "rounded-sm border-border bg-secondary px-2 py-0 text-[10px] font-semibold text-primary dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-400"
                 }
               >
                 {isExhausted ? "Exhausted" : "Active"}
@@ -100,7 +100,7 @@ export function AdminStudentsClient({
             <Progress
               value={r.attemptsUsed}
               max={r.maxAttempts}
-              indicatorClassName={isExhausted ? "bg-red-500" : "bg-[#2A6AED]"}
+              indicatorClassName={isExhausted ? "bg-red-500" : "bg-primary"}
             />
           </div>
         )
@@ -113,7 +113,7 @@ export function AdminStudentsClient({
       sortAccessor: (r) => r.maxAttempts,
       cell: (r) => (
         <div className="flex items-center gap-1.5">
-          <span className="font-bold text-slate-900 dark:text-slate-100">
+          <span className="font-bold text-foreground dark:text-slate-100">
             {r.maxAttempts} allowed
           </span>
           {r.maxAttempts > 3 && (
@@ -251,14 +251,14 @@ export function AdminStudentsClient({
               <div className="space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-slate-100 text-[11px] font-bold text-slate-500 dark:bg-slate-800">
+                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-muted text-[11px] font-bold text-muted-foreground dark:bg-slate-800">
                       #{serialNumber}
                     </span>
                     <div>
-                      <span className="block text-sm font-bold text-slate-900 dark:text-slate-100">
+                      <span className="block text-sm font-bold text-foreground dark:text-slate-100">
                         {r.studentName}
                       </span>
-                      <span className="block max-w-[200px] truncate text-[11px] text-slate-400">
+                      <span className="block max-w-[200px] truncate text-[11px] text-muted-foreground">
                         {r.studentEmail}
                       </span>
                     </div>
@@ -268,7 +268,7 @@ export function AdminStudentsClient({
                     className={
                       isExhausted
                         ? "shrink-0 border-red-200 bg-red-50 text-[10px] font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-400"
-                        : "shrink-0 border-blue-200 bg-blue-50 text-[10px] font-semibold text-[#2A6AED] dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-400"
+                        : "shrink-0 border-border bg-secondary text-[10px] font-semibold text-primary dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-400"
                     }
                   >
                     {isExhausted ? "Quota Exhausted" : "Active Quota"}
@@ -276,18 +276,18 @@ export function AdminStudentsClient({
                 </div>
 
                 <div className="pt-1">
-                  <span className="block text-[11px] font-semibold text-slate-400">
+                  <span className="block text-[11px] font-semibold text-muted-foreground">
                     Enrolled Paper:
                   </span>
-                  <span className="line-clamp-1 block text-xs font-semibold text-slate-800 dark:text-slate-200">
+                  <span className="line-clamp-1 block text-xs font-semibold text-foreground dark:text-slate-200">
                     {r.testTitle}
                   </span>
                 </div>
 
                 {/* Progress Strip */}
-                <div className="space-y-1.5 border-t border-slate-100 pt-2.5 text-xs dark:border-slate-800">
+                <div className="space-y-1.5 border-t border-border pt-2.5 text-xs dark:border-slate-800">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-slate-800 dark:text-slate-200">
+                    <span className="font-bold text-foreground dark:text-slate-200">
                       {r.attemptsUsed} / {r.maxAttempts} attempts used
                     </span>
                     {r.maxAttempts > 3 && (
@@ -300,17 +300,17 @@ export function AdminStudentsClient({
                     value={r.attemptsUsed}
                     max={r.maxAttempts}
                     indicatorClassName={
-                      isExhausted ? "bg-red-500" : "bg-[#2A6AED]"
+                      isExhausted ? "bg-red-500" : "bg-primary"
                     }
                   />
                 </div>
 
-                <div className="text-[11px] text-slate-400">
+                <div className="text-[11px] text-muted-foreground">
                   Enrolled: <FormattedDate date={r.registeredAt} includeTime />
                 </div>
               </div>
 
-              <div className="flex items-center justify-end border-t border-slate-100 pt-2 dark:border-slate-800">
+              <div className="flex items-center justify-end border-t border-border pt-2 dark:border-slate-800">
                 <AdminExtraAttemptDialog
                   registrationId={r.id}
                   studentName={r.studentName}

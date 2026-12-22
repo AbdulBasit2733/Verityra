@@ -125,7 +125,7 @@ function Navigation({ current }: { current: string }) {
           onClick={() => setOpenMobile(false)}
         >
           {compact ? (
-            <span className="grid size-8 place-items-center rounded-md bg-primary font-bold text-white">
+            <span className="grid size-8 place-items-center rounded-md bg-primary font-bold text-primary-foreground">
               iZ
             </span>
           ) : (

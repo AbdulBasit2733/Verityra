@@ -182,7 +182,7 @@ export default async function AdminTestSeriesDetailPage({
           {testSeries.status}
         </Badge>
         {testSeries.resultsPublished && (
-          <Badge className="bg-purple-600 text-xs font-semibold text-white">
+          <Badge className="bg-purple-600 text-xs font-semibold text-primary-foreground">
             Results Live
           </Badge>
         )}
