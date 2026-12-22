@@ -13,7 +13,6 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import {
@@ -110,12 +109,12 @@ function VerifyEmailContent() {
   return (
     <Card className="auth-form-surface p-2 sm:p-4">
       <CardHeader className="space-y-1.5 pb-6">
-        <div className="mb-2 inline-flex h-11 w-11 items-center justify-center rounded-md bg-blue-50 text-[#2A6AED]">
+        <div className="mb-2 inline-flex h-11 w-11 items-center justify-center rounded-md bg-blue-50 text-primary">
           <MailCheck className="h-5 w-5" />
         </div>
-        <CardTitle className="text-2xl font-black text-slate-900 dark:text-white">
-          Email Verification
-        </CardTitle>
+        <h1 className="text-2xl font-black text-slate-900 dark:text-white">
+          Verify your email
+        </h1>
         <CardDescription className="text-sm text-slate-500 dark:text-slate-300">
           Confirm your candidate email address for account security and
           evaluation notifications
@@ -125,7 +124,7 @@ function VerifyEmailContent() {
       <CardContent className="space-y-6">
         {status === "verifying" && (
           <div className="flex flex-col items-center justify-center space-y-3 py-8 text-center">
-            <Loader2 className="h-8 w-8 animate-spin text-[#2A6AED]" />
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
               Verifying your email address...
             </p>
@@ -143,7 +142,7 @@ function VerifyEmailContent() {
             </Alert>
             <div className="flex flex-col gap-3 sm:flex-row">
               <Link href="/student/dashboard" className="w-full">
-                <Button className="h-11 w-full rounded-md bg-[#2A6AED] font-bold text-white hover:bg-[#1E55C7]">
+                <Button className="h-11 w-full rounded-md bg-primary font-bold text-primary-foreground hover:bg-primary/90">
                   Continue to Student Dashboard
                 </Button>
               </Link>
@@ -177,12 +176,12 @@ function VerifyEmailContent() {
 
             {devVerificationUrl && (
               <div className="space-y-1.5 rounded-md border border-blue-200 bg-blue-50/80 p-4 text-xs">
-                <p className="font-bold text-[#2A6AED]">
+                <p className="font-bold text-primary">
                   Development Verification Link:
                 </p>
                 <a
                   href={devVerificationUrl}
-                  className="font-mono text-xs break-all text-[#2A6AED] underline"
+                  className="font-mono text-xs break-all text-primary underline"
                 >
                   {devVerificationUrl}
                 </a>
@@ -214,7 +213,7 @@ function VerifyEmailContent() {
               <Button
                 type="submit"
                 disabled={resendLoading}
-                className="h-11 w-full rounded-md bg-[#2A6AED] font-bold text-white hover:bg-[#1E55C7]"
+                className="h-11 w-full rounded-md bg-primary font-bold text-primary-foreground hover:bg-primary/90"
               >
                 {resendLoading ? (
                   <>
@@ -266,11 +265,11 @@ export default function VerifyEmailPage() {
         </Link>
       </div>
 
-      <div className="mt-4 px-4 sm:mx-auto sm:w-full sm:max-w-lg sm:px-0">
+      <div className="mx-auto mt-4 w-full max-w-md">
         <Suspense
           fallback={
             <Card className="auth-form-surface p-8 text-center">
-              <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#2A6AED]" />
+              <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
             </Card>
           }
         >

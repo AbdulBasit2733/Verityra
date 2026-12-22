@@ -1,3 +1,4 @@
+import { PaperPreview } from "@/components/common/paper-preview"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import {
@@ -11,7 +12,7 @@ import {
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import { prisma, isDatabaseConnected } from "@/lib/prisma"
 import {
@@ -23,16 +24,21 @@ export const revalidate = 300
 
 export default async function QuestionPaperDetailPage({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
   params: Promise<{ id: string }>
 }) {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(await searchParams))
+    if (typeof value === "string") query.set(key, value)
   const { id } = await params
 
   let paper: QuestionPaperItem | null = null
 
   if (await isDatabaseConnected()) {
     try {
-      const record = await (prisma as any).questionPaper.findFirst({
+      const record = await prisma.questionPaper.findFirst({
         where: { id, isPublished: true },
       })
 
@@ -75,23 +81,23 @@ export default async function QuestionPaperDetailPage({
   const downloadUrl = `${paper.fileUrl}${paper.fileUrl.includes("?") ? "&" : "?"}download=1`
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F1F6FF]/60">
+    <div className="flex min-h-screen flex-col bg-background">
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 lg:py-12">
         <Link
-          href="/question-papers"
+          href={query.size ? "/question-papers?" + query : "/question-papers"}
           className={cn(
             buttonVariants({ variant: "ghost" }),
-            "w-fit gap-1.5 text-xs font-semibold text-[#145DEB] hover:bg-white"
+            "w-fit gap-1.5 text-xs font-semibold text-primary hover:bg-white"
           )}
         >
           <ArrowLeft className="h-4 w-4" /> Back to question papers
         </Link>
 
-        <Card className="overflow-hidden border-[#DCE7FA] bg-white shadow-sm">
-          <CardHeader className="gap-4 border-b border-[#DCE7FA] bg-gradient-to-br from-white via-white to-[#F1F6FF]/40 p-6 sm:p-8">
+        <Card className="overflow-hidden border-border bg-card pt-0 shadow-sm">
+          <CardHeader className="gap-4 border-b border-border bg-secondary/40 p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Badge className="rounded-sm border border-[#BFD5FA]/80 bg-[#F1F6FF] text-xs font-semibold text-[#145DEB]">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge className="rounded-sm border border-border/80 bg-secondary text-xs font-semibold text-primary">
                   {paper.category}
                 </Badge>
                 {paper.year && (
@@ -112,13 +118,13 @@ export default async function QuestionPaperDetailPage({
               </Badge>
             </div>
 
-            <CardTitle className="font-heading text-2xl leading-tight font-extrabold text-[#071B3A] sm:text-3xl">
+            <h1 className="font-heading text-2xl leading-tight font-extrabold text-foreground sm:text-3xl">
               {paper.title}
-            </CardTitle>
+            </h1>
 
-            <div className="flex flex-wrap items-center gap-4 text-xs text-[#64748B] sm:text-sm">
-              <span className="flex items-center gap-1.5 font-semibold text-[#071B3A]">
-                <Award className="h-4 w-4 text-[#145DEB]" /> {paper.maxMarks}{" "}
+            <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground sm:text-sm">
+              <span className="flex items-center gap-1.5 font-semibold text-foreground">
+                <Award className="h-4 w-4 text-primary" /> {paper.maxMarks}{" "}
                 Marks
               </span>
               {paper.durationMinutes && (
@@ -138,11 +144,11 @@ export default async function QuestionPaperDetailPage({
 
           <CardContent className="flex flex-col gap-6 p-6 sm:p-8">
             {paper.description && (
-              <div className="space-y-2 border-y border-[#DCE7FA] py-4">
-                <h3 className="font-heading text-sm font-bold text-[#071B3A]">
+              <div className="space-y-2 border-y border-border py-4">
+                <h3 className="font-heading text-sm font-bold text-foreground">
                   Examination Information &amp; Syllabus Coverage
                 </h3>
-                <p className="text-xs leading-relaxed text-[#64748B] sm:text-sm">
+                <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
                   {paper.description}
                 </p>
               </div>
@@ -155,10 +161,10 @@ export default async function QuestionPaperDetailPage({
                 download
                 className={cn(
                   buttonVariants(),
-                  "rounded-md bg-[#145DEB] px-5 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-[#0F4DC7] sm:text-sm"
+                  "rounded-md bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 sm:text-sm"
                 )}
               >
-                <Download className="mr-2 h-4 w-4" /> Download PDF Document
+                <Download className="mr-2 h-4 w-4" /> Download PDF
               </a>
 
               <a
@@ -167,28 +173,14 @@ export default async function QuestionPaperDetailPage({
                 rel="noreferrer"
                 className={cn(
                   buttonVariants({ variant: "outline" }),
-                  "rounded-md border-[#BFD5FA] px-4 py-2.5 text-xs font-semibold text-[#145DEB] hover:bg-[#F1F6FF] sm:text-sm"
+                  "rounded-md border-border px-4 py-2.5 text-xs font-semibold text-primary hover:bg-secondary sm:text-sm"
                 )}
               >
-                <ExternalLink className="mr-2 h-4 w-4" /> Open in New Tab
+                <ExternalLink className="mr-2 h-4 w-4" /> Open in new tab
               </a>
             </div>
 
-            {/* Embedded PDF Viewer */}
-            <div className="mt-4 overflow-hidden rounded-md border border-[#DCE7FA] bg-slate-100">
-              <div className="flex items-center justify-between border-b border-[#DCE7FA] bg-slate-50 px-4 py-2.5 text-xs text-slate-500">
-                <span className="flex items-center gap-1.5 font-semibold text-slate-700">
-                  <FileText className="h-3.5 w-3.5 text-[#145DEB]" /> Live
-                  Document Preview
-                </span>
-                <span>PDF Format</span>
-              </div>
-              <iframe
-                src={`${paper.fileUrl}#toolbar=0`}
-                title={paper.title}
-                className="h-[650px] w-full border-0"
-              />
-            </div>
+            <PaperPreview title={paper.title} src={paper.fileUrl} />
           </CardContent>
         </Card>
       </main>

@@ -3,19 +3,21 @@ import { HeroSection } from "@/components/landing/hero-section"
 import { InstituteHighlightsSection } from "@/components/landing/institute-highlights-section"
 import { PreparationSection } from "@/components/landing/preparation-section"
 import { ProgressSection } from "@/components/landing/progress-section"
-
+import { FeaturedTests } from "@/components/landing/featured-tests-section"
+import { Community } from "@/components/landing/community"
+import { publicCatalog } from "@/lib/public-catalog"
 export const revalidate = 300
-
-export default function HomePage() {
+export default async function HomePage() {
+  const { items, demo } = await publicCatalog()
   return (
-    <div className="landing-light min-h-screen overflow-x-clip bg-[var(--surface-canvas)] text-[var(--ink-primary)] selection:bg-blue-100 selection:text-[var(--brand-sapphire-hover)]">
-      <main id="main-content">
-        <HeroSection />
-        <PreparationSection />
-        <ExamPathsSection />
-        <InstituteHighlightsSection />
-        <ProgressSection />
-      </main>
-    </div>
+    <main id="main-content">
+      <HeroSection />
+      <ExamPathsSection />
+      <FeaturedTests items={items} demo={demo} />
+      <PreparationSection />
+      <ProgressSection />
+      <InstituteHighlightsSection />
+      <Community />
+    </main>
   )
 }

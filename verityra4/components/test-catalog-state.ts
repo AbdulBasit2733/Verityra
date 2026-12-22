@@ -7,95 +7,92 @@ import {
   matchesCatalogFormat,
   matchesCatalogPricing,
   type CatalogFormat,
+  type CatalogPricing,
 } from "@/lib/test-catalog-projection"
 
-export type CatalogSort =
-  "NEWEST" | "PRICE_ASC" | "PRICE_DESC" | "MARKS_DESC" | "DURATION_DESC"
-
-export type { CatalogFormat }
-
+import { useSearchParams } from "next/navigation"
+import { facet, options, exams } from "@/lib/catalog-facets"
+export const sorts = {
+  NEWEST: "Newest first",
+  PRICE_ASC: "Lowest price",
+  PRICE_DESC: "Highest price",
+  MARKS_DESC: "Most marks",
+  DURATION_DESC: "Longest duration",
+}
 export function useTestCatalogState(items: TestCatalogItem[]) {
-  const [searchQuery, setSearchQuery] = React.useState("")
-  const [pricingFilter, setPricingFilter] = React.useState<
-    "ALL" | "FREE" | "PAID"
-  >("ALL")
-  const [formatFilter, setFormatFilter] = React.useState<CatalogFormat>("ALL")
-  const [standardFilter, setStandardFilter] = React.useState("ALL")
-  const [categoryFilter, setCategoryFilter] = React.useState("ALL")
-  const [sortBy, setSortBy] = React.useState<CatalogSort>("NEWEST")
-  const [currentPage, setCurrentPage] = React.useState(1)
+  const live = useSearchParams()
+  const [draft, setDraft] = React.useState<URLSearchParams | null>(null)
+  const params = draft ?? live
   const [pageSize, setPageSize] = React.useState(6)
-
-  // Everything except Format, so the Format buttons can show live counts.
+  const rows = React.useMemo(() => items.map(facet), [items])
+  const valid = (key: string, values: string[]) => {
+    const v = params.get(key) || ""
+    return values.includes(v) ? v : ""
+  }
+  const rawStandard = params.get("standard") || ""
+  const standard = rawStandard.replace(
+    /^(?:class\s*)?(8|9|10|11|12)(?:th)?$/i,
+    "$1"
+  )
+  const category = valid("category", Object.keys(exams))
+  const choices = options(rows, standard, category)
+  const subject = valid(
+    "subject",
+    rows.flatMap((r) => r.subjects)
+  )
+  const pricingFilter = (valid("pricing", ["FREE", "PAID"]) ||
+    "ALL") as CatalogPricing
+  const formatFilter = (valid("format", ["SINGLE", "BUNDLE"]) ||
+    "ALL") as CatalogFormat
+  const sortBy = valid("sort", Object.keys(sorts)) || "NEWEST"
+  const searchQuery = params.get("q") || ""
+  const currentPage = Math.max(1, Math.floor(Number(params.get("page")) || 1))
+  function update(key: string, value: string) {
+    const next = new URLSearchParams(params.toString())
+    next.delete("page")
+    if (key === "standard") next.delete("category")
+    if (key === "standard" || key === "category") next.delete("subject")
+    if (
+      !value ||
+      (key === "page" && value === "1") ||
+      (key === "sort" && value === "NEWEST")
+    )
+      next.delete(key)
+    else next.set(key, value)
+    if (draft) {
+      setDraft(next)
+      return
+    }
+    const method = key === "q" ? "replaceState" : "pushState"
+    window.history[method](null, "", next.size ? "/tests?" + next : "/tests")
+  }
   const nonFormatMatches = React.useMemo(
     () =>
-      items.filter((item) => {
+      items.filter((item, index) => {
+        const row = rows[index]
+        if (
+          (standard && row.standard !== standard) ||
+          (category && !row.categories.includes(category)) ||
+          (subject && !row.subjects.includes(subject))
+        )
+          return false
         const text =
           `${item.title} ${item.description} ${item.slug} ${item.standard || ""} ${item.stream || ""} ${item.subject || ""} ${item.parentSeriesTitle || ""} ${(item.includedSubjects || []).join(" ")} ${item.studentInstructions || ""}`.toLowerCase()
-        const categoryText =
-          `${item.title} ${item.description} ${item.standard || ""} ${item.stream || ""} ${item.parentSeriesTitle || ""}`.toLowerCase()
 
-        const matchesSearch =
-          !searchQuery.trim() || text.includes(searchQuery.toLowerCase().trim())
-
-        const matchesPrice = matchesCatalogPricing(item, pricingFilter)
-
-        const matchesStandard =
-          standardFilter === "ALL" ||
-          (item.standard &&
-            item.standard.toLowerCase().includes(standardFilter.toLowerCase())) ||
-          (standardFilter === "10th" &&
-            (text.includes("10th") || text.includes("class 10") || text.includes("class x"))) ||
-          (standardFilter === "11th" &&
-            (text.includes("11th") || text.includes("class 11") || text.includes("class xi"))) ||
-          (standardFilter === "12th" &&
-            (text.includes("12th") || text.includes("class 12") || text.includes("class xii"))) ||
-          (standardFilter === "NEET" &&
-            (text.includes("neet") || text.includes("medical"))) ||
-          (standardFilter === "JEE" &&
-            (text.includes("jee") || text.includes("iit"))) ||
-          (standardFilter === "FOUNDATION" &&
-            (text.includes("foundation") || text.includes("olympiad") || text.includes("ntse")))
-
-        const matchesCategory =
-          categoryFilter === "ALL" ||
-          (categoryFilter === "SCHOOL_BOARDS" &&
-            (categoryText.includes("cbse") ||
-              categoryText.includes("icse") ||
-              categoryText.includes("isc") ||
-              categoryText.includes("state board") ||
-              categoryText.includes("class ") ||
-              categoryText.includes("10th") ||
-              categoryText.includes("12th") ||
-              categoryText.includes("board") ||
-              categoryText.includes("kg") ||
-              categoryText.includes("primary"))) ||
-          (categoryFilter === "NEET" &&
-            (categoryText.includes("neet") ||
-              categoryText.includes("biology") ||
-              categoryText.includes("medical"))) ||
-          (categoryFilter === "JEE" &&
-            (categoryText.includes("jee") || categoryText.includes("iit"))) ||
-          (categoryFilter === "FOUNDATION_OLYMPIADS" &&
-            (categoryText.includes("foundation") ||
-              categoryText.includes("olympiad") ||
-              categoryText.includes("ntse"))) ||
-          (categoryFilter === "UGC_NET_ENGLISH" &&
-            (categoryText.includes("ugc") ||
-              categoryText.includes("net") ||
-              categoryText.includes("english") ||
-              categoryText.includes("grammar")))
-
-        return matchesSearch && matchesPrice && matchesStandard && matchesCategory
+        return (
+          matchesCatalogPricing(item, pricingFilter) &&
+          text.includes(searchQuery.toLowerCase().trim())
+        )
       }),
-    [items, searchQuery, pricingFilter, standardFilter, categoryFilter]
+    [items, rows, standard, category, subject, pricingFilter, searchQuery]
   )
-
   const formatCounts = React.useMemo(
     () => ({
       all: nonFormatMatches.length,
-      bundle: nonFormatMatches.filter((i) => matchesCatalogFormat(i, "BUNDLE")).length,
-      single: nonFormatMatches.filter((i) => matchesCatalogFormat(i, "SINGLE")).length,
+      bundle: nonFormatMatches.filter((i) => matchesCatalogFormat(i, "BUNDLE"))
+        .length,
+      single: nonFormatMatches.filter((i) => matchesCatalogFormat(i, "SINGLE"))
+        .length,
     }),
     [nonFormatMatches]
   )
@@ -108,7 +105,8 @@ export function useTestCatalogState(items: TestCatalogItem[]) {
       if (sortBy === "PRICE_ASC") return entryPrice(a) - entryPrice(b)
       if (sortBy === "PRICE_DESC") return entryPrice(b) - entryPrice(a)
       if (sortBy === "MARKS_DESC") return b.maxMarks - a.maxMarks
-      if (sortBy === "DURATION_DESC") return b.durationMinutes - a.durationMinutes
+      if (sortBy === "DURATION_DESC")
+        return b.durationMinutes - a.durationMinutes
       return (
         new Date(b.createdAt || 0).getTime() -
         new Date(a.createdAt || 0).getTime()
@@ -128,69 +126,46 @@ export function useTestCatalogState(items: TestCatalogItem[]) {
     [filteredItems, effectivePage, pageSize]
   )
 
-  const updateSearchQuery = React.useCallback((v: string) => {
-    setSearchQuery(v)
-    setCurrentPage(1)
-  }, [])
-  const updatePricingFilter = React.useCallback((v: "ALL" | "FREE" | "PAID") => {
-    setPricingFilter(v)
-    setCurrentPage(1)
-  }, [])
-  const updateFormatFilter = React.useCallback((v: CatalogFormat) => {
-    setFormatFilter(v)
-    setCurrentPage(1)
-  }, [])
-  const updateStandardFilter = React.useCallback((v: string) => {
-    setStandardFilter(v)
-    setCurrentPage(1)
-  }, [])
-  const updateCategoryFilter = React.useCallback((v: string) => {
-    setCategoryFilter(v)
-    setCurrentPage(1)
-  }, [])
-  const updateSortBy = React.useCallback((v: CatalogSort) => {
-    setSortBy(v)
-    setCurrentPage(1)
-  }, [])
-
-  const reset = () => {
-    setSearchQuery("")
-    setPricingFilter("ALL")
-    setFormatFilter("ALL")
-    setStandardFilter("ALL")
-    setCategoryFilter("ALL")
-    setSortBy("NEWEST")
-    setCurrentPage(1)
-  }
-
   return {
     searchQuery,
-    setSearchQuery: updateSearchQuery,
-    pricingFilter,
-    setPricingFilter: updatePricingFilter,
+    standard,
+    category,
+    subject,
+    choices,
     formatFilter,
-    setFormatFilter: updateFormatFilter,
-    standardFilter,
-    setStandardFilter: updateStandardFilter,
-    categoryFilter,
-    setCategoryFilter: updateCategoryFilter,
+    pricingFilter,
     sortBy,
-    setSortBy: updateSortBy,
+    formatCounts,
+    update,
+    pageItems,
+    totalPages,
     currentPage: effectivePage,
-    setCurrentPage,
     pageSize,
     setPageSize,
-    filteredItems,
-    pageItems,
-    formatCounts,
-    reset,
-    hasActiveFilters: Boolean(
-      searchQuery ||
-      pricingFilter !== "ALL" ||
-      formatFilter !== "ALL" ||
-      standardFilter !== "ALL" ||
-      categoryFilter !== "ALL" ||
-      sortBy !== "NEWEST"
-    ),
+    total: filteredItems.length,
+    query: live.size ? "?" + live.toString() : "",
+    begin: () => setDraft(new URLSearchParams(live.toString())),
+    cancel: () => setDraft(null),
+    apply: () => {
+      if (draft)
+        window.history.pushState(
+          null,
+          "",
+          draft.size ? "/tests?" + draft : "/tests"
+        )
+      setDraft(null)
+    },
+    reset: () =>
+      draft
+        ? setDraft(new URLSearchParams())
+        : window.history.pushState(null, "", "/tests"),
+    active: [
+      standard,
+      category,
+      subject,
+      formatFilter !== "ALL",
+      pricingFilter !== "ALL",
+    ].filter(Boolean).length,
   }
 }
+export type CatalogState = ReturnType<typeof useTestCatalogState>

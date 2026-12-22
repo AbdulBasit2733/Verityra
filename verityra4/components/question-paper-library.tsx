@@ -1,4 +1,5 @@
 "use client"
+import { useSearchParams } from "next/navigation"
 
 import * as React from "react"
 import Link from "next/link"
@@ -14,7 +15,6 @@ import {
   X,
   Layers,
   ArrowRight,
-  Filter,
   CheckCircle,
   GraduationCap,
   BookOpen,
@@ -50,22 +50,67 @@ import {
   FilterOption,
 } from "@/components/ui/popover-dropdown-filter"
 
+function paperClass(paper: QuestionPaperItem) {
+  const value =
+    paper.standard?.trim() ||
+    (paper.title + " " + paper.category).match(
+      /\bclass\s*(8|9|10|11|12)\b/i
+    )?.[1]
+  if (!value) return ""
+  return value.replace(/^(?:class\s*)?(8|9|10|11|12)(?:th)?$/i, "Class $1")
+}
 export function QuestionPaperLibrary({
   papers,
 }: {
   papers: QuestionPaperItem[]
 }) {
-  const [query, setQuery] = React.useState("")
-  const [streamFilter, setStreamFilter] = React.useState("ALL")
-  const [subjectFilter, setSubjectFilter] = React.useState("ALL")
-  const [yearFilter, setYearFilter] = React.useState("ALL")
-  const [sortBy, setSortBy] = React.useState<
-    "NEWEST" | "MARKS_DESC" | "DURATION_DESC" | "DOWNLOADS_DESC" | "TITLE_ASC"
-  >("NEWEST")
-  const [currentPage, setCurrentPage] = React.useState(1)
-  const [pageSize, setPageSize] = React.useState(9)
-  const [viewMode, setViewMode] = React.useState<"list" | "grid">("list")
-
+  const params = useSearchParams()
+  const standard = params.get("standard") || "ALL"
+  const classOptions = Array.from(
+    new Set(papers.map(paperClass).filter(Boolean))
+  )
+    .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
+    .map((value) => ({ value, label: value }))
+  const classFilter = classOptions.length > 0 && (
+    <PopoverDropdownFilter
+      title="Class"
+      icon={GraduationCap}
+      options={classOptions}
+      selectedValue={standard}
+      onSelect={(v) => update("standard", v)}
+      allLabel="All classes"
+    />
+  )
+  const query = params.get("q") || ""
+  const streamFilter = params.get("stream") || "ALL"
+  const subjectFilter = params.get("subject") || "ALL"
+  const yearFilter = params.get("year") || "ALL"
+  const sortBy = params.get("sort") || "NEWEST"
+  const pageSize = [6, 9, 12, 24].includes(Number(params.get("size")))
+    ? Number(params.get("size"))
+    : 9
+  const viewMode = params.get("view") === "grid" ? "grid" : "list"
+  const suffix = params.size ? "?" + params.toString() : ""
+  function update(key: string, value: string) {
+    const next = new URLSearchParams(params.toString())
+    if (key !== "page" && key !== "view") next.delete("page")
+    if (value && (key === "q" || !["ALL", "NEWEST", "list"].includes(value)))
+      next.set(key, value)
+    else next.delete(key)
+    window.history[key === "q" ? "replaceState" : "pushState"](
+      null,
+      "",
+      next.size ? "/question-papers?" + next : "/question-papers"
+    )
+  }
+  const setQuery = (v: string) => update("q", v)
+  const setStreamFilter = (v: string) => update("stream", v)
+  const setSubjectFilter = (v: string) => update("subject", v)
+  const setYearFilter = (v: string) => update("year", v)
+  const setSortBy = (v: string) => update("sort", v)
+  const setViewMode = (v: string) => update("view", v)
+  const setCurrentPage = (v: number) => update("page", String(v))
+  const setPageSize = (v: number) => update("size", String(v))
   // Preview modal state
   const [previewPaper, setPreviewPaper] =
     React.useState<QuestionPaperItem | null>(null)
@@ -138,7 +183,13 @@ export function QuestionPaperLibrary({
         `${paper.title} ${paper.subject || ""} ${paper.category} ${paper.year || ""} ${paper.description || ""}`.toLowerCase()
       const matchesSearch = !q || searchable.includes(q)
 
-      return matchesStream && matchesSubject && matchesYear && matchesSearch
+      return (
+        (standard === "ALL" || paperClass(paper) === standard) &&
+        matchesStream &&
+        matchesSubject &&
+        matchesYear &&
+        matchesSearch
+      )
     })
 
     // Sort
@@ -161,30 +212,24 @@ export function QuestionPaperLibrary({
     })
 
     return result
-  }, [papers, query, streamFilter, subjectFilter, yearFilter, sortBy])
-
-  // Reset page on filter changes
-  React.useEffect(() => {
-    setCurrentPage(1)
-  }, [query, streamFilter, subjectFilter, yearFilter, sortBy])
+  }, [papers, standard, query, streamFilter, subjectFilter, yearFilter, sortBy])
 
   const hasActiveFilters =
+    standard !== "ALL" ||
     Boolean(query.trim()) ||
     streamFilter !== "ALL" ||
     subjectFilter !== "ALL" ||
     yearFilter !== "ALL"
 
-  const handleResetFilters = () => {
-    setQuery("")
-    setStreamFilter("ALL")
-    setSubjectFilter("ALL")
-    setYearFilter("ALL")
-    setSortBy("NEWEST")
-    setCurrentPage(1)
-  }
+  const handleResetFilters = () =>
+    window.history.pushState(null, "", "/question-papers")
 
   // Pagination
   const totalPages = Math.max(1, Math.ceil(filteredPapers.length / pageSize))
+  const currentPage = Math.min(
+    totalPages,
+    Math.max(1, Math.floor(Number(params.get("page")) || 1))
+  )
   const paginatedPapers = React.useMemo(() => {
     const start = (currentPage - 1) * pageSize
     return filteredPapers.slice(start, start + pageSize)
@@ -200,142 +245,143 @@ export function QuestionPaperLibrary({
             <p className="text-xs font-semibold text-slate-500">
               Document Library
             </p>
-            <h2 className="mt-0.5 font-heading text-lg font-bold text-[#071B3A]">
-              Filter Catalog
+            <h2 className="mt-0.5 font-heading text-lg font-bold text-foreground">
+              Filter papers
             </h2>
           </div>
 
-          <div className="space-y-4 border-t border-[#DCE7FA] pt-4">
-              {/* Unified Popover Filters in Sidebar */}
+          <div className="space-y-4 border-t border-border pt-4">
+            {classFilter}
+            <div className="space-y-1.5">
+              <PopoverDropdownFilter
+                title="Examination Stream"
+                icon={GraduationCap}
+                options={streamOptions}
+                selectedValue={streamFilter}
+                onSelect={(value) => setStreamFilter(value)}
+                searchPlaceholder="Search CBSE, NEET, JEE..."
+                allLabel="All Examination Streams"
+                className="w-full"
+              />
+            </div>
+
+            {subjectOptions.length > 0 && (
               <div className="space-y-1.5">
                 <PopoverDropdownFilter
-                  title="Examination Stream"
-                  icon={GraduationCap}
-                  options={streamOptions}
-                  selectedValue={streamFilter}
-                  onSelect={setStreamFilter}
-                  searchPlaceholder="Search CBSE, NEET, JEE..."
-                  allLabel="All Examination Streams"
+                  title="Subject / Discipline"
+                  icon={BookOpen}
+                  options={subjectOptions}
+                  selectedValue={subjectFilter}
+                  onSelect={(value) => setSubjectFilter(value)}
+                  searchPlaceholder="Search subjects..."
+                  allLabel="All Subjects"
                   className="w-full"
                 />
               </div>
+            )}
 
-              {subjectOptions.length > 0 && (
-                <div className="space-y-1.5">
-                  <PopoverDropdownFilter
-                    title="Subject / Discipline"
-                    icon={BookOpen}
-                    options={subjectOptions}
-                    selectedValue={subjectFilter}
-                    onSelect={setSubjectFilter}
-                    searchPlaceholder="Search subjects..."
-                    allLabel="All Subjects"
-                    className="w-full"
-                  />
-                </div>
-              )}
-
-              {yearOptions.length > 0 && (
-                <div className="space-y-1.5">
-                  <PopoverDropdownFilter
-                    title="Exam Year"
-                    icon={Calendar}
-                    options={yearOptions}
-                    selectedValue={yearFilter}
-                    onSelect={setYearFilter}
-                    searchPlaceholder="Search year..."
-                    allLabel="All Years"
-                    className="w-full"
-                  />
-                </div>
-              )}
-
-              {/* Stream Quick Links List */}
-              <div className="border-t border-[#DCE7FA] pt-3">
-                <p className="mb-2 text-xs font-semibold text-slate-500">
-                  Popular Streams
-                </p>
-                <div className="flex flex-col gap-1">
-                  {[
-                    "CBSE Board",
-                    "ICSE / ISC Board",
-                    "State Board (Maharashtra)",
-                    "NEET-UG",
-                    "JEE Main",
-                    "JEE Advanced",
-                    "NTSE & Olympiads",
-                    "UGC NET",
-                    "English Grammar",
-                  ].map((stream) => {
-                    const isSelected = streamFilter === stream
-                    const count = papers.filter(
-                      (p) => p.category === stream
-                    ).length
-                    return (
-                      <button
-                        key={stream}
-                        type="button"
-                        onClick={() =>
-                          setStreamFilter(isSelected ? "ALL" : stream)
-                        }
-                        className={`flex cursor-pointer items-center justify-between rounded-sm px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
-                          isSelected
-                            ? "bg-[#EFF6FF] font-bold text-[#145DEB]"
-                            : "text-slate-600 hover:bg-[#F1F6FF] hover:text-[#071B3A]"
-                        }`}
-                      >
-                        <span className="truncate">{stream}</span>
-                        {count > 0 && (
-                          <span className="text-[10px] font-semibold text-slate-400">
-                            {count}
-                          </span>
-                        )}
-                      </button>
-                    )
-                  })}
-                </div>
+            {yearOptions.length > 0 && (
+              <div className="space-y-1.5">
+                <PopoverDropdownFilter
+                  title="Exam Year"
+                  icon={Calendar}
+                  options={yearOptions}
+                  selectedValue={yearFilter}
+                  onSelect={(value) => setYearFilter(value)}
+                  searchPlaceholder="Search year..."
+                  allLabel="All Years"
+                  className="w-full"
+                />
               </div>
+            )}
 
-              {/* Stats Summary */}
-              <div className="space-y-1.5 border-t border-[#DCE7FA] pt-3 text-xs text-slate-500">
-                <div className="flex items-center justify-between">
-                  <span>Total Papers</span>
-                  <strong className="text-[#071B3A]">{papers.length}</strong>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Matching Results</span>
-                  <strong className="text-[#145DEB]">
-                    {filteredPapers.length}
-                  </strong>
-                </div>
+            {/* Stream Quick Links List */}
+            <div className="border-t border-border pt-3">
+              <p className="mb-2 text-xs font-semibold text-slate-500">
+                Popular Streams
+              </p>
+              <div className="flex flex-col gap-1">
+                {[
+                  "CBSE Board",
+                  "ICSE / ISC Board",
+                  "State Board (Maharashtra)",
+                  "NEET-UG",
+                  "JEE Main",
+                  "JEE Advanced",
+                  "NTSE & Olympiads",
+                  "UGC NET",
+                  "English Grammar",
+                ].map((stream) => {
+                  const isSelected = streamFilter === stream
+                  const count = papers.filter(
+                    (p) => p.category === stream
+                  ).length
+                  return (
+                    <button
+                      key={stream}
+                      type="button"
+                      onClick={() =>
+                        setStreamFilter(isSelected ? "ALL" : stream)
+                      }
+                      className={`flex cursor-pointer items-center justify-between rounded-sm px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
+                        isSelected
+                          ? "bg-secondary font-bold text-primary"
+                          : "text-slate-600 hover:bg-secondary hover:text-foreground"
+                      }`}
+                    >
+                      <span className="truncate">{stream}</span>
+                      {count > 0 && (
+                        <span className="text-[10px] font-semibold text-slate-400">
+                          {count}
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
               </div>
+            </div>
 
-              {hasActiveFilters && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="w-full border-[#DCE7FA] text-xs font-semibold text-slate-700"
-                  onClick={handleResetFilters}
-                >
-                  <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Reset all filters
-                </Button>
-              )}
+            {/* Stats Summary */}
+            <div className="space-y-1.5 border-t border-border pt-3 text-xs text-slate-500">
+              <div className="flex items-center justify-between">
+                <span>Total Papers</span>
+                <strong className="text-foreground">{papers.length}</strong>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>Matching Results</span>
+                <strong className="text-primary">
+                  {filteredPapers.length}
+                </strong>
+              </div>
+            </div>
+
+            {hasActiveFilters && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full border-border text-xs font-semibold text-slate-700"
+                onClick={handleResetFilters}
+              >
+                <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Reset all filters
+              </Button>
+            )}
           </div>
         </aside>
 
         {/* Right Main Catalog Content */}
         <section className="min-w-0 space-y-6">
           {/* Search & Popover Filters Toolbar */}
-          <div className="space-y-3 border-b border-[#DCE7FA] pb-5">
+          <div className="space-y-3 border-b border-border pb-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="relative max-w-xl flex-1">
                 <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <Input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search by subject, examination, topic or year..."
-                  className="h-11 border-[#DCE7FA] bg-white pr-10 pl-10 text-sm"
+                  aria-label="Search question papers"
+                  placeholder="Search papers or subjects"
+                  className="h-11 border-border bg-card pr-10 pl-10 text-sm"
                 />
                 {query && (
                   <button
@@ -351,13 +397,23 @@ export function QuestionPaperLibrary({
               <div className="flex items-center gap-2">
                 <Select
                   value={sortBy}
-                  onValueChange={(val: any) => setSortBy(val)}
+                  items={{
+                    NEWEST: "Newest first",
+                    MARKS_DESC: "Highest marks",
+                    DURATION_DESC: "Longest duration",
+                    DOWNLOADS_DESC: "Most downloaded",
+                    TITLE_ASC: "Title A to Z",
+                  }}
+                  onValueChange={(val) => {
+                    if (val) setSortBy(val)
+                  }}
                 >
                   <SelectTrigger
+                    aria-label="Sort papers"
                     size="sm"
-                    className="h-11 w-[180px] border-[#DCE7FA] bg-white text-xs font-semibold"
+                    className="h-11 w-[180px] border-border bg-card text-xs font-semibold"
                   >
-                    <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5 text-[#145DEB]" />
+                    <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5 text-primary" />
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -376,13 +432,14 @@ export function QuestionPaperLibrary({
             </div>
 
             {/* Horizontal Popover Dropdown Filters Bar */}
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-1 lg:hidden">
+              {classFilter}
               <PopoverDropdownFilter
                 title="Stream"
                 icon={GraduationCap}
                 options={streamOptions}
                 selectedValue={streamFilter}
-                onSelect={setStreamFilter}
+                onSelect={(value) => setStreamFilter(value)}
                 searchPlaceholder="Search CBSE, NEET, JEE..."
                 allLabel="All Streams"
               />
@@ -393,7 +450,7 @@ export function QuestionPaperLibrary({
                   icon={BookOpen}
                   options={subjectOptions}
                   selectedValue={subjectFilter}
-                  onSelect={setSubjectFilter}
+                  onSelect={(value) => setSubjectFilter(value)}
                   searchPlaceholder="Search subjects..."
                   allLabel="All Subjects"
                 />
@@ -405,7 +462,7 @@ export function QuestionPaperLibrary({
                   icon={Calendar}
                   options={yearOptions}
                   selectedValue={yearFilter}
-                  onSelect={setYearFilter}
+                  onSelect={(value) => setYearFilter(value)}
                   searchPlaceholder="Search years..."
                   allLabel="All Years"
                 />
@@ -417,7 +474,7 @@ export function QuestionPaperLibrary({
                   variant="ghost"
                   size="sm"
                   onClick={handleResetFilters}
-                  className="h-10 px-2.5 text-xs font-semibold text-[#145DEB] hover:bg-[#EFF6FF]"
+                  className="h-10 px-2.5 text-xs font-semibold text-primary hover:bg-secondary"
                 >
                   <RotateCcw className="mr-1 h-3.5 w-3.5" /> Clear Filters
                 </Button>
@@ -426,24 +483,23 @@ export function QuestionPaperLibrary({
           </div>
 
           {/* Results Summary Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div>
-              <h3 className="font-heading text-base font-bold text-[#071B3A]">
-                Available Question Papers
+              <h3 className="font-heading text-base font-bold text-foreground">
+                Available papers
               </h3>
               <p className="text-xs text-slate-500">
-                Showing {filteredPapers.length} of {papers.length} verified
-                examination documents
+                Showing {filteredPapers.length} of {papers.length} papers
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <div className="flex items-center rounded-md border border-[#DCE7FA] bg-white p-0.5">
+              <div className="flex items-center rounded-md border border-border bg-card p-0.5">
                 <button
                   type="button"
                   onClick={() => setViewMode("list")}
                   className={`flex items-center gap-1 rounded px-2.5 py-1 text-xs font-semibold transition-colors ${
                     viewMode === "list"
-                      ? "bg-[#145DEB] text-white"
+                      ? "bg-primary text-primary-foreground"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                   title="Compact List View"
@@ -456,7 +512,7 @@ export function QuestionPaperLibrary({
                   onClick={() => setViewMode("grid")}
                   className={`flex items-center gap-1 rounded px-2.5 py-1 text-xs font-semibold transition-colors ${
                     viewMode === "grid"
-                      ? "bg-[#145DEB] text-white"
+                      ? "bg-primary text-primary-foreground"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                   title="Grid View"
@@ -467,7 +523,7 @@ export function QuestionPaperLibrary({
               </div>
               <Badge
                 variant="outline"
-                className="hidden gap-1.5 border-[#BFD5FA] bg-white text-[#145DEB] sm:inline-flex"
+                className="hidden gap-1.5 border-border bg-card text-primary sm:inline-flex"
               >
                 <CheckCircle className="h-3 w-3" /> Official Papers
               </Badge>
@@ -477,19 +533,19 @@ export function QuestionPaperLibrary({
           {/* Catalog Items: List or Grid */}
           {paginatedPapers.length > 0 ? (
             viewMode === "list" ? (
-              <div className="divide-y divide-[#DCE7FA] rounded-md border border-[#DCE7FA] bg-white overflow-hidden shadow-xs">
+              <div className="divide-y divide-border overflow-hidden rounded-md border border-border bg-card shadow-xs">
                 {paginatedPapers.map((paper) => (
                   <div
                     key={paper.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 hover:bg-[#F1F6FF]/30 transition-colors"
+                    className="flex flex-col justify-between gap-4 p-4 transition-colors hover:bg-secondary/30 sm:flex-row sm:items-center"
                   >
-                    <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#BFD5FA]/60 bg-[#F1F6FF] text-[#145DEB]">
+                    <div className="flex min-w-0 flex-1 items-start gap-3.5">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border/60 bg-secondary text-primary">
                         <FileText className="h-5 w-5" />
                       </div>
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <Badge className="rounded-sm border border-[#BFD5FA]/80 bg-[#F1F6FF] text-[10px] font-semibold text-[#145DEB]">
+                          <Badge className="rounded-sm border border-border/80 bg-secondary text-[10px] font-semibold text-primary">
                             {paper.category}
                           </Badge>
                           {paper.year && (
@@ -500,7 +556,7 @@ export function QuestionPaperLibrary({
                           {paper.testSeriesTitle && paper.testSeriesId && (
                             <Link
                               href={`/tests/${paper.testSeriesId}`}
-                              className="inline-flex items-center gap-1 rounded bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 border border-indigo-200/80 hover:bg-indigo-100 transition-colors"
+                              className="inline-flex items-center gap-1 rounded border border-indigo-200/80 bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 transition-colors hover:bg-indigo-100"
                             >
                               <Layers className="h-3 w-3" />
                               Included in {paper.testSeriesTitle}
@@ -508,55 +564,60 @@ export function QuestionPaperLibrary({
                           )}
                         </div>
                         <Link
-                          href={`/question-papers/${paper.id}`}
-                          className="block font-heading text-sm sm:text-base font-bold text-[#071B3A] hover:text-[#145DEB] transition-colors line-clamp-1"
+                          href={`/question-papers/${paper.id}${suffix}`}
+                          className="line-clamp-1 block font-heading text-sm font-bold text-foreground transition-colors hover:text-primary sm:text-base"
                         >
                           {paper.title}
                         </Link>
-                        <div className="flex flex-wrap items-center gap-3 text-xs text-[#64748B]">
+                        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                           <span>{paper.subject || "General"}</span>
                           <span>·</span>
                           <span className="flex items-center gap-1 font-semibold text-slate-700">
-                            <Award className="h-3 w-3 text-[#145DEB]" /> {paper.maxMarks} Marks
+                            <Award className="h-3 w-3 text-primary" />{" "}
+                            {paper.maxMarks} Marks
                           </span>
                           <span>·</span>
                           <span className="flex items-center gap-1">
                             <Clock className="h-3 w-3 text-slate-400" />{" "}
-                            {paper.durationMinutes ? `${paper.durationMinutes} Mins` : "PDF Format"}
+                            {paper.durationMinutes
+                              ? `${paper.durationMinutes} Mins`
+                              : "PDF Format"}
                           </span>
                           {paper.downloadsCount > 0 && (
                             <>
                               <span>·</span>
-                              <span className="text-slate-500">{paper.downloadsCount} downloads</span>
+                              <span className="text-slate-500">
+                                {paper.downloadsCount} downloads
+                              </span>
                             </>
                           )}
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                    <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
                         onClick={() => setPreviewPaper(paper)}
-                        className="h-8 rounded-md border-[#DCE7FA] text-xs font-semibold text-[#145DEB] hover:bg-[#F1F6FF]"
+                        className="h-8 rounded-md border-border text-xs font-semibold text-primary hover:bg-secondary"
                       >
                         <Eye className="mr-1 h-3.5 w-3.5" /> Preview
                       </Button>
                       <a href={`${paper.fileUrl}&download=1`} download>
                         <Button
                           size="sm"
-                          className="h-8 rounded-md bg-[#145DEB] text-xs font-semibold text-white shadow-xs hover:bg-[#0F4DC7]"
+                          className="h-8 rounded-md bg-primary text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90"
                         >
                           <Download className="mr-1 h-3.5 w-3.5" /> Download
                         </Button>
                       </a>
-                      <Link href={`/question-papers/${paper.id}`}>
+                      <Link href={`/question-papers/${paper.id}${suffix}`}>
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-8 px-2 text-xs font-semibold text-slate-600 hover:text-[#145DEB]"
+                          className="h-8 px-2 text-xs font-semibold text-slate-600 hover:text-primary"
                           title="View syllabus & instructions"
                         >
                           <ArrowRight className="h-3.5 w-3.5" />
@@ -571,11 +632,11 @@ export function QuestionPaperLibrary({
                 {paginatedPapers.map((paper) => (
                   <Card
                     key={paper.id}
-                    className="flex h-full flex-col border-[#DCE7FA] bg-white shadow-none transition-colors hover:border-[#2A6AED]"
+                    className="flex h-full flex-col border-border bg-card shadow-none transition-colors hover:border-primary"
                   >
                     <CardHeader className="gap-2.5 p-5 pb-3">
                       <div className="flex items-start justify-between gap-2">
-                        <Badge className="rounded-sm border border-[#BFD5FA]/80 bg-[#F1F6FF] text-[11px] font-semibold text-[#145DEB]">
+                        <Badge className="rounded-sm border border-border/80 bg-secondary text-[11px] font-semibold text-primary">
                           {paper.category}
                         </Badge>
                         {paper.year && (
@@ -584,28 +645,29 @@ export function QuestionPaperLibrary({
                           </span>
                         )}
                       </div>
-                      <CardTitle className="mt-1 line-clamp-2 font-heading text-base leading-snug font-bold text-[#071B3A]">
+                      <CardTitle className="mt-1 line-clamp-2 font-heading text-base leading-snug font-bold text-foreground">
                         {paper.title}
                       </CardTitle>
                       {paper.testSeriesTitle && paper.testSeriesId && (
                         <Link
                           href={`/tests/${paper.testSeriesId}`}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 hover:underline pt-0.5"
+                          className="inline-flex items-center gap-1 pt-0.5 text-[11px] font-semibold text-indigo-700 hover:underline"
                         >
-                          <Layers className="h-3 w-3" /> Part of {paper.testSeriesTitle} &rarr;
+                          <Layers className="h-3 w-3" /> Part of{" "}
+                          {paper.testSeriesTitle} &rarr;
                         </Link>
                       )}
                       {paper.description && (
-                        <p className="line-clamp-2 text-xs leading-relaxed text-[#64748B]">
+                        <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                           {paper.description}
                         </p>
                       )}
                     </CardHeader>
 
                     <CardContent className="mt-auto px-5 py-3">
-                      <div className="grid grid-cols-2 gap-2.5 border-t border-[#DCE7FA]/80 pt-3 text-xs text-slate-600">
-                        <span className="flex items-center gap-1.5 font-semibold text-[#071B3A]">
-                          <Award className="h-3.5 w-3.5 text-[#145DEB]" />{" "}
+                      <div className="grid grid-cols-2 gap-2.5 border-t border-border/80 pt-3 text-xs text-slate-600">
+                        <span className="flex items-center gap-1.5 font-semibold text-foreground">
+                          <Award className="h-3.5 w-3.5 text-primary" />{" "}
                           {paper.maxMarks} Marks
                         </span>
                         {paper.durationMinutes ? (
@@ -622,14 +684,14 @@ export function QuestionPaperLibrary({
                       </div>
                     </CardContent>
 
-                    <CardFooter className="flex flex-col gap-2 rounded-b-md border-t border-[#DCE7FA] p-4">
+                    <CardFooter className="flex flex-col gap-2 rounded-b-md border-t border-border p-4">
                       <div className="flex w-full gap-2">
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
                           onClick={() => setPreviewPaper(paper)}
-                          className="flex-1 rounded-md border-[#DCE7FA] text-xs font-semibold text-[#145DEB] hover:bg-[#F1F6FF]"
+                          className="flex-1 rounded-md border-border text-xs font-semibold text-primary hover:bg-secondary"
                         >
                           <Eye className="mr-1.5 h-3.5 w-3.5" /> Preview
                         </Button>
@@ -641,7 +703,7 @@ export function QuestionPaperLibrary({
                         >
                           <Button
                             size="sm"
-                            className="w-full rounded-md bg-[#145DEB] text-xs font-semibold text-white shadow-xs hover:bg-[#0F4DC7]"
+                            className="w-full rounded-md bg-primary text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90"
                           >
                             <Download className="mr-1.5 h-3.5 w-3.5" /> Download
                           </Button>
@@ -649,8 +711,8 @@ export function QuestionPaperLibrary({
                       </div>
 
                       <Link
-                        href={`/question-papers/${paper.id}`}
-                        className="pt-1 text-center text-[11px] font-medium text-slate-500 transition-colors hover:text-[#145DEB]"
+                        href={`/question-papers/${paper.id}${suffix}`}
+                        className="pt-1 text-center text-[11px] font-medium text-slate-500 transition-colors hover:text-primary"
                       >
                         View syllabus details &amp; instructions &rarr;
                       </Link>
@@ -660,9 +722,9 @@ export function QuestionPaperLibrary({
               </div>
             )
           ) : (
-            <div className="rounded-md border border-dashed border-[#DCE7FA] bg-white p-12 text-center">
+            <div className="rounded-md border border-dashed border-border bg-card p-12 text-center">
               <Search className="mx-auto mb-3 h-10 w-10 text-slate-300" />
-              <h3 className="text-base font-bold text-[#071B3A]">
+              <h3 className="text-base font-bold text-foreground">
                 No matching question papers
               </h3>
               <p className="mx-auto mt-1 max-w-sm text-xs text-slate-500">
@@ -672,7 +734,7 @@ export function QuestionPaperLibrary({
               <Button
                 variant="outline"
                 size="sm"
-                className="mt-4 rounded-md border-[#DCE7FA] text-xs font-semibold"
+                className="mt-4 rounded-md border-border text-xs font-semibold"
                 onClick={handleResetFilters}
               >
                 Reset all filters
@@ -691,7 +753,6 @@ export function QuestionPaperLibrary({
                 onPageChange={setCurrentPage}
                 onPageSizeChange={(size) => {
                   setPageSize(size)
-                  setCurrentPage(1)
                 }}
                 pageSizeOptions={[6, 9, 12, 24]}
               />

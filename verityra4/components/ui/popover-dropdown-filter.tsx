@@ -6,7 +6,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Check, ChevronDown, Search, X } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -68,75 +67,74 @@ export function PopoverDropdownFilter({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        className={cn(
-          "inline-flex h-10 cursor-pointer items-center justify-between gap-2 rounded-md border px-3 text-xs font-semibold shadow-xs transition-colors outline-none select-none",
-          isActive
-            ? "border-[#BFD5FA] bg-[#EFF6FF] text-[#145DEB] hover:bg-[#E4F0FF]"
-            : "border-[#DCE7FA] bg-white text-[#071B3A] hover:border-[#BFD5FA] hover:bg-[#F1F6FF]",
-          className
-        )}
-      >
-        <div className="flex items-center gap-2 truncate">
-          {Icon && (
-            <Icon
-              className={cn(
-                "h-3.5 w-3.5 shrink-0",
-                isActive ? "text-[#145DEB]" : "text-slate-400"
-              )}
+      <div className={cn("relative inline-flex max-w-full", className)}>
+        <PopoverTrigger
+          className={cn(
+            "inline-flex h-10 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-md border px-3 text-xs font-semibold shadow-xs transition-colors outline-none select-none",
+            isActive
+              ? "border-input bg-secondary text-primary hover:bg-accent"
+              : "border-border bg-card text-foreground hover:border-input hover:bg-muted",
+            className
+          )}
+        >
+          <div className="flex items-center gap-2 truncate">
+            {Icon && (
+              <Icon
+                className={cn(
+                  "h-3.5 w-3.5 shrink-0",
+                  isActive ? "text-primary" : "text-slate-400"
+                )}
+              />
+            )}
+            <span className="font-medium text-slate-500">{title}:</span>
+            <span className="truncate font-bold">
+              {isActive
+                ? selectedOption?.label || selectedValue
+                : defaultAllLabel}
+            </span>
+          </div>
+
+          {isActive ? (
+            <span aria-hidden className="w-5 shrink-0" />
+          ) : (
+            <ChevronDown
+              aria-hidden
+              className="size-4 shrink-0 text-muted-foreground"
             />
           )}
-          <span className="font-medium text-slate-500">{title}:</span>
-          <span className="truncate font-bold">
-            {isActive
-              ? selectedOption?.label || selectedValue
-              : defaultAllLabel}
-          </span>
-        </div>
-
-        <div className="ml-1 flex shrink-0 items-center gap-1">
-          {isActive ? (
-            <span
-              role="button"
-              tabIndex={0}
-              onClick={handleClear}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  handleClear(e as any)
-                }
-              }}
-              title={`Clear ${title} filter`}
-              className="flex h-4 w-4 items-center justify-center rounded-sm text-[#145DEB] transition-colors hover:bg-blue-200/60"
-            >
-              <X className="h-3 w-3" />
-            </span>
-          ) : (
-            <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-          )}
-        </div>
-      </PopoverTrigger>
+        </PopoverTrigger>
+        {isActive && (
+          <button
+            type="button"
+            aria-label={"Clear " + title + " filter"}
+            className="absolute inset-y-0 right-0 grid w-9 place-items-center rounded-md text-primary hover:bg-primary/10"
+            onClick={handleClear}
+          >
+            <X aria-hidden className="size-4" />
+          </button>
+        )}
+      </div>
 
       <PopoverContent
         align="start"
         sideOffset={6}
-        className={cn(
-          "rounded-md border-[#DCE7FA] bg-white p-2 shadow-sm",
-          width
-        )}
+        className={cn("rounded-md border-border bg-card p-2 shadow-sm", width)}
       >
         {/* Search Header */}
         <div className="relative mb-1.5 px-1 pt-1">
           <Search className="absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
+            aria-label={"Search " + title}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={searchPlaceholder}
-            className="h-8 w-full rounded-md border border-[#DCE7FA] bg-[#F1F6FF]/60 pr-7 pl-8 text-xs text-[#071B3A] outline-none placeholder:text-slate-400 focus:border-[#145DEB]"
+            className="h-8 w-full rounded-md border border-border bg-muted/60 pr-7 pl-8 text-xs text-foreground outline-none placeholder:text-slate-400 focus:border-[#145DEB]"
           />
           {search && (
             <button
               type="button"
+              aria-label="Clear search"
               onClick={() => setSearch("")}
               className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-400 hover:text-slate-600"
             >
@@ -155,13 +153,13 @@ export function PopoverDropdownFilter({
               className={cn(
                 "flex w-full cursor-pointer items-center justify-between rounded-sm px-2.5 py-2 text-left transition-colors",
                 selectedValue === "ALL" || !selectedValue
-                  ? "bg-[#EFF6FF] font-bold text-[#145DEB]"
-                  : "text-slate-700 hover:bg-[#F1F6FF]"
+                  ? "bg-secondary font-bold text-primary"
+                  : "text-slate-700 hover:bg-muted"
               )}
             >
               <span>{defaultAllLabel}</span>
               {(selectedValue === "ALL" || !selectedValue) && (
-                <Check className="h-3.5 w-3.5 text-[#145DEB]" />
+                <Check className="h-3.5 w-3.5 text-primary" />
               )}
             </button>
           )}
@@ -179,8 +177,8 @@ export function PopoverDropdownFilter({
                   className={cn(
                     "group flex w-full cursor-pointer items-center justify-between rounded-sm px-2.5 py-2 text-left transition-colors",
                     isSelected
-                      ? "bg-[#EFF6FF] font-bold text-[#145DEB]"
-                      : "text-slate-700 hover:bg-[#F1F6FF]"
+                      ? "bg-secondary font-bold text-primary"
+                      : "text-slate-700 hover:bg-muted"
                   )}
                 >
                   <div className="flex items-center gap-2 truncate">
@@ -189,8 +187,8 @@ export function PopoverDropdownFilter({
                         className={cn(
                           "h-3.5 w-3.5 shrink-0",
                           isSelected
-                            ? "text-[#145DEB]"
-                            : "text-slate-400 group-hover:text-[#145DEB]"
+                            ? "text-primary"
+                            : "text-slate-400 group-hover:text-primary"
                         )}
                       />
                     )}
@@ -204,7 +202,7 @@ export function PopoverDropdownFilter({
                       </span>
                     )}
                     {isSelected && (
-                      <Check className="h-3.5 w-3.5 text-[#145DEB]" />
+                      <Check className="h-3.5 w-3.5 text-primary" />
                     )}
                   </div>
                 </button>
@@ -219,13 +217,13 @@ export function PopoverDropdownFilter({
 
         {/* Footer */}
         {isActive && (
-          <div className="mt-1 border-t border-[#DCE7FA] px-1 pt-1.5">
+          <div className="mt-1 border-t border-border px-1 pt-1.5">
             <Button
               type="button"
               variant="ghost"
               size="sm"
               onClick={handleClear}
-              className="h-7 w-full justify-center text-[11px] text-[#145DEB] hover:bg-[#EFF6FF]"
+              className="h-7 w-full justify-center text-[11px] text-primary hover:bg-secondary"
             >
               Clear filter
             </Button>

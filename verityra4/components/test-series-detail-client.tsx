@@ -1,7 +1,9 @@
 "use client"
+import { useSearchParams } from "next/navigation"
 
 import * as React from "react"
 import Link from "next/link"
+import Script from "next/script"
 import {
   ArrowLeft,
   ArrowRight,
@@ -83,8 +85,11 @@ export function TestSeriesDetailClient({
   instructions,
   isSignedIn,
 }: Props) {
+  const search = useSearchParams()
+  const backUrl = search.size ? "/tests?" + search.toString() : "/tests"
   const standaloneTests = tests.filter((t) => t.isStandalone)
-  const firstBuyable = standaloneTests.find((t) => !t.owned) || standaloneTests[0]
+  const firstBuyable =
+    standaloneTests.find((t) => !t.owned) || standaloneTests[0]
   const initialTestId =
     standaloneTests.find((t) => t.id === selectedTestId)?.id ||
     firstBuyable?.id ||
@@ -104,18 +109,26 @@ export function TestSeriesDetailClient({
   const totalMarks = tests.reduce((s, t) => s + t.maxMarks, 0)
   const durations = tests.map((t) => t.durationMinutes)
   const maxDuration = durations.length ? Math.max(...durations) : 0
-  const attempts = tests.length ? Math.max(...tests.map((t) => t.maxAttempts)) : 3
+  const attempts = tests.length
+    ? Math.max(...tests.map((t) => t.maxAttempts))
+    : 3
 
   const activeTarget: Target =
     target === "series" && series ? "series" : selectedTest ? "test" : "series"
   const activePrice =
-    activeTarget === "series" ? (series?.price ?? 0) : (selectedTest?.price ?? 0)
+    activeTarget === "series"
+      ? (series?.price ?? 0)
+      : (selectedTest?.price ?? 0)
   const activeId =
     activeTarget === "series" ? (series?.id ?? "") : (selectedTest?.id ?? "")
   const activeOwned =
-    activeTarget === "series" ? Boolean(series?.owned) : Boolean(selectedTest?.owned)
+    activeTarget === "series"
+      ? Boolean(series?.owned)
+      : Boolean(selectedTest?.owned)
   const activeLabel =
-    activeTarget === "series" ? "Complete test series" : selectedTest?.subject || "Subject test"
+    activeTarget === "series"
+      ? "Complete test series"
+      : selectedTest?.subject || "Subject test"
 
   const chooseTest = (id: string) => {
     setTarget("test")
@@ -138,9 +151,9 @@ export function TestSeriesDetailClient({
   ].filter(Boolean) as Array<{ label: string; value: string }>
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pb-12">
+    <div className="wrap pt-8 pb-28 lg:pb-16">
       <Link
-        href="/tests"
+        href={backUrl}
         className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -149,7 +162,7 @@ export function TestSeriesDetailClient({
 
       <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10">
         <div className="min-w-0">
-          <header className="border-b border-border pb-6">
+          <header className="rounded-2xl border border-border bg-card p-5 sm:p-8">
             <div className="flex flex-wrap items-center gap-2">
               {header.standard && (
                 <Badge variant="secondary" className="text-xs font-semibold">
@@ -183,7 +196,11 @@ export function TestSeriesDetailClient({
             </dl>
           </header>
 
-          <Tabs value={tab} onValueChange={(v) => setTab(String(v))} className="mt-6">
+          <Tabs
+            value={tab}
+            onValueChange={(v) => setTab(String(v))}
+            className="mt-6"
+          >
             <TabsList
               variant="line"
               aria-label="Choose how to buy"
@@ -207,22 +224,27 @@ export function TestSeriesDetailClient({
               <TabsContent value="individual" className="pt-5">
                 {series && summary.hasSavings && (
                   <p className="mb-4 rounded-md border border-primary/30 bg-secondary px-4 py-3 text-sm text-secondary-foreground">
-                    Buying these {summary.standaloneCount} subjects separately costs{" "}
+                    Buying these {summary.standaloneCount} subjects separately
+                    costs{" "}
                     <strong className="tabular-nums">
                       {formatInr(summary.individualTotalPaise)}
                     </strong>
                     . The complete test series is{" "}
-                    <strong className="tabular-nums">{formatInr(series.price)}</strong>, a
-                    saving of{" "}
                     <strong className="tabular-nums">
-                      {formatInr(summary.savingsPaise)} ({summary.savingsPercent}%)
+                      {formatInr(series.price)}
+                    </strong>
+                    , a saving of{" "}
+                    <strong className="tabular-nums">
+                      {formatInr(summary.savingsPaise)} (
+                      {summary.savingsPercent}%)
                     </strong>
                     .
                   </p>
                 )}
                 <ul className="divide-y divide-border rounded-md border border-border bg-card">
                   {tests.map((t) => {
-                    const selected = activeTarget === "test" && selectedTest?.id === t.id
+                    const selected =
+                      activeTarget === "test" && selectedTest?.id === t.id
                     return (
                       <li
                         key={t.id}
@@ -230,7 +252,10 @@ export function TestSeriesDetailClient({
                       >
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <Badge variant="secondary" className="text-xs font-semibold">
+                            <Badge
+                              variant="secondary"
+                              className="text-xs font-semibold"
+                            >
                               {t.subject}
                             </Badge>
                             <h3 className="text-sm font-semibold">{t.title}</h3>
@@ -242,15 +267,24 @@ export function TestSeriesDetailClient({
                           )}
                           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                             <span className="inline-flex items-center gap-1">
-                              <Award className="h-3.5 w-3.5" aria-hidden="true" />
+                              <Award
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
                               {t.maxMarks} marks
                             </span>
                             <span className="inline-flex items-center gap-1">
-                              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                              <Clock
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
                               {t.durationMinutes} min
                             </span>
                             <span className="inline-flex items-center gap-1">
-                              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                              <RotateCcw
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
                               {t.maxAttempts} attempts
                             </span>
                           </p>
@@ -268,7 +302,10 @@ export function TestSeriesDetailClient({
                               href={`/student/tests/${t.id}`}
                               className="inline-flex h-11 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-hover-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                             >
-                              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                              <CheckCircle2
+                                className="h-4 w-4"
+                                aria-hidden="true"
+                              />
                               Go to test
                             </Link>
                           ) : t.isStandalone ? (
@@ -278,7 +315,9 @@ export function TestSeriesDetailClient({
                               aria-pressed={selected}
                               className="inline-flex h-11 items-center rounded-md border border-border bg-card px-4 text-sm font-semibold hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                             >
-                              {t.price === 0 ? "Select to register" : "Select to buy"}
+                              {t.price === 0
+                                ? "Select to register"
+                                : "Select to buy"}
                             </button>
                           ) : (
                             <button
@@ -314,7 +353,10 @@ export function TestSeriesDetailClient({
                         <th scope="col" className="px-4 py-3 font-semibold">
                           Buy individually
                         </th>
-                        <th scope="col" className="px-4 py-3 font-semibold text-primary">
+                        <th
+                          scope="col"
+                          className="px-4 py-3 font-semibold text-primary"
+                        >
                           Test series
                         </th>
                       </tr>
@@ -328,7 +370,9 @@ export function TestSeriesDetailClient({
                           <td className="px-4 py-3 tabular-nums">
                             {t.price === 0 ? "Free" : formatInr(t.price)}
                           </td>
-                          <td className="px-4 py-3 text-muted-foreground">Included</td>
+                          <td className="px-4 py-3 text-muted-foreground">
+                            Included
+                          </td>
                         </tr>
                       ))}
                       <tr className="bg-muted/40 font-semibold">
@@ -339,7 +383,9 @@ export function TestSeriesDetailClient({
                           {formatInr(summary.individualTotalPaise)}
                         </td>
                         <td className="px-4 py-3 text-primary tabular-nums">
-                          {series.price === 0 ? "Free" : formatInr(series.price)}
+                          {series.price === 0
+                            ? "Free"
+                            : formatInr(series.price)}
                         </td>
                       </tr>
                       {summary.hasSavings && (
@@ -347,9 +393,12 @@ export function TestSeriesDetailClient({
                           <th scope="row" className="px-4 py-3 font-medium">
                             You save
                           </th>
-                          <td className="px-4 py-3 text-muted-foreground">Nothing</td>
+                          <td className="px-4 py-3 text-muted-foreground">
+                            Nothing
+                          </td>
                           <td className="px-4 py-3 font-semibold text-emerald-700 tabular-nums">
-                            {formatInr(summary.savingsPaise)} ({summary.savingsPercent}%)
+                            {formatInr(summary.savingsPaise)} (
+                            {summary.savingsPercent}%)
                           </td>
                         </tr>
                       )}
@@ -377,14 +426,16 @@ export function TestSeriesDetailClient({
                     {instructions}
                   </div>
                   <p className="mt-4 text-sm text-muted-foreground">
-                    You can submit up to {attempts} accepted responses per paper. Each
-                    submission is evaluated separately.
+                    You can submit up to {attempts} accepted responses per
+                    paper. Each submission is evaluated separately.
                   </p>
                 </section>
 
                 {templates.length > 0 && (
                   <section className="mt-8 border-t border-border pt-6">
-                    <h2 className="text-lg font-semibold">Answer sheet templates</h2>
+                    <h2 className="text-lg font-semibold">
+                      Answer sheet templates
+                    </h2>
                     <ul className="mt-3 divide-y divide-border border-y border-border">
                       {templates.map((tpl) => (
                         <li
@@ -394,7 +445,9 @@ export function TestSeriesDetailClient({
                           <div>
                             <p className="text-sm font-semibold">{tpl.title}</p>
                             <p className="mt-0.5 text-xs text-muted-foreground">
-                              {tpl.required ? "Required for this series" : "Recommended format"}
+                              {tpl.required
+                                ? "Required for this series"
+                                : "Recommended format"}
                             </p>
                           </div>
                           {series.owned ? (
@@ -415,7 +468,10 @@ export function TestSeriesDetailClient({
                                 download
                                 className="inline-flex h-11 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-hover-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                               >
-                                <Download className="h-4 w-4" aria-hidden="true" />
+                                <Download
+                                  className="h-4 w-4"
+                                  aria-hidden="true"
+                                />
                                 Download
                               </a>
                             </div>
@@ -443,7 +499,11 @@ export function TestSeriesDetailClient({
           )}
         </div>
 
-        <aside id="checkout" aria-label="Purchase options" className="self-start lg:sticky lg:top-24">
+        <aside
+          id="checkout"
+          aria-label="Purchase options"
+          className="scroll-mt-24 self-start lg:sticky lg:top-24"
+        >
           <div className="rounded-md border border-border bg-card p-5">
             <h2 className="text-lg font-semibold">Choose what to buy</h2>
 
@@ -461,10 +521,12 @@ export function TestSeriesDetailClient({
                     onChange={() => setTarget("series")}
                   />
                   <span className="flex items-start justify-between gap-3">
-                    <span className="text-sm font-semibold">Complete test series</span>
+                    <span className="text-sm font-semibold">
+                      Complete test series
+                    </span>
                     <span className="text-right">
                       {summary.hasSavings && (
-                        <span className="block text-xs text-muted-foreground line-through tabular-nums">
+                        <span className="block text-xs text-muted-foreground tabular-nums line-through">
                           {formatInr(summary.individualTotalPaise)}
                         </span>
                       )}
@@ -495,15 +557,22 @@ export function TestSeriesDetailClient({
                       onChange={() => setTarget("test")}
                     />
                     <span className="flex items-start justify-between gap-3">
-                      <span className="text-sm font-semibold">Single subject test</span>
+                      <span className="text-sm font-semibold">
+                        Single subject test
+                      </span>
                       <span className="text-lg font-bold tabular-nums">
-                        {selectedTest.price === 0 ? "Free" : formatInr(selectedTest.price)}
+                        {selectedTest.price === 0
+                          ? "Free"
+                          : formatInr(selectedTest.price)}
                       </span>
                     </span>
                   </label>
                   {standaloneTests.length > 1 && (
                     <div className="mt-3">
-                      <label htmlFor="subject-test-select" className="text-xs text-muted-foreground">
+                      <label
+                        htmlFor="subject-test-select"
+                        className="text-xs text-muted-foreground"
+                      >
                         Subject
                       </label>
                       <select
@@ -525,7 +594,8 @@ export function TestSeriesDetailClient({
                     </div>
                   )}
                   <span className="mt-2 block text-xs text-muted-foreground">
-                    {selectedTest.maxMarks} marks, {selectedTest.durationMinutes} min,{" "}
+                    {selectedTest.maxMarks} marks,{" "}
+                    {selectedTest.durationMinutes} min,{" "}
                     {selectedTest.maxAttempts} attempts
                   </span>
                 </div>
@@ -533,6 +603,12 @@ export function TestSeriesDetailClient({
             </fieldset>
 
             <div className="mt-5" aria-live="polite">
+              {isSignedIn && !activeOwned && activePrice > 0 && (
+                <Script
+                  src="https://checkout.razorpay.com/v1/checkout.js"
+                  strategy="afterInteractive"
+                />
+              )}
               <TestRegistrationButton
                 key={`${activeTarget}-${activeId}`}
                 testSeriesId={activeId}
@@ -560,15 +636,24 @@ export function TestSeriesDetailClient({
 
             <ul className="mt-5 space-y-2 border-t border-border pt-4 text-sm text-muted-foreground">
               <li className="flex gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                <CheckCircle2
+                  className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700"
+                  aria-hidden="true"
+                />
                 Official answer sheet template
               </li>
               <li className="flex gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                <CheckCircle2
+                  className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700"
+                  aria-hidden="true"
+                />
                 Question-by-question score report
               </li>
               <li className="flex gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                <CheckCircle2
+                  className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700"
+                  aria-hidden="true"
+                />
                 Up to {attempts} attempts per paper
               </li>
             </ul>
@@ -578,7 +663,9 @@ export function TestSeriesDetailClient({
 
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-border bg-background px-4 py-3 lg:hidden">
         <div className="min-w-0">
-          <p className="truncate text-xs text-muted-foreground">{activeLabel}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {activeLabel}
+          </p>
           <p className="text-lg font-bold tabular-nums">
             {activePrice === 0 ? "Free" : formatInr(activePrice)}
           </p>

@@ -3,6 +3,7 @@ export interface QuestionPaperItem {
   title: string
   description?: string | null
   category: string
+  standard?:string|null
   subject?: string | null
   year?: number | null
   maxMarks: number

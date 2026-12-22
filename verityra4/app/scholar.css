@@ -1,0 +1,189 @@
+/* Future Scholar · public and account routes. Include portals rendered under body. */
+body:has([data-theme="future-scholar"]),
+[data-theme="future-scholar"] {
+  --indigo: #0754f9;
+  --midnight: #0b2656;
+  --gold: #ffca0a;
+  --paper: #fff;
+  --background: #fff;
+  --foreground: var(--midnight);
+  --card: var(--paper);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: var(--indigo);
+  --primary-foreground: var(--paper);
+  --primary-hover: #0546ce;
+  --hover-accent: var(--primary-hover);
+  --pressed: #083b9f;
+  --secondary: #e5efff;
+  --secondary-foreground: var(--foreground);
+  --secondary-hover: #d8e3fd;
+  --accent: var(--secondary);
+  --accent-foreground: var(--foreground);
+  --muted: #f5f9ff;
+  --muted-foreground: #52698c;
+  --border: #dae5f4;
+  --input: #7488aa;
+  --ring: var(--primary);
+  --score-accent: var(--gold);
+  --score-accent-foreground: var(--midnight);
+  --display-face: var(--font-jakarta);
+  --control: 12px;
+  --panel: 20px;
+  --lift: 0 12px 36px rgb(47 26 122 / 0.1), 0 2px 6px rgb(47 26 122 / 0.04);
+  --wash: #f5f9ff;
+  font-family: var(--font-dm), sans-serif;
+}
+[data-theme="future-scholar"] {
+  overflow-x: clip;
+  & :is(h1, h2, h3) {
+    font-family: var(--font-jakarta), sans-serif;
+    letter-spacing: -0.035em;
+    overflow-wrap: break-word;
+  }
+  & :is(a, button, input):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+  &
+    :is(
+      [data-slot="button"],
+      [data-slot="input"],
+      [data-slot="select-trigger"],
+      .action
+    ) {
+    border-radius: var(--control);
+  }
+  & [data-slot="card"] {
+    border-radius: 16px;
+    border-color: var(--border);
+    box-shadow: 0 3px 14px rgb(35 20 108 /0.04);
+  }
+  & :is(.action, [data-slot="button"], .auth-primary-action) {
+    border-radius: 999px;
+  }
+  & .action {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    min-height: 52px;
+    padding: 0 24px;
+    font-weight: 700;
+    transition: background-color 0.15s;
+  }
+  & .action:hover {
+    background: var(--primary-hover);
+  }
+  & .action:active {
+    background: var(--pressed);
+  }
+  & .action.quiet {
+    background: transparent;
+    color: var(--foreground);
+    border: 1px solid currentColor;
+  }
+  & .action.quiet:hover {
+    background: var(--secondary);
+  }
+
+  & .wrap {
+    width: min(1384px, 90%);
+    margin-inline: auto;
+  }
+  & .chapter {
+    padding-block: clamp(52px, 7vw, 104px);
+  }
+  & .chapter h2 {
+    font-size: clamp(28px, 3vw, 40px);
+    line-height: 1.16;
+    font-weight: 800;
+  }
+  & [data-slot="select-trigger"][data-placeholder] {
+    color: var(--foreground);
+  }
+
+  & .auth-form-content label {
+    font-size: 0.875rem;
+  }
+  & .auth-control {
+    height: 48px;
+    border: 1px solid var(--input);
+    border-radius: var(--control);
+    font-size: 1rem;
+  }
+  & .auth-primary-action {
+    min-height: 52px;
+    font-size: 1rem;
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  & .auth-primary-action:hover {
+    background: var(--primary-hover);
+  }
+  & .auth-page-shell:not(.grid) {
+    background: var(--wash);
+    padding-inline: 20px;
+  }
+  & .auth-page-shell.grid main {
+    background: var(--card);
+  }
+  & .public-page-content {
+    animation-fill-mode: backwards;
+  }
+  & .public-scroll-revealed {
+    transform: none;
+  }
+
+  & .site-nav a:hover,
+  & .site-nav [aria-current],
+  & header a:not(.action):hover {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
+}
+[data-page="home"] .public-page-content {
+  animation: none;
+}
+[data-page="home"] {
+  background: white;
+}
+[data-page="library"] main h1 {
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  line-height: 1.14;
+  font-weight: 800;
+}
+[data-page="library"] main {
+  background: var(--background);
+}
+[data-page="library"] main > section.bg-sidebar {
+  background: var(--wash);
+  color: var(--foreground);
+}
+[data-page="library"] main > section.bg-sidebar > div {
+  padding-block: 2.75rem;
+}
+
+body:has([data-theme="future-scholar"])
+  [data-slot="select-item"]
+  > span:first-child {
+  white-space: normal;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-page="account"] .auth-page-shell:not(.grid) .auth-form-surface {
+  border-radius: var(--panel);
+  background: var(--card);
+  box-shadow: var(--lift);
+}
+[data-page="account"] .auth-page-shell:not(.grid) [data-slot="card-header"] {
+  padding-bottom: 0;
+}
+[data-page="account"] .auth-page-shell:not(.grid) [data-slot="card-content"] {
+  min-width: 0;
+}

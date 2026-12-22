@@ -50,7 +50,7 @@ export function LeaderboardOverview({
             : "border-border bg-card"
 
           const rankBadgeTone = first
-            ? "bg-primary text-primary-foreground"
+            ? "bg-(--score-accent) text-(--score-accent-foreground)"
             : "bg-muted text-muted-foreground"
 
           const best = entry.bestPeerSubject
@@ -59,7 +59,7 @@ export function LeaderboardOverview({
             <li
               key={`${entry.rank}-${entry.userId}-${entry.title}`}
               className={cn(
-                "min-w-0 animate-in fade-in-0 slide-in-from-bottom-2 duration-300 motion-reduce:animate-none",
+                "min-w-0 animate-in duration-300 fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none",
                 orderClass
               )}
             >
@@ -100,7 +100,7 @@ export function LeaderboardOverview({
                       </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0 flex-1 space-y-1">
-                      <p className="text-base font-bold leading-snug break-words whitespace-normal text-foreground">
+                      <p className="text-base leading-snug font-bold break-words whitespace-normal text-foreground">
                         {entry.studentName}
                       </p>
                       <p className="text-xs leading-relaxed break-words whitespace-normal text-muted-foreground">

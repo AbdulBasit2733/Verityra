@@ -35,7 +35,7 @@ export default function SuspendedPage() {
             contact the examination controller desk at{" "}
             <a
               href={getSupportMailto()}
-              className="font-semibold text-[#2A6AED] underline"
+              className="font-semibold text-primary underline"
             >
               {BRAND_CONFIG.supportEmail}
             </a>
@@ -46,8 +46,7 @@ export default function SuspendedPage() {
         <div className="flex flex-col gap-3 pt-2">
           <Button
             onClick={async () => {
-              await signOut({ redirect: false })
-              window.location.href = "/"
+              await signOut({ callbackUrl: "/" })
             }}
             variant="outline"
             className="h-11 w-full rounded-md border-red-200 text-sm font-semibold text-red-600 hover:bg-red-50 dark:border-red-900/60 dark:hover:bg-red-950/40"

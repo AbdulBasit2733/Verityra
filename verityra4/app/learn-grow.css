@@ -1,0 +1,446 @@
+/* The artwork coordinates use the native 1536px Learn Grow reference. */
+[data-theme="future-scholar"] {
+  & :is(section, main)[id] {
+    scroll-margin-top: 98px;
+  }
+  & button:enabled,
+  & summary {
+    cursor: pointer;
+  }
+  & footer a:hover,
+  & .learn-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  & .action {
+    font-family: var(--font-jakarta), sans-serif;
+    font-weight: 800;
+    line-height: 1.2;
+    font-size: clamp(14px, 1.1vw, 17px);
+  }
+  & .action:hover {
+    filter: brightness(0.95);
+  }
+  & .series-card {
+    border-radius: 22px;
+    overflow-wrap: anywhere;
+  }
+  & .series-card strong {
+    font-family: var(--font-jakarta);
+    font-weight: 800;
+  }
+  & .series-card .action {
+    font-size: 16px;
+  }
+  & .auth-primary-action {
+    border-radius: 999px;
+  }
+  & footer {
+    font-size: clamp(14px, 1.1vw, 17px);
+  }
+  & footer a {
+    overflow-wrap: anywhere;
+  }
+}
+[data-page="library"] main.wrap:has(> h1) {
+  background: none;
+}
+[data-page="library"] main.wrap > h1 + p {
+  position: relative;
+  isolation: isolate;
+  padding-bottom: 2.5rem;
+}
+[data-page="library"] main.wrap > h1 + p:before {
+  content: "";
+  position: absolute;
+  inset: -300px -100vw 0;
+  z-index: -1;
+  background: var(--muted);
+}
+[data-page="library"] main.wrap > h1 {
+  position: relative;
+  z-index: 1;
+}
+[data-page="home"] main {
+  font-size: clamp(16px, 1.3vw, 20px);
+  line-height: 1.55;
+  & :is(h1, h2, h3) {
+    word-spacing: 0.055em;
+    text-wrap: balance;
+  }
+  & h2 {
+    font-size: clamp(30px, 3.12vw, 48px);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.16;
+  }
+  & h3 {
+    font-size: clamp(19px, 1.6vw, 25px);
+    font-weight: 800;
+    line-height: 1.24;
+  }
+  & small {
+    font-size: clamp(13px, 1.04vw, 16px);
+    color: var(--muted-foreground);
+    font-weight: 700;
+  }
+  & .learn-link {
+    font-weight: 700;
+    color: var(--primary);
+  }
+  & .learn-band {
+    padding-block: clamp(52px, 5.6vw, 86px);
+  }
+  & .section-title {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  & .kicker {
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    color: var(--primary);
+    font-size: clamp(13px, 1vw, 16px);
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  & .kicker:before {
+    content: "";
+    display: inline-block;
+    width: 40px;
+    height: 3px;
+    background: currentColor;
+  }
+  & .feature-heading {
+    font-size: clamp(36px, 3.65vw, 56px);
+  }
+  & .learn-hero {
+    width: min(100%, 1536px);
+    margin: auto;
+    display: grid;
+    grid-template-columns: 39.5% 60.5%;
+    align-items: center;
+    padding: 10px min(1vw, 15px) 8px min(4.3vw, 66px);
+  }
+  & .learn-copy {
+    position: relative;
+    z-index: 1;
+    width: 114%;
+    line-height: 1.19;
+  }
+  & .learn-copy .kicker {
+    font-size: clamp(13px, 1.3vw, 20px);
+  }
+  & h1 {
+    font-size: min(6.77vw, 104px);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+  }
+  & h1 span {
+    display: block;
+    font-size: min(4.31vw, 66px);
+    margin-top: 0.15em;
+    letter-spacing: -0.03em;
+  }
+  & .stroke-gold {
+    color: var(--gold);
+    margin: 12px 0 15px;
+    width: 84%;
+  }
+  & .intro {
+    max-width: 21em;
+    font-size: clamp(18px, 1.66vw, 25.5px);
+    margin-bottom: 1.35em;
+    color: #18294a;
+  }
+  & .learn-copy .action {
+    min-height: clamp(48px, 3.9vw, 60px);
+    font-size: min(1.5vw, 23px);
+    padding-inline: min(2.55vw, 39px);
+  }
+  & .learn-copy .quiet {
+    border-width: 2px;
+  }
+  & .learn-paths {
+    width: min(95%, 1456px);
+    margin: auto;
+    padding: clamp(28px, 2.45vw, 38px) 0 clamp(50px, 5.35vw, 82px);
+  }
+  & .learn-paths .grid {
+    gap: clamp(12px, 1.3vw, 20px);
+    margin-top: clamp(26px, 2.65vw, 41px);
+  }
+  & .learn-paths a {
+    position: relative;
+    aspect-ratio: 1.97;
+    border-radius: 24px;
+    padding: 6.8%;
+    transition: transform 0.18s;
+  }
+  & .learn-paths a:hover {
+    transform: translateY(-3px);
+  }
+  & .learn-paths a span {
+    position: absolute;
+    width: 41%;
+    border-radius: 0 0 24px 0;
+    bottom: 6%;
+    right: 3%;
+  }
+  & .learn-paths h3 {
+    position: relative;
+    z-index: 1;
+    font-size: clamp(19px, 2vw, 31px);
+    letter-spacing: -0.045em;
+  }
+  & .learn-paths svg {
+    position: absolute;
+    bottom: 12%;
+    width: 12%;
+    height: auto;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    padding: 1%;
+    stroke-width: 1.5;
+  }
+  & [data-slot="tabs-list"] {
+    height: auto;
+    padding: 0;
+    background: none;
+    border: none;
+    gap: clamp(8px, 1.3vw, 20px);
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  & [data-slot="tabs-trigger"] {
+    border-radius: 999px;
+    border: 1px solid #c6d8f0;
+    background: white;
+    color: var(--foreground);
+    font-weight: 700;
+    font-size: clamp(14px, 1.15vw, 18px);
+    min-height: clamp(44px, 3.3vw, 51px);
+    padding-inline: clamp(16px, 1.6vw, 25px);
+    box-shadow: none;
+  }
+  & [data-slot="tabs-trigger"][data-active] {
+    background: var(--primary);
+    color: white;
+    border-color: transparent;
+  }
+  & .series-card {
+    font-size: clamp(16px, 1.28vw, 20px);
+    padding: clamp(20px, 1.95vw, 30px);
+    min-height: clamp(295px, 22.45vw, 345px);
+  }
+  & .series-card :is(h3, strong) {
+    font-size: clamp(22px, 1.78vw, 28px);
+  }
+  & .series-card h3 {
+    line-height: 1.15;
+  }
+  & .series-card p.text-sm {
+    font-size: clamp(14px, 1.15vw, 18px);
+  }
+  & .steps {
+    position: relative;
+    isolation: isolate;
+  }
+  & .steps:before {
+    content: "";
+    position: absolute;
+    top: min(5vw, 76px);
+    left: 12%;
+    right: 12%;
+    border-top: 3px dashed #a6c5ff;
+    z-index: -1;
+  }
+  & .scoreboard {
+    font-size: clamp(14px, 1.05vw, 16px);
+  }
+  & .scoreboard .grid > :is(div, section) {
+    border: 1px solid var(--border);
+    background: white;
+    border-radius: 17px;
+    padding: clamp(15px, 1.23vw, 19px);
+  }
+  & .scoreboard .grid > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 144px;
+  }
+  & .scoreboard strong {
+    display: block;
+    font-size: clamp(26px, 2vw, 32px);
+  }
+  & #faculty article {
+    font-size: clamp(14px, 1.1vw, 17px);
+  }
+  & [data-slot="accordion"] {
+    gap: 0;
+  }
+  & [data-slot="accordion-item"] {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  & [data-slot="accordion-trigger"] {
+    font: 700 clamp(17px, 1.4vw, 22px)/1.4 var(--font-dm);
+    padding: 1.3em 0;
+    color: var(--foreground);
+    letter-spacing: 0;
+  }
+  & [data-slot="accordion-trigger"] span {
+    display: none;
+  }
+  & [data-slot="accordion-trigger"]:after {
+    content: "+";
+    color: var(--primary);
+    font-size: 1.2em;
+  }
+  & [data-slot="accordion-trigger"][aria-expanded="true"]:after {
+    content: "−";
+  }
+  & [data-slot="accordion-content"] {
+    font-size: inherit;
+    color: var(--muted-foreground);
+  }
+  & .callback label {
+    font-size: clamp(15px, 1.15vw, 18px);
+    font-weight: 700;
+  }
+  & .callback :is(input, textarea, [data-slot="select-trigger"]) {
+    font-weight: 400;
+    font-size: 16px;
+    margin-top: 7px;
+    border: 1px solid var(--input);
+    border-radius: 12px;
+    min-height: 52px;
+  }
+  & .callback textarea {
+    min-height: 90px;
+  }
+}
+.lg-students {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 60%,
+    9% 48%,
+    9% 30%,
+    2% 28%,
+    2% 0
+  );
+}
+
+@media (max-width: 1023px) {
+  [data-page="home"] main {
+    & .learn-hero {
+      display: flex;
+      flex-direction: column;
+      padding: 40px 5% 0;
+      gap: 22px;
+    }
+    & .learn-copy {
+      width: min(100%, 590px);
+    }
+    & .learn-copy .kicker {
+      gap: 10px;
+      font-size: clamp(11px, 3vw, 16px);
+      letter-spacing: 0.09em;
+    }
+    & .learn-copy .kicker:before {
+      width: 24px;
+    }
+    & h1 {
+      font-size: clamp(40px, 11.8vw, 86px);
+    }
+    & h1 span {
+      font-size: clamp(26px, 7.55vw, 52px);
+    }
+    & .learn-copy .action {
+      font-size: 16px;
+      padding-inline: 22px;
+    }
+    & .lg-students {
+      max-width: 690px;
+    }
+    & .learn-paths {
+      width: 90%;
+    }
+    & .learn-paths h3 {
+      font-size: clamp(17px, 4vw, 30px);
+    }
+    & .learn-paths a {
+      border-radius: 17px;
+    }
+    & .steps:before {
+      display: none;
+    }
+  }
+}
+@media (max-width: 600px) {
+  [data-page="home"] main {
+    & .learn-copy .action {
+      width: 100%;
+    }
+    & .learn-paths a {
+      aspect-ratio: 1.32;
+      padding: 10% 8%;
+    }
+    & .learn-paths svg {
+      width: 20%;
+      border-width: 1.5px;
+      bottom: 10%;
+    }
+    & .learn-paths a span {
+      width: 46%;
+      border-radius: 0 0 14px 0;
+      bottom: 5%;
+    }
+    & .learn-paths a:last-child span {
+      width: 37%;
+    }
+    & .learn-paths a:last-child h3 {
+      font-size: 16px;
+    }
+    & .steps h3 {
+      font-size: 17px;
+    }
+    & .steps li {
+      padding-inline: 5px;
+    }
+    & .callback {
+      min-width: 0;
+    }
+    & #faculty h3 {
+      font-size: 16px;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="future-scholar"] * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.learn-art {
+  background-image: var(--art-wide);
+}
+@media (max-width: 600px) {
+  .learn-art {
+    background-image: var(--art-phone);
+  }
+}

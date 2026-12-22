@@ -122,12 +122,12 @@ export function SignUpFormCore({ isMobile }: SignUpFormCoreProps) {
 
       {devVerificationUrl && (
         <div className="space-y-2 rounded-md border border-blue-200 bg-blue-50/90 p-4 text-xs dark:border-blue-900/50 dark:bg-blue-950/40">
-          <p className="font-bold text-[#2A6AED] dark:text-blue-400">
+          <p className="font-bold text-primary dark:text-blue-400">
             Development Verification Link:
           </p>
           <a
             href={devVerificationUrl}
-            className="font-mono text-xs break-all text-[#2A6AED] underline dark:text-blue-300"
+            className="font-mono text-xs break-all text-primary underline dark:text-blue-300"
           >
             {devVerificationUrl}
           </a>
@@ -136,7 +136,7 @@ export function SignUpFormCore({ isMobile }: SignUpFormCoreProps) {
               <Button
                 size="sm"
                 type="button"
-                className="h-8 rounded-md bg-[#2A6AED] text-xs font-semibold text-white hover:bg-[#1E55C7]"
+                className="h-8 rounded-md bg-primary text-xs font-semibold text-primary-foreground hover:bg-primary/90"
               >
                 Verify Email Now
               </Button>
@@ -151,7 +151,7 @@ export function SignUpFormCore({ isMobile }: SignUpFormCoreProps) {
             htmlFor={`name-${isMobile ? "mobile" : "desktop"}`}
             className="text-xs font-bold text-slate-700 dark:text-slate-300"
           >
-            Full Candidate Name
+            Full name
           </Label>
           <Input
             id={`name-${isMobile ? "mobile" : "desktop"}`}
@@ -171,7 +171,7 @@ export function SignUpFormCore({ isMobile }: SignUpFormCoreProps) {
             htmlFor={`email-${isMobile ? "mobile" : "desktop"}`}
             className="text-xs font-bold text-slate-700 dark:text-slate-300"
           >
-            Official Email Address
+            Email address
           </Label>
           <Input
             id={`email-${isMobile ? "mobile" : "desktop"}`}
@@ -209,7 +209,7 @@ export function SignUpFormCore({ isMobile }: SignUpFormCoreProps) {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute top-1/2 right-2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 hover:bg-blue-50 hover:text-[#1E55C7] dark:hover:bg-blue-950/50 dark:hover:text-blue-200"
+                className="absolute top-1/2 right-2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 hover:bg-blue-50 hover:text-primary dark:hover:bg-blue-950/50 dark:hover:text-blue-200"
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
                 {showPassword ? (
@@ -226,7 +226,7 @@ export function SignUpFormCore({ isMobile }: SignUpFormCoreProps) {
               htmlFor={`confirm-password-${isMobile ? "mobile" : "desktop"}`}
               className="text-xs font-bold text-slate-700 dark:text-slate-300"
             >
-              Confirm Password
+              Confirm password
             </Label>
             <Input
               id={`confirm-password-${isMobile ? "mobile" : "desktop"}`}
@@ -254,7 +254,7 @@ export function SignUpFormCore({ isMobile }: SignUpFormCoreProps) {
             </>
           ) : (
             <>
-              Create Candidate Account
+              Create account
               <ArrowRight className="ml-2 h-4 w-4" />
             </>
           )}
@@ -265,7 +265,7 @@ export function SignUpFormCore({ isMobile }: SignUpFormCoreProps) {
         Already registered?{" "}
         <Link
           href="/signin"
-          className="font-bold text-[#2A6AED] hover:underline dark:text-blue-400"
+          className="font-bold text-primary hover:underline dark:text-blue-400"
         >
           Sign in here
         </Link>

@@ -1,107 +1,98 @@
-import Image from "next/image"
 import Link from "next/link"
-import {
-  ArrowRight,
-  Clock3,
-  ShieldCheck,
-  TrendingUp,
-  Trophy,
-} from "lucide-react"
-
-import { Button } from "@/components/ui/button"
-import { BRAND_CONFIG } from "@/lib/brand"
-
-const benefits = [
-  {
-    icon: ShieldCheck,
-    title: "A private student workspace",
-    copy: "Your enrolled test series, question paper downloads, and progress stay inside your student account.",
-  },
-  {
-    icon: Trophy,
-    title: "Visible progression",
-    copy: "See the strengths to keep, the conceptual gaps to close, and your next practice step across boards and entrance exams.",
-  },
-  {
-    icon: Clock3,
-    title: "A deliberate rhythm",
-    copy: "Combine free & paid question papers with timed tests and a 3-attempt policy to build exam consistency.",
-  },
-]
-
 export function ProgressSection() {
   return (
-    <section className="border-b border-blue-100 bg-white py-16 sm:py-20 lg:py-28">
-      <div className="landing-width">
-        <div className="ui-ink-surface relative overflow-hidden rounded-md p-6 sm:p-10 lg:p-14">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full border-[28px] border-white/[0.04]"
-          />
-
-          <div className="relative grid items-center gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
+    <section className="learn-band bg-foreground text-white">
+      <div className="wrap grid items-center gap-10 lg:grid-cols-[.62fr_1fr]">
+        <div>
+          <p className="kicker text-[var(--gold)]!">Student dashboard</p>
+          <h2 className="feature-heading">Understand your performance.</h2>
+          <p className="my-8 text-blue-100">
+            See how your marks change over time, compare subjects and decide
+            what to practise next.
+          </p>
+          <Link
+            className="action bg-[var(--gold)]! text-foreground! hover:brightness-95"
+            href="/tests"
+          >
+            Explore Test Series →
+          </Link>
+        </div>
+        <div className="scoreboard rounded-[28px] border-6 border-[#4b6081] bg-muted p-4 text-foreground md:p-6">
+          <div className="section-title mb-5">
+            <h3>Class 10 · My performance</h3>
+            <span className="rounded-full bg-secondary px-4 py-2 text-sm font-bold text-primary">
+              Demo data
+            </span>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <h2 className="max-w-md font-heading text-3xl font-extrabold tracking-[-0.03em] text-white sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]">
-                A calmer way to master school &amp; entrance exams.
-              </h2>
-              <p className="mt-5 max-w-md text-base leading-7 text-slate-300">
-                Your preparation with {BRAND_CONFIG.instituteName} should leave
-                you with a clear next step — keep free &amp; paid test series,
-                question papers, feedback, and progress in one place.
-              </p>
-
-              <ul className="mt-8 space-y-5">
-                {benefits.map(({ icon: Icon, title, copy }) => (
-                  <li key={title} className="flex gap-4">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-white/10 text-[#7FB0FF] ring-1 ring-white/10">
-                      <Icon aria-hidden="true" className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <h3 className="font-heading text-base font-bold text-white">
-                        {title}
-                      </h3>
-                      <p className="mt-0.5 max-w-sm text-sm leading-6 text-slate-300">
-                        {copy}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-
-              <Link href="/signup" className="mt-9 inline-flex">
-                <Button className="h-12 rounded-md bg-[#2A6AED] px-6 font-bold text-white shadow-sm hover:bg-[#1E55C7]">
-                  Start your practice loop
-                  <ArrowRight aria-hidden="true" className="ml-2 h-5 w-5" />
-                </Button>
-              </Link>
-            </div>
-
-            {/* IMAGE — recommended 1200 × 900 px (4:3), PNG/WebP, < 250 KB
-                Suggested content: feedback / progress dashboard screenshot */}
-            <figure className="relative mx-auto w-full max-w-xl lg:max-w-none">
-              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-md border border-white/15 bg-[#162032] shadow-sm">
-                <Image
-                  src="/images/section-4.png"
-                  alt="Question-wise feedback and progress dashboard preview"
-                  width={1200}
-                  height={900}
-                  sizes="(max-width: 1024px) 90vw, 50vw"
-                  className="h-full w-full object-cover object-top"
-                />
+              <div>
+                <b>Overall score</b>
+                <strong>84/100</strong>
+                <b className="text-emerald-800">↗ 6 marks since Test 4</b>
               </div>
-              <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs">
-                <span className="inline-flex items-center gap-2 font-semibold text-slate-300">
-                  <TrendingUp
-                    aria-hidden="true"
-                    className="h-4 w-4 text-emerald-400"
+              <div className="grid aspect-square w-[30%] place-items-center rounded-full bg-[conic-gradient(var(--primary)_84%,var(--secondary)_0)]">
+                <span className="grid size-[80%] place-items-center rounded-full bg-white font-bold">
+                  84%
+                </span>
+              </div>
+            </div>
+            <div>
+              <div>
+                <b>Accuracy</b>
+                <strong>88%</strong>42 of 48 correct
+              </div>
+              <div className="w-[47%]">
+                <b>Score trend</b>
+                <svg viewBox="0 0 148 60" aria-hidden>
+                  <path
+                    d="M3 48L44 37L84 41L144 10"
+                    fill="none"
+                    stroke="var(--primary)"
+                    strokeWidth="4"
                   />
-                  Attempt 2 vs attempt 1
+                  <circle cx="144" cy="10" r="4" fill="var(--primary)" />
+                </svg>
+                <span className="flex justify-between">
+                  Test 1 <span>Test 5</span>
                 </span>
-                <span className="font-bold text-white">
-                  Structure score improving
-                </span>
-              </figcaption>
-            </figure>
+              </div>
+            </div>
+            <section>
+              <b>Subject scores</b>
+              {["Mathematics", "Science", "English"].map((s, i) => (
+                <div key={s} className="mt-4">
+                  <div className="mb-2 flex justify-between">
+                    {s}
+                    <b>{i ? 88 : 76}%</b>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-secondary">
+                    <div
+                      className="h-full bg-primary"
+                      style={{ width: i ? "88%" : "76%" }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </section>
+            <section>
+              <b>Recent test results</b>
+              {[84, 78, 72].map((n, i) => (
+                <div
+                  className="mt-5 flex justify-between border-t pt-5"
+                  key={n}
+                >
+                  Mock test {5 - i}
+                  <b>{n}/100</b>
+                </div>
+              ))}
+            </section>
+          </div>
+          <div className="mt-4 flex flex-wrap justify-between gap-2 rounded-xl bg-[#fff5cb] p-5">
+            <b>Recommended practice</b>Algebra · 10 questions{" "}
+            <Link className="learn-link" href="/tests?q=algebra">
+              Practise →
+            </Link>
           </div>
         </div>
       </div>

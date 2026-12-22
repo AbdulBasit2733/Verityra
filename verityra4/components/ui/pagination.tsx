@@ -190,6 +190,7 @@ export function GlobalPagination({
               }}
             >
               <SelectTrigger
+                aria-label="Rows per page"
                 size="sm"
                 className="h-8 rounded-md border-slate-200 bg-white px-2.5 text-xs dark:border-slate-800 dark:bg-slate-900"
               >

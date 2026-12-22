@@ -9,7 +9,7 @@ import { PublicPageMotion } from "@/components/common/public-page-motion"
 
 export function SiteChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname()
-  const standalonePrefixes = [
+  const accountRoutes = [
     "/signin",
     "/signup",
     "/forgot-password",
@@ -17,6 +17,9 @@ export function SiteChrome({ children }: { children: ReactNode }) {
     "/verify-email",
     "/unauthorized",
     "/suspended",
+  ]
+  const standalonePrefixes = [
+    ...accountRoutes,
     "/admin",
     "/student",
     "/dashboard",
@@ -25,21 +28,24 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   const hasPublicChrome = !standalonePrefixes.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   )
-  const isLandingPage = pathname === "/"
 
+  const account = accountRoutes.includes(pathname)
+  if (!hasPublicChrome && !account) return children
   return (
-    <>
-      {hasPublicChrome && (
-        <Navbar appearance={isLandingPage ? "light" : "default"} />
-      )}
+    <div
+      data-theme="future-scholar"
+      data-page={pathname === "/" ? "home" : account ? "account" : "library"}
+      className="min-h-dvh bg-background text-foreground"
+    >
       {hasPublicChrome ? (
-        <PublicPageMotion key={pathname}>{children}</PublicPageMotion>
+        <>
+          <Navbar />
+          <PublicPageMotion key={pathname}>{children}</PublicPageMotion>
+          <Footer />
+        </>
       ) : (
         children
       )}
-      {hasPublicChrome && (
-        <Footer variant={isLandingPage ? "light" : "default"} />
-      )}
-    </>
+    </div>
   )
 }

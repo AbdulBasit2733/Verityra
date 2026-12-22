@@ -89,7 +89,7 @@ export function SignInFormCore({ isMobile }: SignInFormCoreProps) {
             htmlFor={`email-${isMobile ? "mobile" : "desktop"}`}
             className="text-xs font-bold text-slate-700 dark:text-slate-300"
           >
-            Registered Email
+            Email address
           </Label>
           <Input
             id={`email-${isMobile ? "mobile" : "desktop"}`}
@@ -111,11 +111,11 @@ export function SignInFormCore({ isMobile }: SignInFormCoreProps) {
               htmlFor={`password-${isMobile ? "mobile" : "desktop"}`}
               className="text-xs font-bold text-slate-700 dark:text-slate-300"
             >
-              Account Password
+              Password
             </Label>
             <Link
               href="/forgot-password"
-              className="text-xs font-semibold text-[#2A6AED] hover:underline dark:text-blue-400"
+              className="text-xs font-semibold text-primary hover:underline dark:text-blue-400"
             >
               Forgot password?
             </Link>
@@ -136,7 +136,7 @@ export function SignInFormCore({ isMobile }: SignInFormCoreProps) {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute top-1/2 right-2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 hover:bg-blue-50 hover:text-[#1E55C7] dark:hover:bg-blue-950/50 dark:hover:text-blue-200"
+              className="absolute top-1/2 right-2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 hover:bg-blue-50 hover:text-primary dark:hover:bg-blue-950/50 dark:hover:text-blue-200"
               aria-label={showPassword ? "Hide password" : "Show password"}
             >
               {showPassword ? (
@@ -160,7 +160,7 @@ export function SignInFormCore({ isMobile }: SignInFormCoreProps) {
             </>
           ) : (
             <>
-              Sign In to Workspace
+              Sign in
               <ArrowRight className="ml-2 h-4 w-4" />
             </>
           )}
@@ -171,9 +171,9 @@ export function SignInFormCore({ isMobile }: SignInFormCoreProps) {
         Don&apos;t have an account?{" "}
         <Link
           href="/signup"
-          className="font-bold text-[#2A6AED] hover:underline dark:text-blue-400"
+          className="font-bold text-primary hover:underline dark:text-blue-400"
         >
-          Create candidate account
+          Create account
         </Link>
       </div>
     </div>

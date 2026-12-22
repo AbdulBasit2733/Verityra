@@ -1,16 +1,25 @@
-import { Poppins } from "next/font/google"
+import { Poppins, Plus_Jakarta_Sans, DM_Sans } from "next/font/google"
 import "./globals.css"
-import { ThemeProvider } from "@/components/theme-provider"
 import { AuthProvider } from "@/components/auth-provider"
 import { ConfirmDialogProvider } from "@/components/providers/confirm-dialog-provider"
 import { ErrorDialogProvider } from "@/components/providers/error-dialog-provider"
 import { Toaster } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
-import Script from "next/script"
 import { SiteChrome } from "@/components/common/site-chrome"
 import { BRAND_CONFIG } from "@/lib/brand"
 
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-jakarta",
+  display: "swap",
+})
+const dm = DM_Sans({
+  subsets: ["latin"],
+  variable: "--font-dm",
+  display: "swap",
+})
 const poppins = Poppins({
+  preload: false,
   subsets: ["latin"],
   weight: ["300", "400", "500", "600", "700", "800"],
   variable: "--font-poppins",
@@ -30,27 +39,26 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      suppressHydrationWarning
-      className={cn("antialiased", poppins.variable)}
+      data-scroll-behavior="smooth"
+      className={cn(
+        "antialiased",
+        poppins.variable,
+        jakarta.variable,
+        dm.variable
+      )}
     >
       <body
         suppressHydrationWarning
         className="min-h-screen bg-background font-sans text-foreground"
       >
-        <ThemeProvider>
-          <AuthProvider>
-            <ConfirmDialogProvider>
-              <ErrorDialogProvider>
-                <SiteChrome>{children}</SiteChrome>
-                <Toaster />
-              </ErrorDialogProvider>
-            </ConfirmDialogProvider>
-          </AuthProvider>
-        </ThemeProvider>
-        <Script
-          src="https://checkout.razorpay.com/v1/checkout.js"
-          strategy="afterInteractive"
-        />
+        <AuthProvider>
+          <ConfirmDialogProvider>
+            <ErrorDialogProvider>
+              <SiteChrome>{children}</SiteChrome>
+              <Toaster />
+            </ErrorDialogProvider>
+          </ConfirmDialogProvider>
+        </AuthProvider>
       </body>
     </html>
   )

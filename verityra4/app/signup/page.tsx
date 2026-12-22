@@ -6,7 +6,7 @@ import { SignUpFormCore } from "@/components/auth/signup-form-core"
 export default function SignUpPage() {
   return (
     <AuthShell
-      title="Create Student Account"
+      title="Create your account"
       subtitle="Create your account to access test series, question papers, and practice resources."
       mode="signup"
     >

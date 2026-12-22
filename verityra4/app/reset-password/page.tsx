@@ -13,7 +13,6 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2, ArrowLeft, CheckCircle2, Eye, EyeOff } from "lucide-react"
@@ -76,9 +75,6 @@ function ResetPasswordForm() {
   return (
     <Card className="auth-form-surface p-2 sm:p-4">
       <CardHeader className="space-y-1.5 pb-6">
-        <CardTitle className="text-2xl font-black text-slate-900 dark:text-white">
-          Set New Password
-        </CardTitle>
         <CardDescription className="text-sm text-slate-500 dark:text-slate-300">
           Choose a strong password with letters, numbers, and symbols
         </CardDescription>
@@ -118,8 +114,9 @@ function ResetPasswordForm() {
               />
               <button
                 type="button"
+                aria-label={showPassword ? "Hide password" : "Show password"}
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600"
+                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground hover:text-slate-600"
               >
                 {showPassword ? (
                   <EyeOff className="h-5 w-5" />
@@ -162,7 +159,7 @@ function ResetPasswordForm() {
       <CardFooter className="justify-center pt-2">
         <Link
           href="/signin"
-          className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-[#2A6AED]"
+          className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-primary"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Sign In
@@ -190,12 +187,12 @@ export default function ResetPasswordPage() {
             className="h-11 w-auto object-contain"
           />
         </Link>
-        <h2 className="text-center text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+        <h1 className="text-center text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
           Create a new password
-        </h2>
+        </h1>
       </div>
 
-      <div className="mt-8 px-4 sm:mx-auto sm:w-full sm:max-w-lg sm:px-0">
+      <div className="mx-auto mt-6 w-full max-w-md">
         <Suspense
           fallback={
             <div className="py-12 text-center text-sm text-slate-500">

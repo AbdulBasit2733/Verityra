@@ -1,268 +1,157 @@
 "use client"
-
 import Image from "next/image"
 import Link from "next/link"
 import { useState } from "react"
 import { usePathname } from "next/navigation"
 import { useSession, signOut } from "next-auth/react"
+import { ArrowRight, ChevronDown, Menu } from "lucide-react"
 import {
-  ArrowRight,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  Shield,
-  User,
-  X,
-} from "lucide-react"
-
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet"
 import { BRAND_CONFIG } from "@/lib/brand"
 
-const navigation = [
-  { label: "Test Series", href: "/tests" },
-  { label: "Leaderboard", href: "/leaderboard" },
-  { label: "How It Works", href: "/#how-it-works" },
-  { label: "Resources", href: "/question-papers" },
+import { paths } from "@/lib/learn-paths"
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu"
+const links = [
+  ["Test Series", "/tests"],
+  ["Question Papers", "/question-papers"],
+  ["Leaderboard", "/leaderboard"],
+  ["About Us", "/#about"],
+  ["Contact", "/#contact"],
 ]
-
-export function Navbar({
-  appearance = "default",
-}: {
-  appearance?: "default" | "light"
-}) {
+export function Navbar() {
   const { data: session } = useSession()
+  const admin = session?.user?.role === "ADMIN"
   const pathname = usePathname()
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const isAdmin = session?.user?.role === "ADMIN"
-  const isLightAppearance = appearance === "light"
-
-  const closeMobileMenu = () => setMobileMenuOpen(false)
-
-  async function handleSignOut() {
-    closeMobileMenu()
-    await signOut({ redirect: false })
-    window.location.href = "/"
-  }
-
-  return (
-    <header
-      className={`sticky top-0 z-50 w-full border-b ${isLightAppearance ? "border-slate-200 bg-white" : "border-border bg-background"}`}
+  const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
+  const nav = links.map(([label, url]) => (
+    <Link
+      key={url}
+      prefetch={false}
+      href={url}
+      onClick={close}
+      aria-current={pathname === url ? "page" : undefined}
+      className="flex min-h-11 items-center"
     >
-      <div className="flex h-16 w-full items-center justify-between gap-4 px-5 sm:h-[72px] sm:gap-6 sm:px-8 lg:h-[76px] lg:px-10">
-        <Link
-          href="/"
-          className="group flex shrink-0 items-center"
-          aria-label={`${BRAND_CONFIG.name} home`}
-        >
+      {label}
+    </Link>
+  ))
+  const account = session ? (
+    <>
+      <Link
+        href={admin ? "/admin/profile" : "/student/profile"}
+        onClick={close}
+      >
+        Profile
+      </Link>
+      <button
+        className="min-h-11 cursor-pointer text-left"
+        onClick={() => {
+          close()
+          void signOut({ callbackUrl: "/" })
+        }}
+      >
+        Sign out
+      </button>
+    </>
+  ) : (
+    <Link href="/signin" onClick={close}>
+      Login
+    </Link>
+  )
+  return (
+    <header className="sticky top-0 z-40 border-b bg-white">
+      <div className="mx-auto flex h-16 w-[92%] max-w-[1404px] items-center justify-between gap-2 md:h-20 xl:h-[93px]">
+        <Link href="/" aria-label={BRAND_CONFIG.name + " home"}>
           <Image
             src={BRAND_CONFIG.logo}
+            loading="eager"
+            sizes="(max-width:767px) 112px, 144px"
+            width={132}
+            height={44}
             alt={BRAND_CONFIG.name}
-            width={2172}
-            height={724}
-            priority
-            className="h-9 w-auto object-contain sm:h-10"
+            className="w-[clamp(76px,25vw,112px)] object-contain md:w-42 dark:rounded-md dark:bg-white"
           />
         </Link>
-
         <nav
-          aria-label="Primary navigation"
-          className="hidden items-center gap-1 lg:flex"
+          aria-label="Main"
+          className="site-nav hidden items-center gap-[min(2vw,32px)] text-[clamp(16px,1.2vw,19px)] font-bold xl:flex"
         >
-          {navigation.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              aria-current={pathname === item.href ? "page" : undefined}
-              className={`inline-flex h-11 items-center gap-1 rounded-md px-4 text-[15px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#2A6AED] focus-visible:outline-none ${pathname === item.href ? "bg-blue-50 text-[#1E55C7] dark:bg-blue-950/50 dark:text-blue-200" : isLightAppearance ? "text-slate-700 hover:bg-blue-50 hover:text-[#1E55C7]" : "text-slate-700 hover:bg-blue-50 hover:text-[#1E55C7] dark:text-slate-200 dark:hover:bg-blue-950/50 dark:hover:text-blue-200"}`}
-            >
-              {item.label}
-            </Link>
-          ))}
+          <DropdownMenu>
+            <DropdownMenuTrigger className="flex min-h-11 items-center gap-1">
+              Courses <ChevronDown size={19} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              {paths.map(([name, query]) => (
+                <DropdownMenuItem
+                  key={name}
+                  render={<Link href={"/tests?" + query} />}
+                  className="min-h-11"
+                >
+                  {name}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {nav}
         </nav>
-
-        <div className="hidden items-center gap-3 lg:flex">
-          {session ? (
-            <div className="flex items-center gap-3">
-              <Link href={isAdmin ? "/admin" : "/student/dashboard"}>
-                <Button
-                  variant="outline"
-                  className="h-11 rounded-md border-border px-4 font-bold text-slate-700 hover:border-[#2A6AED] hover:bg-blue-50 hover:text-[#1E55C7] dark:text-slate-100 dark:hover:bg-blue-950/50"
-                >
-                  {isAdmin ? (
-                    <Shield
-                      aria-hidden="true"
-                      className="mr-2 h-4 w-4 text-[#2A6AED]"
-                    />
-                  ) : (
-                    <LayoutDashboard
-                      aria-hidden="true"
-                      className="mr-2 h-4 w-4 text-[#2A6AED]"
-                    />
-                  )}
-                  {isAdmin ? "Admin Panel" : "Dashboard"}
-                </Button>
-              </Link>
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <button
-                      type="button"
-                      className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#2A6AED]"
-                      aria-label="Open account menu"
-                    />
-                  }
-                >
-                  <Avatar className="h-11 w-11 border-2 border-blue-100 transition-colors hover:border-[#2A6AED] dark:border-blue-950">
-                    <AvatarFallback className="bg-blue-50 font-bold text-[#2A6AED] dark:bg-blue-950/70 dark:text-blue-200">
-                      {session.user.name?.slice(0, 2).toUpperCase() || "US"}
-                    </AvatarFallback>
-                  </Avatar>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  className="w-56 rounded-md border-border bg-popover p-1.5"
-                >
-                  <div className="p-2">
-                    <p className="text-sm font-bold text-slate-900 dark:text-white">
-                      {session.user.name}
-                    </p>
-                    <p className="mt-1 truncate text-xs text-slate-500">
-                      {session.user.email}
-                    </p>
-                  </div>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    render={
-                      <Link
-                        href={isAdmin ? "/admin/profile" : "/student/profile"}
-                      />
-                    }
-                  >
-                    <User className="mr-2 h-4 w-4 text-[#2A6AED]" />
-                    Profile Settings
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={handleSignOut}
-                    className="text-red-600 focus:text-red-600"
-                  >
-                    <LogOut className="mr-2 h-4 w-4" />
-                    Sign Out
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          ) : (
-            <>
-              <Link href="/signin">
-                <Button
-                  variant="outline"
-                  className="h-11 rounded-md border-[#2A6AED] px-5 font-bold text-slate-800 hover:bg-blue-50 hover:text-[#1E55C7] dark:text-slate-100 dark:hover:bg-blue-950/50"
-                >
-                  Login
-                </Button>
-              </Link>
-              <Link href="/signup">
-                <Button className="h-11 rounded-md bg-[#2A6AED] px-5 font-bold text-white shadow-xs hover:bg-[#1E55C7]">
-                  Get Started
-                  <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
-                </Button>
-              </Link>
-            </>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2 lg:hidden">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-            className={`h-11 w-11 rounded-md ${isLightAppearance ? "text-slate-800" : "text-slate-800 dark:text-slate-100"}`}
+        <div className="ml-auto flex items-center gap-3 text-sm font-bold xl:ml-0 xl:gap-5 xl:text-lg">
+          <div className="hidden items-center gap-4 xl:flex">{account}</div>
+          <Link
+            className="action min-h-11! gap-1! px-3! text-xs sm:px-6! sm:text-base xl:min-h-13!"
+            href={
+              session
+                ? admin
+                  ? "/admin"
+                  : "/student/dashboard"
+                : "/tests?pricing=FREE"
+            }
           >
-            {mobileMenuOpen ? (
-              <X aria-hidden="true" className="h-5 w-5" />
-            ) : (
-              <Menu aria-hidden="true" className="h-5 w-5" />
-            )}
-          </Button>
+            {session
+              ? admin
+                ? "Admin panel"
+                : "Dashboard"
+              : "Start Free Test"}
+            <ArrowRight size={17} aria-hidden />
+          </Link>
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger
+              aria-label="Open menu"
+              className="grid size-11 place-items-center xl:hidden"
+            >
+              <Menu />
+            </SheetTrigger>
+            <SheetContent
+              aria-describedby={undefined}
+              className="max-w-xs! overflow-y-auto"
+            >
+              <SheetTitle>Menu</SheetTitle>
+              <nav className="mt-6 grid gap-3 text-base font-semibold">
+                <Link href="/#courses" onClick={close}>
+                  Courses
+                </Link>
+                {nav}
+                <hr />
+                {account}
+                {!session && (
+                  <Link href="/signup" onClick={close}>
+                    Create an account
+                  </Link>
+                )}
+              </nav>
+            </SheetContent>
+          </Sheet>
         </div>
       </div>
-
-      {mobileMenuOpen && (
-        <div
-          className={`border-t px-5 py-4 shadow-sm lg:hidden ${isLightAppearance ? "border-slate-200 bg-white" : "border-border bg-background"}`}
-        >
-          <nav aria-label="Mobile navigation" className="grid gap-1">
-            {navigation.map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                onClick={closeMobileMenu}
-                aria-current={pathname === item.href ? "page" : undefined}
-                className={`flex min-h-11 items-center justify-between rounded-md px-3 text-base font-semibold ${pathname === item.href ? "bg-blue-50 text-[#1E55C7] dark:bg-blue-950/50 dark:text-blue-200" : isLightAppearance ? "text-slate-700 hover:bg-blue-50 hover:text-[#1E55C7]" : "text-slate-700 hover:bg-blue-50 hover:text-[#1E55C7] dark:text-slate-200 dark:hover:bg-blue-950/50"}`}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="mt-4 grid gap-2 border-t border-border pt-4">
-            {session ? (
-              <>
-                <Link
-                  href={isAdmin ? "/admin" : "/student/dashboard"}
-                  onClick={closeMobileMenu}
-                >
-                  <Button className="h-11 w-full rounded-md bg-[#2A6AED] font-bold text-white hover:bg-[#1E55C7]">
-                    {isAdmin ? "Admin Panel" : "Student Dashboard"}
-                  </Button>
-                </Link>
-                <Link
-                  href={isAdmin ? "/admin/profile" : "/student/profile"}
-                  onClick={closeMobileMenu}
-                >
-                  <Button
-                    variant="outline"
-                    className="h-11 w-full rounded-md font-bold"
-                  >
-                    Profile Settings
-                  </Button>
-                </Link>
-                <Button
-                  variant="outline"
-                  onClick={handleSignOut}
-                  className="h-11 rounded-md border-red-200 font-bold text-red-600 hover:bg-red-50"
-                >
-                  Sign Out
-                </Button>
-              </>
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <Link href="/signin" onClick={closeMobileMenu}>
-                  <Button
-                    variant="outline"
-                    className="h-11 w-full rounded-md font-bold"
-                  >
-                    Login
-                  </Button>
-                </Link>
-                <Link href="/signup" onClick={closeMobileMenu}>
-                  <Button className="h-11 w-full rounded-md bg-[#2A6AED] font-bold text-white hover:bg-[#1E55C7]">
-                    Get Started
-                  </Button>
-                </Link>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </header>
   )
 }

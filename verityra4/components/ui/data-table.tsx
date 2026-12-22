@@ -126,50 +126,50 @@ function DataTableCommandFilter({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        className={cn(
-          "inline-flex h-9 cursor-pointer items-center justify-between gap-1.5 rounded-md border px-3 text-xs font-semibold shadow-2xs transition-colors outline-none select-none",
-          isActive
-            ? "border-primary/50 bg-primary/10 text-primary hover:bg-primary/15"
-            : "border-border/80 bg-background text-foreground hover:bg-muted/50"
-        )}
-      >
-        <div className="flex items-center gap-1.5 truncate">
-          {Icon && (
-            <Icon
-              className={cn(
-                "h-3.5 w-3.5 shrink-0",
-                isActive ? "text-primary" : "text-muted-foreground"
-              )}
+      <div className="relative inline-flex max-w-full">
+        <PopoverTrigger
+          className={cn(
+            "inline-flex h-9 w-full min-w-0 cursor-pointer items-center justify-between gap-1.5 rounded-md border px-3 text-xs font-semibold shadow-2xs transition-colors outline-none select-none",
+            isActive
+              ? "border-primary/50 bg-primary/10 text-primary hover:bg-primary/15"
+              : "border-border/80 bg-background text-foreground hover:bg-muted/50"
+          )}
+        >
+          <div className="flex items-center gap-1.5 truncate">
+            {Icon && (
+              <Icon
+                className={cn(
+                  "h-3.5 w-3.5 shrink-0",
+                  isActive ? "text-primary" : "text-muted-foreground"
+                )}
+              />
+            )}
+            <span className="font-medium text-muted-foreground">{label}:</span>
+            <span className="truncate font-bold">
+              {isActive ? selectedOption?.label || selectedValue : defaultAll}
+            </span>
+          </div>
+
+          {isActive ? (
+            <span aria-hidden className="w-5 shrink-0" />
+          ) : (
+            <ChevronDown
+              aria-hidden
+              className="size-4 shrink-0 text-muted-foreground"
             />
           )}
-          <span className="text-muted-foreground font-medium">{label}:</span>
-          <span className="truncate font-bold">
-            {isActive ? selectedOption?.label || selectedValue : defaultAll}
-          </span>
-        </div>
-
-        <div className="ml-1 flex shrink-0 items-center gap-1">
-          {isActive ? (
-            <span
-              role="button"
-              tabIndex={0}
-              onClick={handleClear}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  handleClear(e as any)
-                }
-              }}
-              title={`Clear ${label} filter`}
-              className="flex h-4 w-4 items-center justify-center rounded-sm text-primary transition-colors hover:bg-primary/20"
-            >
-              <X className="h-3 w-3" />
-            </span>
-          ) : (
-            <ChevronDown className="h-3 w-3 opacity-60" />
-          )}
-        </div>
-      </PopoverTrigger>
+        </PopoverTrigger>
+        {isActive && (
+          <button
+            type="button"
+            aria-label={"Clear " + label + " filter"}
+            className="absolute inset-y-0 right-0 grid w-9 place-items-center rounded-md text-primary hover:bg-primary/10"
+            onClick={handleClear}
+          >
+            <X aria-hidden className="size-4" />
+          </button>
+        )}
+      </div>
 
       <PopoverContent align="start" className={cn("p-0 shadow-md", width)}>
         <Command>
@@ -215,7 +215,7 @@ function DataTableCommandFilter({
                       onSelect(opt.value)
                       setOpen(false)
                     }}
-                    className="flex items-center justify-between py-1.5 text-xs font-medium cursor-pointer"
+                    className="flex cursor-pointer items-center justify-between py-1.5 text-xs font-medium"
                   >
                     <div className="flex items-center gap-2 truncate">
                       <div
@@ -322,7 +322,7 @@ export function DataTable<T>({
   const [sortDirection, setSortDirection] = React.useState<"asc" | "desc">(
     defaultSortDirection
   )
-  const [currentPage, setCurrentPage] = React.useState(1)
+  const [requestedPage, setCurrentPage] = React.useState(1)
   const [pageSize, setPageSize] = React.useState(defaultPageSize)
 
   // Column visibility state
@@ -468,19 +468,13 @@ export function DataTable<T>({
     })
   }, [filteredData, sortColumn, sortDirection, columns])
 
-  // 3. Paginate sorted rows
+  // Clamp before slicing so a shrinking result set never shows a blank page.
+  const totalPages = Math.max(1, Math.ceil(sortedData.length / pageSize))
+  const currentPage = Math.min(requestedPage, totalPages)
   const paginatedData = React.useMemo(() => {
     const startIndex = (currentPage - 1) * pageSize
     return sortedData.slice(startIndex, startIndex + pageSize)
   }, [sortedData, currentPage, pageSize])
-
-  // Ensure current page is valid when data shrinks
-  React.useEffect(() => {
-    const maxPage = Math.max(1, Math.ceil(sortedData.length / pageSize))
-    if (currentPage > maxPage) {
-      setCurrentPage(maxPage)
-    }
-  }, [sortedData.length, pageSize, currentPage])
 
   const totalCols = (showSerialNumber ? 1 : 0) + visibleColumns.length
 
@@ -537,9 +531,9 @@ export function DataTable<T>({
                 className={cn(
                   "inline-flex h-8 cursor-pointer items-center justify-center rounded-sm px-2.5 text-xs font-semibold transition-colors",
                   viewMode === "grid"
-                    ? "!bg-white !text-[#2A6AED] !shadow-2xs dark:!bg-slate-800 dark:!text-blue-400"
+                    ? "!bg-white !text-primary !shadow-2xs dark:!bg-slate-800 dark:!text-blue-400"
                     : viewMode === "auto"
-                      ? "bg-white text-[#2A6AED] shadow-2xs md:bg-transparent md:text-slate-500 md:shadow-none dark:bg-slate-800 dark:text-blue-400"
+                      ? "bg-white text-primary shadow-2xs md:bg-transparent md:text-muted-foreground md:shadow-none dark:bg-slate-800 dark:text-blue-400"
                       : "text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
                 )}
               >
@@ -555,9 +549,9 @@ export function DataTable<T>({
                 className={cn(
                   "inline-flex h-8 cursor-pointer items-center justify-center rounded-sm px-2.5 text-xs font-semibold transition-colors",
                   viewMode === "table"
-                    ? "!bg-white !text-[#2A6AED] !shadow-2xs dark:!bg-slate-800 dark:!text-blue-400"
+                    ? "!bg-white !text-primary !shadow-2xs dark:!bg-slate-800 dark:!text-blue-400"
                     : viewMode === "auto"
-                      ? "hidden md:inline-flex md:bg-white md:text-[#2A6AED] md:shadow-2xs md:dark:bg-slate-800 md:dark:text-blue-400"
+                      ? "hidden md:inline-flex md:bg-white md:text-primary md:shadow-2xs md:dark:bg-slate-800 md:dark:text-blue-400"
                       : "text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
                 )}
               >
@@ -943,15 +937,15 @@ export function DataTable<T>({
                         className={cn(
                           "inline-flex cursor-pointer items-center gap-1.5 transition-colors select-none hover:text-slate-900 dark:hover:text-slate-100",
                           isSorted &&
-                            "font-bold text-[#2A6AED] dark:text-blue-400"
+                            "font-bold text-primary dark:text-blue-400"
                         )}
                       >
                         <span>{col.header}</span>
                         {isSorted ? (
                           sortDirection === "asc" ? (
-                            <ArrowUp className="h-3.5 w-3.5 text-[#2A6AED] dark:text-blue-400" />
+                            <ArrowUp className="h-3.5 w-3.5 text-primary dark:text-blue-400" />
                           ) : (
-                            <ArrowDown className="h-3.5 w-3.5 text-[#2A6AED] dark:text-blue-400" />
+                            <ArrowDown className="h-3.5 w-3.5 text-primary dark:text-blue-400" />
                           )
                         ) : (
                           <ArrowUpDown className="h-3.5 w-3.5 text-slate-400 opacity-60" />
@@ -1038,7 +1032,7 @@ export function DataTable<T>({
       <div className="border-t border-border px-4 py-3.5 sm:px-5">
         <GlobalPagination
           currentPage={currentPage}
-          totalPages={Math.max(1, Math.ceil(sortedData.length / pageSize))}
+          totalPages={totalPages}
           totalItems={sortedData.length}
           pageSize={pageSize}
           onPageChange={setCurrentPage}

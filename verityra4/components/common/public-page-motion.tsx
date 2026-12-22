@@ -20,7 +20,9 @@ export function PublicPageMotion({ children }: { children: ReactNode }) {
       return () => html.classList.remove("public-motion-enabled")
     }
 
-    const sections = root.querySelectorAll<HTMLElement>("main section")
+    const sections = root.querySelectorAll<HTMLElement>(
+      "main section[data-reveal]"
+    )
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {

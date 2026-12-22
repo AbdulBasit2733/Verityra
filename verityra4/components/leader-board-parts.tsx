@@ -68,6 +68,7 @@ export function RankChip({
           "bg-[var(--score-accent)] text-[var(--score-accent-foreground)]",
           className
         )}
+        role="img"
         aria-label="Rank 1"
       >
         <Trophy className="h-4 w-4" aria-hidden />
@@ -82,9 +83,8 @@ export function RankChip({
           "bg-[var(--line-strong)] text-foreground",
           className
         )}
-        aria-label="Rank 2"
       >
-        2
+        <span className="sr-only">Rank </span>2
       </span>
     )
   }
@@ -96,9 +96,8 @@ export function RankChip({
           "bg-[var(--chart-4)]/25 text-foreground",
           className
         )}
-        aria-label="Rank 3"
       >
-        3
+        <span className="sr-only">Rank </span>3
       </span>
     )
   }

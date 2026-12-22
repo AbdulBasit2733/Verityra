@@ -1,3 +1,4 @@
+import { runLearnGrowTests } from "./learn-grow.test"
 import { runAuthTests } from "./auth.test"
 import { runTestSeriesTests } from "./test-series.test"
 import { runRegistrationTests } from "./registration.test"
@@ -32,6 +33,7 @@ const startTime = Date.now()
 const results: TestResult[] = []
 
 try {
+  results.push(runLearnGrowTests())
   results.push(runAuthTests())
   results.push(runTestSeriesTests())
   results.push(runRegistrationTests())
@@ -49,7 +51,7 @@ try {
   results.push(runMastersAndTestArchitectureTests())
   results.push(runDeletionAndCurriculumTests())
   results.push(runLeaderboardRankingTests())
-} catch (err: any) {
+} catch (err) {
   console.error("FATAL ERROR IN TEST SUITE RUNNER:", err)
   process.exit(1)
 }

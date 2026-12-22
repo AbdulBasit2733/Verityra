@@ -12,7 +12,6 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2, ArrowLeft, CheckCircle2 } from "lucide-react"
@@ -71,26 +70,23 @@ export default function ForgotPasswordPage() {
             className="h-11 w-auto object-contain"
           />
         </Link>
-        <h2 className="text-center text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+        <h1 className="text-center text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
           Reset your password
-        </h2>
+        </h1>
         <p className="mt-2 text-center text-sm text-slate-600 dark:text-slate-300">
           Remember your password?{" "}
           <Link
             href="/signin"
-            className="font-bold text-[#2A6AED] hover:underline"
+            className="font-bold text-primary hover:underline"
           >
             Sign in here
           </Link>
         </p>
       </div>
 
-      <div className="mt-8 px-4 sm:mx-auto sm:w-full sm:max-w-lg sm:px-0">
+      <div className="mx-auto mt-6 w-full max-w-md">
         <Card className="auth-form-surface p-2 sm:p-4">
           <CardHeader className="space-y-1.5 pb-6">
-            <CardTitle className="text-2xl font-black text-slate-900 dark:text-white">
-              Forgot Password
-            </CardTitle>
             <CardDescription className="text-sm text-slate-500 dark:text-slate-300">
               Enter your registered email address to receive password reset
               instructions
@@ -112,12 +108,12 @@ export default function ForgotPasswordPage() {
 
             {devResetUrl && (
               <div className="space-y-1.5 rounded-md border border-blue-200 bg-blue-50/80 p-4 text-xs">
-                <p className="font-bold text-[#2A6AED]">
+                <p className="font-bold text-primary">
                   Development Reset Link:
                 </p>
                 <Link
                   href={devResetUrl}
-                  className="font-mono text-xs break-all text-[#2A6AED] underline"
+                  className="font-mono text-xs break-all text-primary underline"
                 >
                   {devResetUrl}
                 </Link>
@@ -159,7 +155,7 @@ export default function ForgotPasswordPage() {
           <CardFooter className="justify-center pt-2">
             <Link
               href="/signin"
-              className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-[#2A6AED]"
+              className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-primary"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Back to Sign In

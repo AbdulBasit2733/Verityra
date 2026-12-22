@@ -4,12 +4,11 @@ import { Suspense } from "react"
 import { AuthShell } from "@/components/layout/auth/auth-shell"
 import { SignInFormCore } from "@/components/auth/signin-form-core"
 import { Loader2 } from "lucide-react"
-import { BRAND_CONFIG } from "@/lib/brand"
 
 export default function SignInPage() {
   return (
     <AuthShell
-      title={`Sign In to ${BRAND_CONFIG.name}`}
+      title="Welcome back"
       subtitle="Sign in to continue your practice, review feedback, and track your progress."
       mode="signin"
     >

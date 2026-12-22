@@ -10,6 +10,8 @@ export function AuthPageFrame({
   className?: string
 }) {
   return (
-    <div className={cn("auth-page-shell relative", className)}>{children}</div>
+    <main className={cn("auth-page-shell relative", className)}>
+      {children}
+    </main>
   )
 }
