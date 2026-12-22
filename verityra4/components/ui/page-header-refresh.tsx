@@ -21,6 +21,7 @@ export function PageHeaderRefreshButton() {
   return (
     <Button
       type="button"
+      aria-label="Refresh"
       variant="outline"
       size="sm"
       onClick={handleRefresh}
@@ -33,7 +34,7 @@ export function PageHeaderRefreshButton() {
           isRefreshing && "animate-spin"
         )}
       />
-      Refresh
+      <span data-refresh-label>Refresh</span>
     </Button>
   )
 }

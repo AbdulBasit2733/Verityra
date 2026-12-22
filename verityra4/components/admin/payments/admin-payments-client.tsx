@@ -36,12 +36,7 @@ import {
   Copy,
   CreditCard,
   FileCheck2,
-  History,
-  Loader2,
   RefreshCw,
-  RotateCcw,
-  ShieldCheck,
-  XCircle,
 } from "lucide-react"
 import {
   AdminPaymentRow,
@@ -54,8 +49,7 @@ export function AdminPaymentsClient({
   initialPayments: AdminPaymentRow[]
 }) {
   const { showError } = useGlobalError()
-  const [payments, setPayments] =
-    React.useState<AdminPaymentRow[]>(initialPayments)
+  const payments = initialPayments
   const [reconciling, setReconciling] = React.useState(false)
 
   // Compute KPI Metrics
@@ -342,11 +336,7 @@ export function AdminPaymentsClient({
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <PageHeader
-        icon={CreditCard}
-        title="Student Payments & Revenue Ledger"
-        subtitle="Viewing: Real-Time Razorpay Captured Orders, 7-Day Refund Queue & Transaction Logs"
-      >
+      <PageHeader icon={CreditCard} title="Payments">
         <Button
           type="button"
           variant="outline"
@@ -396,6 +386,7 @@ export function AdminPaymentsClient({
 
       {/* Unified Table Master Container */}
       <DataTable
+        compact
         data={payments}
         columns={columns}
         keyExtractor={(p) => p.id}
@@ -405,7 +396,7 @@ export function AdminPaymentsClient({
         dateFilterLabel="Payment Date"
         defaultSortColumn="createdAt"
         defaultSortDirection="desc"
-        defaultPageSize={10}
+        defaultPageSize={25}
         showSerialNumber={true}
         renderCard={(p, idx, serialNumber) => (
           <div className="flex flex-col justify-between space-y-3 rounded-md border border-border bg-background p-4 shadow-none sm:p-5">

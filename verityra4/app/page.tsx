@@ -10,7 +10,7 @@ export const revalidate = 300
 export default async function HomePage() {
   const { items, demo } = await publicCatalog()
   return (
-    <main id="main-content">
+    <main id="main-content" data-page="home">
       <HeroSection />
       <ExamPathsSection />
       <FeaturedTests items={items} demo={demo} />

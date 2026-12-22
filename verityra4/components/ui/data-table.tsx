@@ -60,6 +60,7 @@ import { cn } from "@/lib/utils"
 export interface DataTableColumn<T> {
   id: string
   header: string
+  mobileSummary?: (row: T) => React.ReactNode
   accessor?: (row: T) => React.ReactNode
   cell?: (row: T) => React.ReactNode
   sortable?: boolean
@@ -254,6 +255,12 @@ function DataTableCommandFilter({
   )
 }
 
+function subscribeNarrow(update: () => void) {
+  const media = window.matchMedia("(max-width:767px)")
+  media.addEventListener("change", update)
+  return () => media.removeEventListener("change", update)
+}
+
 export interface DataTableProps<T> {
   data: T[]
   columns: DataTableColumn<T>[]
@@ -264,6 +271,12 @@ export interface DataTableProps<T> {
   dateFilterLabel?: string
   defaultSortColumn?: string
   defaultSortDirection?: "asc" | "desc"
+  compact?: boolean
+  serverPage?: {
+    page: number
+    total: number
+    onChange: (page: number, size: number) => void
+  }
   defaultPageSize?: number
   showSerialNumber?: boolean
   emptyTitle?: string
@@ -287,6 +300,8 @@ export function DataTable<T>({
   dateFilterLabel = "Filter by date",
   defaultSortColumn,
   defaultSortDirection = "desc",
+  compact = false,
+  serverPage,
   defaultPageSize = 10,
   showSerialNumber = true,
   emptyTitle = "No matching records found",
@@ -299,9 +314,16 @@ export function DataTable<T>({
   gridClassName,
   tableClassName,
 }: DataTableProps<T>) {
-  const [viewMode, setViewMode] = React.useState<"auto" | "table" | "grid">(
+  const [showFilters, setShowFilters] = React.useState(false)
+  const narrow = React.useSyncExternalStore(
+    subscribeNarrow,
+    () => window.matchMedia("(max-width:767px)").matches,
+    () => false
+  )
+  const [chosenMode, setViewMode] = React.useState<"auto" | "table" | "grid">(
     defaultViewMode
   )
+  const viewMode = compact && narrow ? "auto" : chosenMode
   const [searchQuery, setSearchQuery] = React.useState("")
   const [activeFilters, setActiveFilters] = React.useState<
     Record<string, string>
@@ -337,8 +359,9 @@ export function DataTable<T>({
   })
 
   const visibleColumns = React.useMemo(() => {
+    if (compact && narrow) return columns
     return columns.filter((col) => columnVisibility[col.id] !== false)
-  }, [columns, columnVisibility])
+  }, [columns, columnVisibility, compact, narrow])
 
   const handleSort = (colId: string) => {
     if (sortColumn === colId) {
@@ -469,17 +492,22 @@ export function DataTable<T>({
   }, [filteredData, sortColumn, sortDirection, columns])
 
   // Clamp before slicing so a shrinking result set never shows a blank page.
-  const totalPages = Math.max(1, Math.ceil(sortedData.length / pageSize))
-  const currentPage = Math.min(requestedPage, totalPages)
+  const totalPages = Math.max(
+    1,
+    Math.ceil((serverPage?.total ?? sortedData.length) / pageSize)
+  )
+  const currentPage = serverPage?.page ?? Math.min(requestedPage, totalPages)
   const paginatedData = React.useMemo(() => {
+    if (serverPage) return sortedData
     const startIndex = (currentPage - 1) * pageSize
     return sortedData.slice(startIndex, startIndex + pageSize)
-  }, [sortedData, currentPage, pageSize])
+  }, [sortedData, currentPage, pageSize, serverPage])
 
   const totalCols = (showSerialNumber ? 1 : 0) + visibleColumns.length
 
   return (
     <div
+      data-admin-grid={compact || undefined}
       className={cn(
         "overflow-hidden rounded-md border border-border bg-card shadow-none",
         className
@@ -492,32 +520,41 @@ export function DataTable<T>({
       ========================================================================= */}
       <div className="space-y-3 border-b border-border p-4 sm:p-5">
         {/* Tier 1: Search & Right Tools */}
-        <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
-          <div className="relative max-w-2xl flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <Input
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value)
-                setCurrentPage(1)
-              }}
-              placeholder={searchPlaceholder}
-              className="h-10 rounded-md border-border bg-muted/50 pr-9 pl-10 text-xs shadow-none focus-visible:border-primary focus-visible:ring-primary/20 sm:text-sm"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery("")
+        <div
+          className={
+            serverPage
+              ? "hidden md:flex"
+              : "flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center"
+          }
+        >
+          {!serverPage && (
+            <div className="relative max-w-2xl flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value)
                   setCurrentPage(1)
                 }}
-                aria-label="Clear search query"
-                className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
+                aria-label={searchPlaceholder}
+                placeholder={searchPlaceholder}
+                className="h-10 rounded-md border-border bg-muted/50 pr-9 pl-10 text-xs shadow-none focus-visible:border-primary focus-visible:ring-primary/20 sm:text-sm"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("")
+                    setCurrentPage(1)
+                  }}
+                  aria-label="Clear search query"
+                  className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          )}
 
           <div className="hidden shrink-0 items-center justify-end gap-2 md:flex">
             {/* View Mode Switcher: [ ▦ Grid | ▤ Table ] */}
@@ -563,163 +600,183 @@ export function DataTable<T>({
             {/* Columns (N/N) Dropdown Selector (Table view only) */}
             {viewMode !== "grid" && (
               <DropdownMenu>
-              <DropdownMenuTrigger className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-semibold text-foreground shadow-none transition-colors outline-none hover:bg-muted sm:h-10 sm:gap-2 sm:px-3.5">
-                <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500" />
-                <span className="hidden sm:inline">
-                  Columns ({visibleColumns.length}/{columns.length})
-                </span>
-                <span className="text-[11px] sm:hidden">
-                  ({visibleColumns.length})
-                </span>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
-                <DropdownMenuLabel className="text-[11px] font-bold text-slate-400">
-                  Toggle Columns
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {columns.map((col) => {
-                  const isVisible = columnVisibility[col.id] !== false
-                  return (
-                    <DropdownMenuCheckboxItem
-                      key={col.id}
-                      checked={isVisible}
-                      onCheckedChange={(checked) => {
-                        setColumnVisibility((prev) => ({
-                          ...prev,
-                          [col.id]: !!checked,
-                        }))
-                      }}
-                      className="text-xs font-medium"
-                    >
-                      {col.header}
-                    </DropdownMenuCheckboxItem>
-                  )
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
+                <DropdownMenuTrigger className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-semibold text-foreground shadow-none transition-colors outline-none hover:bg-muted sm:h-10 sm:gap-2 sm:px-3.5">
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500" />
+                  <span className="hidden sm:inline">
+                    Columns ({visibleColumns.length}/{columns.length})
+                  </span>
+                  <span className="text-[11px] sm:hidden">
+                    ({visibleColumns.length})
+                  </span>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52">
+                  <DropdownMenuLabel className="text-[11px] font-bold text-slate-400">
+                    Toggle Columns
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {columns.map((col) => {
+                    const isVisible = columnVisibility[col.id] !== false
+                    return (
+                      <DropdownMenuCheckboxItem
+                        key={col.id}
+                        disabled={
+                          compact && isVisible && visibleColumns.length === 1
+                        }
+                        checked={isVisible}
+                        onCheckedChange={(checked) => {
+                          setColumnVisibility((prev) => ({
+                            ...prev,
+                            [col.id]: !!checked,
+                          }))
+                        }}
+                        className="text-xs font-medium"
+                      >
+                        {col.header}
+                      </DropdownMenuCheckboxItem>
+                    )
+                  })}
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
 
             {toolbarActions}
           </div>
         </div>
 
+        {compact && (filters.length > 0 || dateAccessor) && (
+          <Button
+            type="button"
+            variant="outline"
+            aria-expanded={showFilters}
+            onClick={() => setShowFilters(!showFilters)}
+          >
+            {serverPage ? "Filter this page" : "Filters"}
+          </Button>
+        )}
         {/* Tier 2: Wrapping Filter Strip */}
-        {(filters.length > 0 || dateAccessor || hasActiveControls) && (
-          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800/80">
-            {/* Dropdown & Command Popover Filters */}
-            {filters.map((filter) => {
-              const currentVal = activeFilters[filter.id] || "ALL"
+        {(!compact || showFilters) &&
+          (filters.length > 0 || dateAccessor || hasActiveControls) && (
+            <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800/80">
+              {/* Dropdown & Command Popover Filters */}
+              {filters.map((filter) => {
+                const currentVal = activeFilters[filter.id] || "ALL"
 
-              if (filter.searchable) {
-                return (
-                  <DataTableCommandFilter
-                    key={filter.id}
-                    label={filter.label}
-                    icon={filter.icon}
-                    options={filter.options}
-                    selectedValue={currentVal}
-                    onSelect={(val) => handleFilterChange(filter.id, val)}
-                    placeholder={filter.searchPlaceholder}
-                    allLabel={filter.allLabel}
-                    width={filter.width}
-                  />
+                if (filter.searchable) {
+                  return (
+                    <DataTableCommandFilter
+                      key={filter.id}
+                      label={filter.label}
+                      icon={filter.icon}
+                      options={filter.options}
+                      selectedValue={currentVal}
+                      onSelect={(val) => handleFilterChange(filter.id, val)}
+                      placeholder={filter.searchPlaceholder}
+                      allLabel={filter.allLabel}
+                      width={filter.width}
+                    />
+                  )
+                }
+
+                const activeOption = filter.options.find(
+                  (o) => o.value === currentVal
                 )
-              }
+                const isFiltered = currentVal !== "ALL"
+                const FilterIcon = filter.icon || Filter
 
-              const activeOption = filter.options.find(
-                (o) => o.value === currentVal
-              )
-              const isFiltered = currentVal !== "ALL"
-              const FilterIcon = filter.icon || Filter
-
-              return (
-                <DropdownMenu key={filter.id}>
-                  <DropdownMenuTrigger
-                    className={cn(
-                      "inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border px-3 text-xs font-semibold shadow-2xs transition-colors outline-none",
-                      isFiltered
-                        ? "border-primary/30 bg-secondary text-secondary-foreground"
-                        : "border-border bg-background text-foreground hover:bg-muted"
-                    )}
-                  >
-                    <FilterIcon className="h-3.5 w-3.5 shrink-0 opacity-70" />
-                    <span>{filter.label}</span>
-                    {isFiltered && activeOption && (
-                      <Badge className="ml-0.5 h-5 rounded-md border-0 bg-primary px-1.5 py-0 text-[10px] font-bold text-primary-foreground">
-                        {activeOption.label}
-                      </Badge>
-                    )}
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-56">
-                    <DropdownMenuLabel className="text-[11px] font-bold text-slate-400">
-                      Filter by {filter.label}
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuRadioGroup
-                      value={currentVal}
-                      onValueChange={(val) =>
-                        handleFilterChange(filter.id, val)
-                      }
+                return (
+                  <DropdownMenu key={filter.id}>
+                    <DropdownMenuTrigger
+                      className={cn(
+                        "inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border px-3 text-xs font-semibold shadow-2xs transition-colors outline-none",
+                        isFiltered
+                          ? "border-primary/30 bg-secondary text-secondary-foreground"
+                          : "border-border bg-background text-foreground hover:bg-muted"
+                      )}
                     >
-                      <DropdownMenuRadioItem
-                        value="ALL"
-                        className="text-xs font-medium"
+                      <FilterIcon className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                      <span>{filter.label}</span>
+                      {isFiltered && activeOption && (
+                        <Badge className="ml-0.5 h-5 rounded-md border-0 bg-primary px-1.5 py-0 text-[10px] font-bold text-primary-foreground">
+                          {activeOption.label}
+                        </Badge>
+                      )}
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-56">
+                      <DropdownMenuLabel className="text-[11px] font-bold text-slate-400">
+                        Filter by {filter.label}
+                      </DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuRadioGroup
+                        value={currentVal}
+                        onValueChange={(val) =>
+                          handleFilterChange(filter.id, val)
+                        }
                       >
-                        All {filter.label}
-                      </DropdownMenuRadioItem>
-                      {filter.options.map((opt) => (
                         <DropdownMenuRadioItem
-                          key={opt.value}
-                          value={opt.value}
+                          value="ALL"
                           className="text-xs font-medium"
                         >
-                          {opt.label}
+                          All {filter.label}
                         </DropdownMenuRadioItem>
-                      ))}
-                    </DropdownMenuRadioGroup>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )
-            })}
+                        {filter.options.map((opt) => (
+                          <DropdownMenuRadioItem
+                            key={opt.value}
+                            value={opt.value}
+                            className="text-xs font-medium"
+                          >
+                            {opt.label}
+                          </DropdownMenuRadioItem>
+                        ))}
+                      </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )
+              })}
 
-            {/* Date Filter Picker */}
-            {dateAccessor && (
-              <DateFilterPicker
-                value={dateFilter}
-                onChange={(next) => {
-                  setDateFilter(next)
-                  setCurrentPage(1)
-                }}
-                placeholder={dateFilterLabel}
-              />
-            )}
+              {/* Date Filter Picker */}
+              {dateAccessor && (
+                <DateFilterPicker
+                  value={dateFilter}
+                  onChange={(next) => {
+                    setDateFilter(next)
+                    setCurrentPage(1)
+                  }}
+                  placeholder={dateFilterLabel}
+                />
+              )}
 
-            {/* Reset Filters Action */}
-            {hasActiveControls && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={resetAllFilters}
-                className="h-9 rounded-md px-2.5 text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
-              >
-                <RotateCcw className="mr-1 h-3.5 w-3.5" />
-                Reset
-              </Button>
-            )}
-          </div>
-        )}
+              {/* Reset Filters Action */}
+              {hasActiveControls && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={resetAllFilters}
+                  className="h-9 rounded-md px-2.5 text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
+                >
+                  <RotateCcw className="mr-1 h-3.5 w-3.5" />
+                  Reset
+                </Button>
+              )}
+            </div>
+          )}
 
         {/* Tier 3: Active Filter Chips & Results Count */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-slate-100 pt-2 sm:pt-2.5 dark:border-slate-800/80">
+        <div
+          hidden={compact && !hasActiveControls}
+          className="flex flex-col items-start justify-between gap-2 border-t border-slate-100 pt-2 sm:flex-row sm:items-center sm:pt-2.5 dark:border-slate-800/80"
+        >
           <div className="flex flex-wrap items-center gap-1.5">
             {hasActiveControls && (
               <>
-                <span className="text-[11px] font-semibold text-muted-foreground mr-0.5">
+                <span className="mr-0.5 text-[11px] font-semibold text-muted-foreground">
                   Filtered by:
                 </span>
                 {searchQuery.trim().length > 0 && (
-                  <Badge variant="secondary" className="text-[10px] gap-1 pl-2 pr-1 py-0.5">
+                  <Badge
+                    variant="secondary"
+                    className="gap-1 py-0.5 pr-1 pl-2 text-[10px]"
+                  >
                     Query: &quot;{searchQuery}&quot;
                     <button
                       type="button"
@@ -727,7 +784,7 @@ export function DataTable<T>({
                         setSearchQuery("")
                         setCurrentPage(1)
                       }}
-                      className="hover:text-foreground cursor-pointer"
+                      className="cursor-pointer hover:text-foreground"
                     >
                       <X className="h-2.5 w-2.5" />
                     </button>
@@ -741,13 +798,13 @@ export function DataTable<T>({
                     <Badge
                       key={f.id}
                       variant="secondary"
-                      className="text-[10px] gap-1 pl-2 pr-1 py-0.5"
+                      className="gap-1 py-0.5 pr-1 pl-2 text-[10px]"
                     >
                       {f.label}: {opt?.label || val}
                       <button
                         type="button"
                         onClick={() => handleFilterChange(f.id, "ALL")}
-                        className="hover:text-foreground cursor-pointer"
+                        className="cursor-pointer hover:text-foreground"
                       >
                         <X className="h-2.5 w-2.5" />
                       </button>
@@ -759,17 +816,18 @@ export function DataTable<T>({
                   variant="ghost"
                   size="sm"
                   onClick={resetAllFilters}
-                  className="h-6 px-1.5 text-[11px] font-bold text-primary hover:underline hover:bg-transparent"
+                  className="h-6 px-1.5 text-[11px] font-bold text-primary hover:bg-transparent hover:underline"
                 >
-                  <RotateCcw className="h-3 w-3 mr-1" /> Reset all
+                  <RotateCcw className="mr-1 h-3 w-3" /> Reset all
                 </Button>
               </>
             )}
           </div>
 
-          <span className="text-[11px] font-medium text-muted-foreground shrink-0 self-end sm:self-center">
-            Showing <strong className="text-foreground">{filteredData.length}</strong> of{" "}
-            <strong>{data.length}</strong> records
+          <span className="shrink-0 self-end text-[11px] font-medium text-muted-foreground sm:self-center">
+            Showing{" "}
+            <strong className="text-foreground">{filteredData.length}</strong>{" "}
+            of <strong>{data.length}</strong> records
           </span>
         </div>
       </div>
@@ -780,251 +838,288 @@ export function DataTable<T>({
           2. Table View (Desktop default or explicit table mode)
       ========================================================================= */}
 
-      {/* 1. CARD GRID VIEW */}
-      <div
-        className={cn(
-          "p-4 sm:p-5",
-          viewMode === "grid"
-            ? "block"
-            : viewMode === "table"
-              ? "hidden"
-              : "block md:hidden"
-        )}
-      >
-        {paginatedData.length === 0 ? (
-          <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 py-10 text-center">
-            <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              {emptyTitle}
-            </p>
-            <p className="text-xs leading-relaxed whitespace-normal text-slate-500 dark:text-slate-400">
-              {emptyDescription}
-            </p>
-            {hasActiveControls ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={resetAllFilters}
-                className="mt-2 h-8 rounded-md px-3 text-xs font-semibold"
-              >
-                <RotateCcw className="mr-1.5 h-3 w-3" />
-                Clear all filters
-              </Button>
-            ) : (
-              emptyAction && <div className="mt-2">{emptyAction}</div>
-            )}
-          </div>
-        ) : (
-          <div
-            className={cn(
-              "grid grid-cols-1 gap-4 sm:grid-cols-2",
-              gridClassName
-            )}
-          >
-            {paginatedData.map((row, index) => {
-              const serialNumber = (currentPage - 1) * pageSize + index + 1
-              if (renderCard) {
-                return (
-                  <React.Fragment key={keyExtractor(row)}>
-                    {renderCard(row, index, serialNumber)}
-                  </React.Fragment>
-                )
-              }
-
-              // Automatic fallback card generator from visible columns
-              const primaryCol = visibleColumns[0]
-              const actionCol = visibleColumns.find(
-                (c) => c.id === "action" || c.id === "actions"
-              )
-              const otherCols = visibleColumns.filter(
-                (c) => c.id !== primaryCol?.id && c.id !== actionCol?.id
-              )
-
-              return (
-                <div
-                  key={keyExtractor(row)}
-                  className="space-y-3 rounded-md border border-border bg-background p-4 shadow-none"
+      {(!compact || narrow || viewMode === "grid") && (
+        <div
+          className={cn(
+            compact && narrow ? "" : "p-4 sm:p-5",
+            viewMode === "grid"
+              ? "block"
+              : viewMode === "table"
+                ? "hidden"
+                : "block md:hidden"
+          )}
+        >
+          {paginatedData.length === 0 ? (
+            <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 py-10 text-center">
+              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                {emptyTitle}
+              </p>
+              <p className="text-xs leading-relaxed whitespace-normal text-slate-500 dark:text-slate-400">
+                {emptyDescription}
+              </p>
+              {hasActiveControls ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={resetAllFilters}
+                  className="mt-2 h-8 rounded-md px-3 text-xs font-semibold"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      {showSerialNumber && (
-                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-slate-100 text-[11px] font-bold text-slate-500 dark:bg-slate-800">
-                          #{serialNumber}
-                        </span>
-                      )}
-                      <div>
-                        {primaryCol?.cell
-                          ? primaryCol.cell(row)
-                          : primaryCol?.accessor
-                            ? primaryCol.accessor(row)
-                            : null}
+                  <RotateCcw className="mr-1.5 h-3 w-3" />
+                  Clear all filters
+                </Button>
+              ) : (
+                emptyAction && <div className="mt-2">{emptyAction}</div>
+              )}
+            </div>
+          ) : (
+            <div
+              className={
+                compact && narrow
+                  ? ""
+                  : cn("grid grid-cols-1 gap-4 sm:grid-cols-2", gridClassName)
+              }
+            >
+              {paginatedData.map((row, index) => {
+                const serialNumber = (currentPage - 1) * pageSize + index + 1
+                if (compact && narrow) {
+                  const primary = visibleColumns[0]
+                  const status = visibleColumns.find(
+                    (c) =>
+                      c !== primary && (c.mobileSummary || c.id === "status")
+                  )
+                  const cell = (c: DataTableColumn<T>) =>
+                    c.cell ? c.cell(row) : c.accessor?.(row)
+                  return (
+                    <details key={keyExtractor(row)} data-admin-record>
+                      <summary>
+                        <div className="min-w-0 flex-1">
+                          {primary && cell(primary)}
+                        </div>
+                        {status &&
+                          (status.mobileSummary
+                            ? status.mobileSummary(row)
+                            : cell(status))}
+                        <ChevronDown className="size-4 shrink-0" />
+                      </summary>
+                      <dl>
+                        {visibleColumns
+                          .filter(
+                            (c) =>
+                              c !== primary && (c !== status || c.mobileSummary)
+                          )
+                          .map((c) => (
+                            <div key={c.id}>
+                              <dt className="text-xs text-muted-foreground">
+                                {c.header}
+                              </dt>
+                              <dd>{cell(c)}</dd>
+                            </div>
+                          ))}
+                      </dl>
+                    </details>
+                  )
+                }
+                if (renderCard) {
+                  return (
+                    <React.Fragment key={keyExtractor(row)}>
+                      {renderCard(row, index, serialNumber)}
+                    </React.Fragment>
+                  )
+                }
+
+                // Automatic fallback card generator from visible columns
+                const primaryCol = visibleColumns[0]
+                const actionCol = visibleColumns.find(
+                  (c) => c.id === "action" || c.id === "actions"
+                )
+                const otherCols = visibleColumns.filter(
+                  (c) => c.id !== primaryCol?.id && c.id !== actionCol?.id
+                )
+
+                return (
+                  <div
+                    key={keyExtractor(row)}
+                    className="space-y-3 rounded-md border border-border bg-background p-4 shadow-none"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        {showSerialNumber && (
+                          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-slate-100 text-[11px] font-bold text-slate-500 dark:bg-slate-800">
+                            #{serialNumber}
+                          </span>
+                        )}
+                        <div>
+                          {primaryCol?.cell
+                            ? primaryCol.cell(row)
+                            : primaryCol?.accessor
+                              ? primaryCol.accessor(row)
+                              : null}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  {otherCols.length > 0 && (
-                    <div className="grid grid-cols-1 gap-2 border-t border-slate-100 pt-2 text-xs dark:border-slate-800/80">
-                      {otherCols.map((col) => (
-                        <div
-                          key={col.id}
-                          className="flex items-center justify-between gap-2"
-                        >
-                          <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
-                            {col.header}
-                          </span>
-                          <div className="text-right">
-                            {col.cell
-                              ? col.cell(row)
-                              : col.accessor
-                                ? col.accessor(row)
-                                : null}
+                    {otherCols.length > 0 && (
+                      <div className="grid grid-cols-1 gap-2 border-t border-slate-100 pt-2 text-xs dark:border-slate-800/80">
+                        {otherCols.map((col) => (
+                          <div
+                            key={col.id}
+                            className="flex items-center justify-between gap-2"
+                          >
+                            <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+                              {col.header}
+                            </span>
+                            <div className="text-right">
+                              {col.cell
+                                ? col.cell(row)
+                                : col.accessor
+                                  ? col.accessor(row)
+                                  : null}
+                            </div>
                           </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {actionCol && (
-                    <div className="flex items-center justify-end border-t border-slate-100 pt-2 dark:border-slate-800/80">
-                      {actionCol.cell
-                        ? actionCol.cell(row)
-                        : actionCol.accessor
-                          ? actionCol.accessor(row)
-                          : null}
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* 2. TABLE VIEW */}
-      <div
-        className={cn(
-          "overflow-x-auto",
-          viewMode === "table"
-            ? "block"
-            : viewMode === "grid"
-              ? "hidden"
-              : "hidden md:block"
-        )}
-      >
-        <Table className={tableClassName}>
-          <TableHeader className="sticky top-0 z-10">
-            <TableRow className="border-b border-border bg-muted/50 hover:bg-muted/70">
-              {/* Sr. Column Header matching reference screenshots */}
-              {showSerialNumber && (
-                <TableHead className="h-10 w-12 px-3 text-center text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                  Sr.
-                </TableHead>
-              )}
-              {visibleColumns.map((col) => {
-                const isSorted = sortColumn === col.id
-                return (
-                  <TableHead
-                    key={col.id}
-                    className={cn(
-                      "h-10 px-3.5 text-[11px] font-bold text-slate-500 dark:text-slate-400",
-                      col.headerClassName
+                        ))}
+                      </div>
                     )}
-                  >
-                    {col.sortable ? (
-                      <button
-                        type="button"
-                        onClick={() => handleSort(col.id)}
-                        className={cn(
-                          "inline-flex cursor-pointer items-center gap-1.5 transition-colors select-none hover:text-slate-900 dark:hover:text-slate-100",
-                          isSorted &&
-                            "font-bold text-primary dark:text-blue-400"
-                        )}
-                      >
-                        <span>{col.header}</span>
-                        {isSorted ? (
-                          sortDirection === "asc" ? (
-                            <ArrowUp className="h-3.5 w-3.5 text-primary dark:text-blue-400" />
-                          ) : (
-                            <ArrowDown className="h-3.5 w-3.5 text-primary dark:text-blue-400" />
-                          )
-                        ) : (
-                          <ArrowUpDown className="h-3.5 w-3.5 text-slate-400 opacity-60" />
-                        )}
-                      </button>
-                    ) : (
-                      col.header
+
+                    {actionCol && (
+                      <div className="flex items-center justify-end border-t border-slate-100 pt-2 dark:border-slate-800/80">
+                        {actionCol.cell
+                          ? actionCol.cell(row)
+                          : actionCol.accessor
+                            ? actionCol.accessor(row)
+                            : null}
+                      </div>
                     )}
-                  </TableHead>
+                  </div>
                 )
               })}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {paginatedData.length === 0 ? (
-              <TableRow className="hover:bg-transparent">
-                <TableCell
-                  colSpan={totalCols}
-                  className="h-56 text-center align-middle"
-                >
-                  <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 py-8">
-                    <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                      {emptyTitle}
-                    </p>
-                    <p className="text-xs leading-relaxed whitespace-normal text-slate-500 dark:text-slate-400">
-                      {emptyDescription}
-                    </p>
-                    {hasActiveControls ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={resetAllFilters}
-                        className="mt-2 h-8 rounded-md px-3 text-xs font-semibold"
-                      >
-                        <RotateCcw className="mr-1.5 h-3 w-3" />
-                        Clear all filters
-                      </Button>
-                    ) : (
-                      emptyAction && <div className="mt-2">{emptyAction}</div>
-                    )}
-                  </div>
-                </TableCell>
+            </div>
+          )}
+        </div>
+      )}
+      {(!compact || (!narrow && viewMode !== "grid")) && (
+        <div
+          className={cn(
+            "overflow-x-auto",
+            viewMode === "table"
+              ? "block"
+              : viewMode === "grid"
+                ? "hidden"
+                : "hidden md:block"
+          )}
+        >
+          <Table className={tableClassName}>
+            <TableHeader className="sticky top-0 z-10">
+              <TableRow className="border-b border-border bg-muted/50 hover:bg-muted/70">
+                {/* Sr. Column Header matching reference screenshots */}
+                {showSerialNumber && (
+                  <TableHead className="h-10 w-12 px-3 text-center text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                    Sr.
+                  </TableHead>
+                )}
+                {visibleColumns.map((col) => {
+                  const isSorted = sortColumn === col.id
+                  return (
+                    <TableHead
+                      key={col.id}
+                      className={cn(
+                        "h-10 px-3.5 text-[11px] font-bold text-slate-500 dark:text-slate-400",
+                        col.headerClassName
+                      )}
+                    >
+                      {col.sortable ? (
+                        <button
+                          type="button"
+                          onClick={() => handleSort(col.id)}
+                          className={cn(
+                            "inline-flex cursor-pointer items-center gap-1.5 transition-colors select-none hover:text-slate-900 dark:hover:text-slate-100",
+                            isSorted &&
+                              "font-bold text-primary dark:text-blue-400"
+                          )}
+                        >
+                          <span>{col.header}</span>
+                          {isSorted ? (
+                            sortDirection === "asc" ? (
+                              <ArrowUp className="h-3.5 w-3.5 text-primary dark:text-blue-400" />
+                            ) : (
+                              <ArrowDown className="h-3.5 w-3.5 text-primary dark:text-blue-400" />
+                            )
+                          ) : (
+                            <ArrowUpDown className="h-3.5 w-3.5 text-slate-400 opacity-60" />
+                          )}
+                        </button>
+                      ) : (
+                        col.header
+                      )}
+                    </TableHead>
+                  )
+                })}
               </TableRow>
-            ) : (
-              paginatedData.map((row, index) => {
-                const serialNumber = (currentPage - 1) * pageSize + index + 1
-                return (
-                  <TableRow
-                    key={keyExtractor(row)}
-                    className="border-b border-slate-100 transition-colors hover:bg-slate-50/60 dark:border-slate-800/80 dark:hover:bg-slate-800/40"
+            </TableHeader>
+            <TableBody>
+              {paginatedData.length === 0 ? (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell
+                    colSpan={totalCols}
+                    className="h-56 text-center align-middle"
                   >
-                    {showSerialNumber && (
-                      <TableCell className="w-12 px-3 py-2.5 text-center text-xs font-bold text-slate-400 dark:text-slate-500">
-                        {serialNumber}
-                      </TableCell>
-                    )}
-                    {visibleColumns.map((col) => (
-                      <TableCell
-                        key={col.id}
-                        className={cn(
-                          "px-3.5 py-2.5 text-xs",
-                          col.className
-                        )}
-                      >
-                        {col.cell
-                          ? col.cell(row)
-                          : col.accessor
-                            ? col.accessor(row)
-                            : null}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+                    <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 py-8">
+                      <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                        {emptyTitle}
+                      </p>
+                      <p className="text-xs leading-relaxed whitespace-normal text-slate-500 dark:text-slate-400">
+                        {emptyDescription}
+                      </p>
+                      {hasActiveControls ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={resetAllFilters}
+                          className="mt-2 h-8 rounded-md px-3 text-xs font-semibold"
+                        >
+                          <RotateCcw className="mr-1.5 h-3 w-3" />
+                          Clear all filters
+                        </Button>
+                      ) : (
+                        emptyAction && <div className="mt-2">{emptyAction}</div>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                paginatedData.map((row, index) => {
+                  const serialNumber = (currentPage - 1) * pageSize + index + 1
+                  return (
+                    <TableRow
+                      key={keyExtractor(row)}
+                      className="border-b border-slate-100 transition-colors hover:bg-slate-50/60 dark:border-slate-800/80 dark:hover:bg-slate-800/40"
+                    >
+                      {showSerialNumber && (
+                        <TableCell className="w-12 px-3 py-2.5 text-center text-xs font-bold text-slate-400 dark:text-slate-500">
+                          {serialNumber}
+                        </TableCell>
+                      )}
+                      {visibleColumns.map((col) => (
+                        <TableCell
+                          key={col.id}
+                          className={cn("px-3.5 py-2.5 text-xs", col.className)}
+                        >
+                          {col.cell
+                            ? col.cell(row)
+                            : col.accessor
+                              ? col.accessor(row)
+                              : null}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  )
+                })
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      )}
 
       {/* =========================================================================
           GLOBAL PAGINATION FOOTER
@@ -1033,10 +1128,16 @@ export function DataTable<T>({
         <GlobalPagination
           currentPage={currentPage}
           totalPages={totalPages}
-          totalItems={sortedData.length}
+          totalItems={serverPage?.total ?? sortedData.length}
+          pageSizeOptions={compact ? [10, 25, 50] : undefined}
           pageSize={pageSize}
-          onPageChange={setCurrentPage}
+          onPageChange={
+            serverPage
+              ? (page) => serverPage.onChange(page, pageSize)
+              : setCurrentPage
+          }
           onPageSizeChange={(size) => {
+            if (serverPage) return serverPage.onChange(1, size)
             setPageSize(size)
             setCurrentPage(1)
           }}

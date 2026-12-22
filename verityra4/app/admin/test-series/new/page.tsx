@@ -12,15 +12,17 @@ export default async function CreateTestSeriesPage() {
   await requireAdmin("/admin/test-series/new")
 
   const mastersRes = await getMastersOverviewAction()
-  const standards = mastersRes.success && mastersRes.data ? mastersRes.data.standards : []
-  const boards = mastersRes.success && mastersRes.data ? mastersRes.data.boards : []
+  const standards =
+    mastersRes.success && mastersRes.data ? mastersRes.data.standards : []
+  const boards =
+    mastersRes.success && mastersRes.data ? mastersRes.data.boards : []
 
   return (
     <div className="w-full space-y-6">
       <PageHeader
         icon={BookOpen}
-        title="Create Test Series Bundle Master"
-        subtitle="Initialize the master batch container for an academic program. Subject tests (Mathematics, Science, etc.) are added from the Subject Tests screen."
+        title="Create test series"
+        subtitle="Add individual papers from Subject tests after saving the series."
         showRefresh={false}
       >
         <Link href="/admin/test-series">

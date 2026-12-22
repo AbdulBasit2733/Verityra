@@ -59,6 +59,7 @@ export function KpiStatCard({
 
   return (
     <div
+      data-slot="metric"
       className={cn(
         "flex items-center gap-4 rounded-md border border-border bg-card p-4 shadow-none transition-colors hover:border-primary/40 sm:p-5",
         className

@@ -18,10 +18,8 @@ import {
   User,
   ArrowLeft,
   ShieldCheck,
-  Mail,
   KeyRound,
   ShieldAlert,
-  Calendar,
   CheckCircle2,
   FileCheck2,
   ExternalLink,
@@ -61,24 +59,7 @@ export function AdminProfileClient({ initialData }: AdminProfileProps) {
   const [confirmPassword, setConfirmPassword] = React.useState("")
   const [savingPassword, setSavingPassword] = React.useState(false)
 
-  const displayName = name || initialData.name || "Administrator"
   const displayEmail = initialData.email || BRAND_CONFIG.defaultAdminEmail
-  const initials =
-    displayName
-      .split(" ")
-      .map((p) => p[0])
-      .filter(Boolean)
-      .join("")
-      .slice(0, 2)
-      .toUpperCase() || "AD"
-
-  const formattedJoinDate = initialData.createdAt
-    ? new Date(initialData.createdAt).toLocaleDateString("en-US", {
-        month: "short",
-        year: "numeric",
-      })
-    : "Active"
-
   async function handleProfileSubmit(e: React.FormEvent) {
     e.preventDefault()
 
@@ -189,14 +170,9 @@ export function AdminProfileClient({ initialData }: AdminProfileProps) {
   }
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="w-full min-w-0 space-y-4">
       {/* Page Header */}
-      <PageHeader
-        icon={User}
-        title="Administrator Profile & Settings"
-        subtitle="Viewing: Master Credentials, Governance Audit Log & Security Preferences"
-        showRefresh={false}
-      >
+      <PageHeader icon={User} title="Profile" showRefresh={false}>
         <Link href="/admin">
           <Button
             variant="outline"
@@ -366,7 +342,10 @@ export function AdminProfileClient({ initialData }: AdminProfileProps) {
 
         {/* Tab 2: Security & Password Form */}
         <TabsContent value="security" className="space-y-6 pt-2">
-          <form onSubmit={handlePasswordSubmit} className="max-w-xl space-y-6">
+          <form
+            onSubmit={handlePasswordSubmit}
+            className="grid gap-4 lg:grid-cols-2"
+          >
             <div className="space-y-1">
               <h3 className="text-sm font-bold text-[#0F172A] sm:text-base">
                 Change Administrator Password

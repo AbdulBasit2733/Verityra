@@ -12,14 +12,15 @@ export default async function CreateQuestionPaperPage() {
   await requireAdmin("/admin/question-papers/new")
 
   const seriesRes = await getTestSeriesForAttachmentAction()
-  const availableSeries = seriesRes.success && seriesRes.data ? seriesRes.data.testSeries : []
+  const availableSeries =
+    seriesRes.success && seriesRes.data ? seriesRes.data.testSeries : []
 
   return (
     <div className="w-full space-y-6">
       <PageHeader
         icon={FileUp}
-        title="Create Question Paper"
-        subtitle="Upload master question paper PDF, configure academic metadata, and optionally attach to a test series bundle."
+        title="Create question paper"
+        subtitle="Upload a PDF and choose its class, subject and optional test series."
         showRefresh={false}
       >
         <Link href="/admin/question-papers">

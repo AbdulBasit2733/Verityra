@@ -146,25 +146,25 @@ body:has([data-theme="future-scholar"]),
     text-underline-offset: 5px;
   }
 }
-[data-page="home"] .public-page-content {
+.public-page-content:has(> main[data-page="home"]) {
   animation: none;
 }
-[data-page="home"] {
+main[data-page="home"] {
   background: white;
 }
-[data-page="library"] main h1 {
+[data-page="public"] main:where(:not([data-page="home"])) h1 {
   font-size: clamp(2rem, 3.4vw, 3rem);
   line-height: 1.14;
   font-weight: 800;
 }
-[data-page="library"] main {
+[data-page="public"] main:where(:not([data-page="home"])) {
   background: var(--background);
 }
-[data-page="library"] main > section.bg-sidebar {
+[data-page="public"] main:where(:not([data-page="home"])) > section.bg-sidebar {
   background: var(--wash);
   color: var(--foreground);
 }
-[data-page="library"] main > section.bg-sidebar > div {
+[data-page="public"] main:where(:not([data-page="home"])) > section.bg-sidebar > div {
   padding-block: 2.75rem;
 }
 

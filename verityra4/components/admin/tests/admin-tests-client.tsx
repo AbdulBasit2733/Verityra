@@ -28,8 +28,6 @@ import {
   Trash2,
   Loader2,
   Edit2,
-  GraduationCap,
-  School,
 } from "lucide-react"
 import {
   AdminAllSubjectTestItem,
@@ -160,8 +158,8 @@ export function AdminTestsClient({
       } else {
         toast.error(res.error || "Failed to update publish status.")
       }
-    } catch (err: any) {
-      toast.error(err.message || "An error occurred.")
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "An error occurred.")
     } finally {
       setLoadingId(null)
     }
@@ -215,8 +213,10 @@ export function AdminTestsClient({
       } else {
         toast.error(res.error || "Failed to delete subject test.")
       }
-    } catch (err: any) {
-      toast.error(err.message || "An unexpected error occurred.")
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "An unexpected error occurred."
+      )
     } finally {
       setDeletingId(null)
     }
@@ -318,6 +318,7 @@ export function AdminTestsClient({
     {
       id: "status",
       header: "Status",
+      mobileSummary: (row) => (row.isPublished ? "Live" : "Draft"),
       sortable: true,
       sortAccessor: (t) => (t.isPublished ? "PUBLISHED" : "DRAFT"),
       cell: (t) => (
@@ -445,12 +446,7 @@ export function AdminTestsClient({
 
   return (
     <div className="w-full space-y-5">
-      <PageHeader
-        icon={FileText}
-        title="Subject Tests Catalog"
-        subtitle="Manage all individual subject exam papers across classes and bundles (Mathematics, Science, Marathi, Urdu, etc.)."
-        showRefresh
-      >
+      <PageHeader icon={FileText} title="Subject tests" showRefresh>
         <Link href="/admin/tests/new">
           <Button
             size="sm"
@@ -491,6 +487,7 @@ export function AdminTestsClient({
 
       {/* Unified High-Density DataTable */}
       <DataTable<AdminAllSubjectTestItem>
+        compact
         data={tests}
         columns={columns}
         filters={filters}
@@ -498,7 +495,7 @@ export function AdminTestsClient({
         searchPlaceholder="Search test title, subject, series, board..."
         defaultSortColumn="title"
         defaultSortDirection="asc"
-        defaultPageSize={15}
+        defaultPageSize={25}
         emptyTitle="No subject tests found"
         emptyDescription="Try adjusting your search query, master filters, or create a new subject test."
         emptyAction={

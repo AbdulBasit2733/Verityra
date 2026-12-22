@@ -2,22 +2,15 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { ArrowRight, Plus } from "lucide-react"
 import {
-  AlertTriangle,
-  ArrowDownRight,
-  ArrowRight,
-  ArrowUpRight,
-  BookOpen,
-  CreditCard,
-  FileCheck2,
-  LayoutDashboard,
-  Plus,
-  Sparkles,
-  Users,
-} from "lucide-react"
-import type { LucideIcon } from "lucide-react"
-
-import { Button } from "@/components/ui/button"
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart"
+import { LineChart, Line, CartesianGrid, XAxis, YAxis } from "recharts"
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
+import { buttonVariants } from "@/components/ui/button"
 import { PageHeader } from "@/components/ui/page-header"
 import { cn } from "@/lib/utils"
 
@@ -102,12 +95,6 @@ function delta(cur: number, prev: number): number | null {
   return ((cur - prev) / prev) * 100
 }
 
-function niceMax(v: number) {
-  const p = 10 ** Math.floor(Math.log10(v))
-  for (const s of [1, 2, 2.5, 5, 10]) if (v <= s * p) return s * p
-  return 10 * p
-}
-
 const STATUS_COLOR: Record<string, string> = {
   COMPLETED: "var(--chart-3)",
   APPROVED: "var(--chart-3)",
@@ -157,7 +144,7 @@ function Panel({
         className
       )}
     >
-      <header className="mb-5 flex items-start justify-between gap-3">
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="font-heading text-base font-bold text-foreground">
             {heading}
@@ -253,205 +240,6 @@ function Legend({
 /* ------------------------------------------------------------------ */
 /* Charts (dependency-free SVG)                                       */
 /* ------------------------------------------------------------------ */
-
-function Sparkline({ data, color }: { data: number[]; color: string }) {
-  const id = React.useId().replace(/:/g, "")
-  const W = 120
-  const H = 36
-  const max = Math.max(...data, 1)
-  const pts = data.map((v, i) => [
-    data.length <= 1 ? 0 : (i * W) / (data.length - 1),
-    H - 3 - (v / max) * (H - 6),
-  ])
-  const line = pts
-    .map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`)
-    .join(" ")
-  return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      className="h-9 w-full"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.28" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={`${line} L${W} ${H} L0 ${H} Z`} fill={`url(#${id})`} />
-      <path
-        d={line}
-        fill="none"
-        stroke={color}
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
-  )
-}
-
-function AreaChart({
-  series,
-  compare,
-  labels,
-  format,
-  color = "var(--chart-1)",
-  name,
-}: {
-  series: number[]
-  compare?: number[]
-  labels: string[]
-  format: (n: number) => string
-  color?: string
-  name: string
-}) {
-  const id = React.useId().replace(/:/g, "")
-  const [hover, setHover] = React.useState<number | null>(null)
-  const W = 640
-  const H = 260
-  const P = { l: 46, r: 12, t: 14, b: 28 }
-  const max = niceMax(Math.max(...series, ...(compare ?? []), 1))
-  const x = (i: number) =>
-    P.l + (series.length <= 1 ? 0 : (i * (W - P.l - P.r)) / (series.length - 1))
-  const y = (v: number) => P.t + (H - P.t - P.b) * (1 - v / max)
-  const path = (arr: number[]) =>
-    arr
-      .map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`)
-      .join(" ")
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * max)
-  const step = Math.ceil(series.length / 6)
-
-  function onMove(e: React.MouseEvent<SVGSVGElement>) {
-    const r = e.currentTarget.getBoundingClientRect()
-    const px = ((e.clientX - r.left) / r.width) * W
-    const i = Math.round(((px - P.l) / (W - P.l - P.r)) * (series.length - 1))
-    setHover(Math.min(series.length - 1, Math.max(0, i)))
-  }
-
-  return (
-    <div className="relative">
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="h-auto w-full"
-        role="img"
-        aria-label={`${name} over time`}
-        onMouseMove={onMove}
-        onMouseLeave={() => setHover(null)}
-      >
-        <defs>
-          <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity="0.3" />
-            <stop offset="100%" stopColor={color} stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        {ticks.map((t) => (
-          <g key={t}>
-            <line
-              x1={P.l}
-              x2={W - P.r}
-              y1={y(t)}
-              y2={y(t)}
-              stroke="var(--border)"
-              strokeDasharray={t === 0 ? undefined : "3 4"}
-            />
-            <text
-              x={P.l - 8}
-              y={y(t) + 4}
-              textAnchor="end"
-              fontSize="10.5"
-              fill="var(--muted-foreground)"
-            >
-              {fmtCompact(t)}
-            </text>
-          </g>
-        ))}
-        {labels.map((l, i) =>
-          i % step === 0 || i === labels.length - 1 ? (
-            <text
-              key={l + i}
-              x={x(i)}
-              y={H - 8}
-              textAnchor="middle"
-              fontSize="10.5"
-              fill="var(--muted-foreground)"
-            >
-              {l}
-            </text>
-          ) : null
-        )}
-        {compare && (
-          <path
-            d={path(compare)}
-            fill="none"
-            stroke="var(--muted-foreground)"
-            strokeOpacity="0.55"
-            strokeWidth="1.75"
-            strokeDasharray="4 4"
-          />
-        )}
-        <path
-          d={`${path(series)} L${x(series.length - 1)} ${y(0)} L${x(0)} ${y(0)} Z`}
-          fill={`url(#${id})`}
-        />
-        <path
-          d={path(series)}
-          fill="none"
-          stroke={color}
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        {hover !== null && (
-          <g>
-            <line
-              x1={x(hover)}
-              x2={x(hover)}
-              y1={P.t}
-              y2={H - P.b}
-              stroke={color}
-              strokeOpacity="0.4"
-            />
-            <circle
-              cx={x(hover)}
-              cy={y(series[hover])}
-              r="5"
-              fill="var(--card)"
-              stroke={color}
-              strokeWidth="2.5"
-            />
-          </g>
-        )}
-      </svg>
-      {hover !== null && (
-        <div
-          className="pointer-events-none absolute top-1 z-10 -translate-x-1/2 rounded-sm border border-border bg-popover px-3 py-2 text-xs shadow-sm"
-          style={{
-            left: `${Math.min(88, Math.max(12, (x(hover) / W) * 100))}%`,
-          }}
-        >
-          <p className="font-semibold text-foreground">{labels[hover]}</p>
-          <p className="mt-0.5 text-muted-foreground">
-            {name}:{" "}
-            <span className="font-bold text-foreground">
-              {format(series[hover])}
-            </span>
-          </p>
-          {compare && (
-            <p className="text-muted-foreground">
-              Previous:{" "}
-              <span className="font-semibold text-foreground">
-                {format(compare[hover])}
-              </span>
-            </p>
-          )}
-        </div>
-      )}
-    </div>
-  )
-}
 
 function Donut({
   items,
@@ -653,85 +441,7 @@ function Histogram({ buckets }: { buckets: Slice[] }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Stat card                                                          */
-/* ------------------------------------------------------------------ */
-
-function StatCard({
-  label,
-  value,
-  sub,
-  change,
-  icon: Icon,
-  color,
-  spark,
-}: {
-  label: string
-  value: string
-  sub: string
-  change: number | null
-  icon: LucideIcon
-  color: string
-  spark: number[]
-}) {
-  const up = (change ?? 0) >= 0
-  return (
-    <div className="flex flex-col justify-between rounded-md border border-border bg-card p-5 shadow-none">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold text-muted-foreground">{label}</p>
-          <p className="mt-1.5 truncate font-heading text-3xl font-extrabold tracking-tight text-foreground">
-            {value}
-          </p>
-        </div>
-        <span
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm"
-          style={{
-            background: `color-mix(in srgb, ${color} 14%, transparent)`,
-            color,
-          }}
-        >
-          <Icon aria-hidden="true" className="h-5 w-5" />
-        </span>
-      </div>
-      <div className="mt-4 flex items-end justify-between gap-3">
-        <div className="min-w-0 text-xs">
-          {change === null ? (
-            <span className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-300">
-              <Sparkles aria-hidden="true" className="h-3.5 w-3.5" /> New
-              activity
-            </span>
-          ) : (
-            <span
-              className={cn(
-                "inline-flex items-center gap-0.5 font-bold",
-                up
-                  ? "text-emerald-700 dark:text-emerald-300"
-                  : "text-rose-700 dark:text-rose-300"
-              )}
-            >
-              {up ? (
-                <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
-              ) : (
-                <ArrowDownRight aria-hidden="true" className="h-3.5 w-3.5" />
-              )}
-              {Math.abs(change).toFixed(1)}%
-              <span className="ml-1 font-normal text-muted-foreground">
-                vs prev.
-              </span>
-            </span>
-          )}
-          <p className="mt-1 truncate text-muted-foreground">{sub}</p>
-        </div>
-        <div className="w-24 shrink-0 sm:w-28">
-          <Sparkline data={spark} color={color} />
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/* Dashboard                                                          */
+/* Trend metrics                                                          */
 /* ------------------------------------------------------------------ */
 
 const METRICS: Record<
@@ -750,7 +460,7 @@ const METRICS: Record<
     format: fmtNum,
   },
   students: {
-    label: "New candidates",
+    label: "New students",
     color: "var(--chart-4)",
     format: fmtNum,
   },
@@ -775,13 +485,7 @@ export function AdminOverviewClient({
   const stat = (k: MetricKey) => ({
     now: sum(col(cur, k)),
     change: delta(sum(col(cur, k)), sum(col(prev, k))),
-    spark: col(cur, k),
   })
-  const rev = stat("revenue")
-  const reg = stat("registrations")
-  const sub = stat("submissions")
-  const stu = stat("students")
-
   const subItems = a.submissionStatus.map((s, i) => ({
     ...s,
     color: colorFor(s.label, i),
@@ -803,34 +507,20 @@ export function AdminOverviewClient({
   )
   const evalTotal = sum(a.evaluationStatus.map((e) => e.value))
   const gradedRate = evalTotal ? Math.round((graded / evalTotal) * 100) : 0
-  const attention = [
-    {
-      label: "Pending reviews",
-      value: a.totals.pendingReviews,
-      href: "/admin/submissions",
-      tone: "var(--chart-4)",
-    },
-    {
-      label: "Low-confidence evaluations",
-      value: a.totals.flaggedEvaluations,
-      href: "/admin/submissions",
-      tone: "var(--chart-4)",
-    },
-    {
-      label: "Failed checks",
-      value: a.totals.failedJobs,
-      href: "/admin/submissions",
-      tone: "var(--chart-5)",
-    },
-  ].filter((x) => x.value > 0)
 
+  const queue = [
+    ["Review required", a.totals.pendingReviews, "REVIEW_REQUIRED"],
+    ["Low confidence", a.totals.flaggedEvaluations, "FLAGGED"],
+    [
+      "Processing",
+      evalItems.find((x) => x.label === "PROCESSING")?.value ?? 0,
+      "PROCESSING",
+    ],
+    ["Failed checks", a.totals.failedJobs, "FAILED"],
+  ] as const
   return (
-    <div className="space-y-6">
-      <PageHeader
-        icon={LayoutDashboard}
-        title="Analytics overview"
-        subtitle="Revenue, enrollments, evaluation health and score trends"
-      >
+    <div className="space-y-4">
+      <PageHeader title="Overview">
         <Segmented<7 | 30>
           label="Time range"
           value={range}
@@ -840,247 +530,307 @@ export function AdminOverviewClient({
             { value: 30, label: "30 days" },
           ]}
         />
-        <Link href="/admin/test-series/new">
-          <Button className="h-10 rounded-md bg-[#2A6AED] px-4 text-xs font-semibold text-white hover:bg-[#1E55C7] sm:text-sm">
-            <Plus className="mr-1.5 h-4 w-4" />
-            Create test series
-          </Button>
+        <Link
+          data-slot="button"
+          href="/admin/test-series/new"
+          className={buttonVariants()}
+        >
+          <Plus />
+          Create test series
         </Link>
       </PageHeader>
-
       {isDemo && (
-        <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-800">
-          Database not connected — showing sample data.
+        <p role="status" className="rounded-md bg-amber-50 p-3 text-amber-900">
+          Database unavailable. Showing sample data.
         </p>
       )}
-
-      {attention.length > 0 && (
-        <div className="flex flex-wrap gap-3">
-          {attention.map((x) => (
-            <Link
-              key={x.label}
-              href={x.href}
-              className="group inline-flex items-center gap-3 rounded-md border border-border bg-card px-4 py-2.5 text-xs shadow-none transition-colors hover:border-[#2A6AED]"
-            >
-              <AlertTriangle
-                aria-hidden="true"
-                className="h-4 w-4"
-                style={{ color: x.tone }}
-              />
-              <span className="font-extrabold text-foreground">{x.value}</span>
-              <span className="text-muted-foreground">{x.label}</span>
-              <ArrowRight
-                aria-hidden="true"
-                className="h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-              />
-            </Link>
-          ))}
-        </div>
-      )}
-
-      {/* Stat cards */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label={`Revenue · ${range}d`}
-          value={fmtINR(rev.now)}
-          sub={`${fmtINR(a.totals.revenue)} lifetime`}
-          change={rev.change}
-          icon={CreditCard}
-          color="var(--chart-3)"
-          spark={rev.spark}
-        />
-        <StatCard
-          label={`Enrollments · ${range}d`}
-          value={fmtNum(reg.now)}
-          sub={`${fmtNum(a.totals.registrations)} total`}
-          change={reg.change}
-          icon={BookOpen}
-          color="var(--chart-2)"
-          spark={reg.spark}
-        />
-        <StatCard
-          label={`Submissions · ${range}d`}
-          value={fmtNum(sub.now)}
-          sub={`${fmtNum(a.totals.submissions)} total`}
-          change={sub.change}
-          icon={FileCheck2}
-          color="var(--chart-1)"
-          spark={sub.spark}
-        />
-        <StatCard
-          label={`New candidates · ${range}d`}
-          value={fmtNum(stu.now)}
-          sub={`${fmtNum(a.totals.students)} registered`}
-          change={stu.change}
-          icon={Users}
-          color="var(--chart-4)"
-          spark={stu.spark}
-        />
-      </div>
-
-      {/* Trend + submission status */}
-      <div className="grid gap-4 xl:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-4">
+        {(Object.keys(METRICS) as MetricKey[]).map((key) => {
+          const { now, change } = stat(key)
+          return (
+            <div key={key} className="bg-white px-3 py-3 sm:px-4">
+              <dt className="text-[13px] text-muted-foreground">
+                {METRICS[key].label}
+              </dt>
+              <dd className="mt-1 flex flex-wrap items-baseline gap-x-2 tabular-nums">
+                <strong className="text-xl wrap-anywhere">
+                  {METRICS[key].format(now)}
+                </strong>
+                <span
+                  className="text-xs text-muted-foreground"
+                  title={"Compared with previous " + range + " days"}
+                >
+                  {change === null
+                    ? null
+                    : (change > 0 ? "+" : "") + Math.round(change) + "%"}
+                </span>
+              </dd>
+            </div>
+          )
+        })}
+      </dl>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
         <Panel
-          className="xl:col-span-2"
-          title="Performance trend"
-          subtitle={`Daily ${m.label.toLowerCase()} · dashed line is the previous ${range} days`}
+          title={m.label + " trend"}
+          subtitle={"Last " + range + " days compared with the previous period"}
           action={
-            <Segmented<MetricKey>
-              label="Metric"
+            <select
+              className="h-[var(--control-md)] rounded-md border bg-white px-2 text-sm"
+              aria-label="Trend metric"
               value={metric}
-              onChange={setMetric}
-              options={(Object.keys(METRICS) as MetricKey[]).map((k) => ({
-                value: k,
-                label: METRICS[k].label,
-              }))}
-            />
+              onChange={(e) => setMetric(e.target.value as MetricKey)}
+            >
+              {Object.entries(METRICS).map(([key, x]) => (
+                <option key={key} value={key}>
+                  {x.label}
+                </option>
+              ))}
+            </select>
           }
         >
-          <AreaChart
-            series={col(cur, metric)}
-            compare={col(prev, metric)}
-            labels={labels}
-            format={m.format}
-            color={m.color}
-            name={m.label}
-          />
-        </Panel>
-
-        <Panel title="Submission status" subtitle="All attempts, lifetime">
-          {subItems.length ? (
-            <div className="space-y-6">
-              <Donut items={subItems} centerLabel="submissions" />
-              <Legend items={subItems} />
-            </div>
-          ) : (
-            <Empty />
-          )}
-        </Panel>
-      </div>
-
-      {/* Quality row */}
-      <div className="grid gap-4 xl:grid-cols-3">
-        <Panel
-          title="Score distribution"
-          subtitle="How candidates score across graded answers"
-        >
-          <Histogram buckets={a.scoreBuckets} />
-        </Panel>
-
-        <Panel title="Evaluation pipeline" subtitle="Checking status">
-          <div className="mb-5 flex items-center gap-4">
-            <div className="relative">
-              <Ring value={gradedRate} color="var(--chart-3)" />
-              <span className="absolute inset-0 flex items-center justify-center text-xs font-extrabold text-foreground">
-                {gradedRate}%
-              </span>
-            </div>
-            <div>
-              <p className="text-sm font-bold text-foreground">
-                {fmtNum(graded)} graded
-              </p>
-              <p className="text-xs text-muted-foreground">
-                of {fmtNum(evalTotal)} evaluations
-              </p>
-            </div>
-          </div>
-          <StackedBar items={evalItems} />
-          <div className="mt-5">
-            <Legend items={evalItems} />
-          </div>
-          {jobItems.length > 0 && (
-            <div className="mt-6 border-t border-border pt-5">
-              <p className="mb-3 text-xs font-semibold text-muted-foreground">
-                Background jobs
-              </p>
-              <StackedBar items={jobItems} />
-              <div className="mt-4">
-                <Legend items={jobItems} />
-              </div>
-            </div>
-          )}
-        </Panel>
-
-        <Panel
-          title="Quality at a glance"
-          subtitle="Average score and attempt usage"
-        >
-          <div className="flex items-center gap-4 pt-1">
-            <div className="relative">
-              <Ring value={a.totals.avgScore} />
-              <span className="absolute inset-0 flex items-center justify-center text-xs font-extrabold text-foreground">
-                {a.totals.avgScore}%
-              </span>
-            </div>
-            <div>
-              <p className="text-sm font-bold text-foreground">Average score</p>
-              <p className="text-xs text-muted-foreground">
-                {a.totals.publishedTests} published · {a.totals.draftTests}{" "}
-                draft tests
-              </p>
-            </div>
-          </div>
-          <p className="mt-6 mb-3 text-xs font-semibold text-muted-foreground">
-            Attempts used
-          </p>
-          {a.attempts.length ? (
-            <HBars
-              items={a.attempts.map((x, i) => ({
-                label: x.label,
-                value: x.value,
-                color: FALLBACK[i],
+          <ChartContainer
+            className="aspect-auto h-[200px] w-full"
+            config={{
+              current: { label: "Current", color: "var(--primary)" },
+              previous: { label: "Previous", color: "#8394b2" },
+            }}
+          >
+            <LineChart
+              accessibilityLayer
+              data={cur.map((row, i) => ({
+                day: labels[i],
+                current: row[metric],
+                previous: prev[i]?.[metric],
               }))}
-            />
-          ) : (
-            <Empty />
-          )}
-        </Panel>
-      </div>
-
-      {/* Tests + payments */}
-      <div className="grid gap-4 xl:grid-cols-3">
-        <Panel
-          className="xl:col-span-2"
-          title="Top test series"
-          subtitle="Ranked by enrollments"
-          action={
-            <Link
-              href="/admin/test-series"
-              className="inline-flex items-center text-xs font-semibold text-[#2A6AED] hover:underline dark:text-blue-400"
+              margin={{ right: 16, top: 8 }}
             >
-              Manage{" "}
-              <ArrowRight aria-hidden="true" className="ml-1 h-3.5 w-3.5" />
+              <CartesianGrid vertical={false} />
+              <XAxis
+                dataKey="day"
+                tickLine={false}
+                axisLine={false}
+                minTickGap={24}
+              />
+              <YAxis
+                width={42}
+                tickFormatter={fmtCompact}
+                axisLine={false}
+                tickLine={false}
+                allowDecimals={false}
+              />
+              <ChartTooltip
+                content={
+                  <ChartTooltipContent
+                    formatter={(v, k) => (
+                      <span>
+                        {k === "current" ? "Current" : "Previous"}{" "}
+                        {m.format(Number(v))}
+                      </span>
+                    )}
+                  />
+                }
+              />
+              <Line
+                dataKey="previous"
+                stroke="var(--color-previous)"
+                strokeDasharray="4 4"
+                dot={false}
+                isAnimationActive={false}
+              />
+              <Line
+                dataKey="current"
+                stroke="var(--color-current)"
+                strokeWidth={2}
+                dot={false}
+                isAnimationActive={false}
+              />
+            </LineChart>
+          </ChartContainer>
+        </Panel>
+        <Panel
+          title="Pending grading"
+          subtitle="Across all submissions"
+          action={
+            <Link className="text-sm text-primary" href="/admin/submissions">
+              View all
             </Link>
           }
         >
-          {a.topTests.length ? (
-            <HBars
-              items={a.topTests.map((t, i) => ({
-                label: t.title,
-                value: t.registrations,
-                sub: `${fmtNum(t.submissions)} submissions`,
-                color: FALLBACK[i % 5],
-              }))}
-            />
-          ) : (
-            <Empty text="No test series yet" />
-          )}
-        </Panel>
-
-        <Panel
-          title="Payments"
-          subtitle={`${fmtINR(a.totals.refunded)} refunded to date`}
-        >
-          {payItems.length ? (
-            <div className="space-y-6">
-              <Donut items={payItems} centerLabel="orders" />
-              <Legend items={payItems} />
-            </div>
-          ) : (
-            <Empty />
-          )}
+          <div className="divide-y">
+            {queue.map(([label, count, status]) => (
+              <Link
+                key={status}
+                href={"/admin/submissions?review=" + status}
+                className="flex items-center gap-3 py-3.5 hover:text-primary"
+              >
+                {label}
+                <strong className="ml-auto tabular-nums">
+                  {fmtNum(count)}
+                </strong>
+                <ArrowRight className="size-4 text-muted-foreground" />
+              </Link>
+            ))}
+          </div>
         </Panel>
       </div>
+      <Tabs defaultValue="grading">
+        <TabsList className="h-auto max-w-full flex-wrap">
+          <TabsTrigger value="grading">Grading</TabsTrigger>
+          <TabsTrigger value="scores">Scores</TabsTrigger>
+          <TabsTrigger value="payments">Payments</TabsTrigger>
+        </TabsList>
+        <TabsContent value="grading">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Panel title="Submission status" subtitle="All attempts, lifetime">
+              {subItems.length ? (
+                <div className="space-y-6">
+                  <Donut items={subItems} centerLabel="submissions" />
+                  <Legend items={subItems} />
+                </div>
+              ) : (
+                <Empty />
+              )}
+            </Panel>
+            <Panel title="Evaluation pipeline" subtitle="Checking status">
+              <div className="mb-5 flex items-center gap-4">
+                <div className="relative">
+                  <Ring value={gradedRate} color="var(--chart-3)" />
+                  <span className="absolute inset-0 flex items-center justify-center text-xs font-extrabold text-foreground">
+                    {gradedRate}%
+                  </span>
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-foreground">
+                    {fmtNum(graded)} graded
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    of {fmtNum(evalTotal)} evaluations
+                  </p>
+                </div>
+              </div>
+              <StackedBar items={evalItems} />
+              <div className="mt-5">
+                <Legend items={evalItems} />
+              </div>
+              {jobItems.length > 0 && (
+                <div className="mt-6 border-t border-border pt-5">
+                  <p className="mb-3 text-xs font-semibold text-muted-foreground">
+                    Background jobs
+                  </p>
+                  <StackedBar items={jobItems} />
+                  <div className="mt-4">
+                    <Legend items={jobItems} />
+                  </div>
+                </div>
+              )}
+            </Panel>
+          </div>
+        </TabsContent>
+        <TabsContent value="scores">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <Panel
+              title="Score distribution"
+              subtitle="How candidates score across graded answers"
+            >
+              <Histogram buckets={a.scoreBuckets} />
+            </Panel>
+            <Panel
+              title="Quality at a glance"
+              subtitle="Average score and attempt usage"
+            >
+              <div className="flex items-center gap-4 pt-1">
+                <div className="relative">
+                  <Ring value={a.totals.avgScore} />
+                  <span className="absolute inset-0 flex items-center justify-center text-xs font-extrabold text-foreground">
+                    {a.totals.avgScore}%
+                  </span>
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-foreground">
+                    Average score
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {a.totals.publishedTests} published · {a.totals.draftTests}{" "}
+                    draft tests
+                  </p>
+                </div>
+              </div>
+              <p className="mt-6 mb-3 text-xs font-semibold text-muted-foreground">
+                Attempts used
+              </p>
+              {a.attempts.length ? (
+                <HBars
+                  items={a.attempts.map((x, i) => ({
+                    label: x.label,
+                    value: x.value,
+                    color: FALLBACK[i],
+                  }))}
+                />
+              ) : (
+                <Empty />
+              )}
+            </Panel>
+            <Panel
+              title="Top test series"
+              subtitle="Ranked by enrollments"
+              action={
+                <Link
+                  href="/admin/test-series"
+                  className="inline-flex items-center text-xs font-semibold text-[#2A6AED] hover:underline dark:text-blue-400"
+                >
+                  Manage{" "}
+                  <ArrowRight aria-hidden="true" className="ml-1 h-3.5 w-3.5" />
+                </Link>
+              }
+            >
+              {a.topTests.length ? (
+                <HBars
+                  items={a.topTests.map((t, i) => ({
+                    label: t.title,
+                    value: t.registrations,
+                    sub: `${fmtNum(t.submissions)} submissions`,
+                    color: FALLBACK[i % 5],
+                  }))}
+                />
+              ) : (
+                <Empty text="No test series yet" />
+              )}
+            </Panel>
+          </div>
+        </TabsContent>
+        <TabsContent value="payments">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Panel
+              title="Payments"
+              subtitle={`${fmtINR(a.totals.refunded)} refunded to date`}
+            >
+              {payItems.length ? (
+                <div className="space-y-6">
+                  <Donut items={payItems} centerLabel="orders" />
+                  <Legend items={payItems} />
+                </div>
+              ) : (
+                <Empty />
+              )}
+            </Panel>
+            <Panel title="Lifetime totals">
+              {Object.entries({
+                Revenue: fmtINR(a.totals.revenue),
+                Students: a.totals.students,
+                Enrollments: a.totals.registrations,
+                Submissions: a.totals.submissions,
+                "Published tests": a.totals.publishedTests,
+                "Draft tests": a.totals.draftTests,
+              }).map(([label, value]) => (
+                <div key={label} className="flex justify-between border-b py-2">
+                  {label}
+                  <strong>{value}</strong>
+                </div>
+              ))}
+            </Panel>
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

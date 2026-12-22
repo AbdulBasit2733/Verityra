@@ -1,10 +1,19 @@
 "use client"
+import { AdminRecordRow } from "@/components/admin/admin-record-row"
+import {
+  Table,
+  TableHead,
+  TableBody,
+  TableHeader,
+  TableCell,
+  TableRow,
+} from "@/components/ui/table"
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
 import { KpiStatCard } from "@/components/ui/kpi-stat-card"
@@ -19,7 +28,6 @@ import {
   Trash2,
   Globe,
   EyeOff,
-  CheckCircle2,
   Clock,
   Award,
   Layers,
@@ -160,9 +168,12 @@ export function AdminQuestionPapersClient({
           description: res.error || "Unable to delete question paper.",
         })
       }
-    } catch (err: any) {
+    } catch (err) {
       toast.error("Error", {
-        description: err?.message || "Failed to delete question paper.",
+        description:
+          err instanceof Error
+            ? err.message
+            : "Failed to delete question paper.",
       })
     } finally {
       setActionLoadingId(null)
@@ -192,9 +203,12 @@ export function AdminQuestionPapersClient({
       } else {
         toast.error("Status update failed", { description: res.error })
       }
-    } catch (err: any) {
+    } catch (err) {
       toast.error("Error", {
-        description: err?.message || "Failed to update publication status.",
+        description:
+          err instanceof Error
+            ? err.message
+            : "Failed to update publication status.",
       })
     } finally {
       setActionLoadingId(null)
@@ -204,27 +218,23 @@ export function AdminQuestionPapersClient({
   return (
     <div className="w-full space-y-6">
       {/* Header */}
-      <PageHeader
-        icon={FileText}
-        title="Question Papers Library"
-        subtitle="Manage standalone question papers, board examinations, and competitive practice papers."
-        showRefresh
-      >
-        <div className="flex items-center gap-2">
+      <PageHeader icon={FileText} title="Question papers" showRefresh>
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
             size="sm"
             onClick={() => setAddModalOpen(true)}
             className="h-10 text-xs font-semibold"
           >
-            <Plus className="mr-1.5 h-3.5 w-3.5" /> Quick Upload
+            <Plus className="mr-1.5 h-3.5 w-3.5" /> Upload
           </Button>
-          <Link href="/admin/question-papers/new">
-            <Button
-              className="h-10 rounded-md bg-[#145DEB] px-4 text-xs font-semibold text-white shadow-sm hover:bg-[#0F4DC7]"
-            >
-              <FileUp className="mr-1.5 h-4 w-4" /> Create Question Paper
-            </Button>
+          <Link
+            data-slot="button"
+            href="/admin/question-papers/new"
+            className={buttonVariants()}
+          >
+            <FileUp />
+            Create paper
           </Link>
         </div>
       </PageHeader>
@@ -298,59 +308,65 @@ export function AdminQuestionPapersClient({
       {/* Data Table */}
       <div className="overflow-hidden rounded-md border border-[#DCE7FA] bg-white shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs sm:text-sm">
-            <thead className="border-b border-[#DCE7FA] bg-[#F1F6FF]/70 font-semibold text-slate-600">
-              <tr>
-                <th className="px-4 py-3.5 sm:px-6">Question Paper</th>
-                <th className="px-3 py-3.5">Examination Stream</th>
-                <th className="px-3 py-3.5">Details</th>
-                <th className="px-3 py-3.5">Status</th>
-                <th className="px-3 py-3.5">Downloads</th>
-                <th className="px-4 py-3.5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#DCE7FA]/70">
+          <Table className="w-full text-left text-xs sm:text-sm">
+            <TableHeader className="border-b border-[#DCE7FA] bg-[#F1F6FF]/70 font-semibold text-slate-600">
+              <TableRow>
+                <TableHead className="px-4 py-3.5 sm:px-6">
+                  Question Paper
+                </TableHead>
+                <TableHead className="px-3 py-3.5">
+                  Examination Stream
+                </TableHead>
+                <TableHead className="px-3 py-3.5">Details</TableHead>
+                <TableHead className="px-3 py-3.5">Status</TableHead>
+                <TableHead className="px-3 py-3.5">Downloads</TableHead>
+                <TableHead className="px-4 py-3.5 text-right">
+                  Actions
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-[#DCE7FA]/70">
               {filteredPapers.length > 0 ? (
                 filteredPapers.map((paper) => (
-                  <tr
+                  <AdminRecordRow
                     key={paper.id}
-                    className="transition-colors hover:bg-[#F1F6FF]/30"
-                  >
-                    <td className="px-4 py-4 sm:px-6">
-                      <div className="flex items-start gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-[#BFD5FA]/60 bg-[#F1F6FF] text-[#145DEB]">
-                          <FileText className="h-4 w-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="line-clamp-1 font-bold text-[#071B3A]">
-                            {paper.title}
-                          </p>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#64748B]">
-                            <span>
-                              {paper.subject || "General"}{" "}
-                              {paper.year ? `· ${paper.year}` : ""}
-                            </span>
-                            {paper.testSeriesTitle && (
-                              <span className="inline-flex items-center gap-1 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 border border-indigo-200/60">
-                                <Layers className="h-2.5 w-2.5" />
-                                {paper.testSeriesTitle}
+                    name={
+                      <>
+                        <div className="flex items-start gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-[#BFD5FA]/60 bg-[#F1F6FF] text-[#145DEB]">
+                            <FileText className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="line-clamp-1 font-bold text-[#071B3A]">
+                              {paper.title}
+                            </p>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#64748B]">
+                              <span>
+                                {paper.subject || "General"}{" "}
+                                {paper.year ? `· ${paper.year}` : ""}
                               </span>
-                            )}
+                              {paper.testSeriesTitle && (
+                                <span className="inline-flex items-center gap-1 rounded border border-indigo-200/60 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">
+                                  <Layers className="h-2.5 w-2.5" />
+                                  {paper.testSeriesTitle}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </td>
-
-                    <td className="px-3 py-4">
+                      </>
+                    }
+                  >
+                    <TableCell data-field="Stream" className="px-3 py-4">
                       <Badge
                         variant="secondary"
                         className="rounded-sm border border-[#BFD5FA]/50 bg-[#F1F6FF] text-[11px] font-semibold text-[#145DEB]"
                       >
                         {paper.category}
                       </Badge>
-                    </td>
+                    </TableCell>
 
-                    <td className="px-3 py-4">
+                    <TableCell data-field="Details" className="px-3 py-4">
                       <div className="flex flex-col gap-0.5 text-xs text-[#64748B]">
                         <span className="flex items-center gap-1 font-semibold text-slate-800">
                           <Award className="h-3 w-3 text-[#145DEB]" />{" "}
@@ -363,9 +379,9 @@ export function AdminQuestionPapersClient({
                           </span>
                         )}
                       </div>
-                    </td>
+                    </TableCell>
 
-                    <td className="px-3 py-4">
+                    <TableCell data-field="Status" className="px-3 py-4">
                       <button
                         onClick={() => handleTogglePublish(paper)}
                         disabled={actionLoadingId === paper.id}
@@ -385,15 +401,18 @@ export function AdminQuestionPapersClient({
                           </Badge>
                         )}
                       </button>
-                    </td>
+                    </TableCell>
 
-                    <td className="px-3 py-4">
+                    <TableCell data-field="Downloads" className="px-3 py-4">
                       <span className="text-xs font-bold text-slate-800">
                         {paper.downloadsCount || 0}
                       </span>
-                    </td>
+                    </TableCell>
 
-                    <td className="px-4 py-4 text-right">
+                    <TableCell
+                      data-field="Actions"
+                      className="px-4 py-4 text-right"
+                    >
                       <div className="flex items-center justify-end gap-1.5">
                         <Button
                           size="sm"
@@ -427,12 +446,15 @@ export function AdminQuestionPapersClient({
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </AdminRecordRow>
                 ))
               ) : (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-500">
+                <TableRow>
+                  <TableCell
+                    colSpan={6}
+                    className="py-12 text-center text-slate-500"
+                  >
                     <FileText className="mx-auto mb-2 h-8 w-8 text-slate-300" />
                     <p className="text-sm font-bold text-slate-700">
                       No question papers found
@@ -444,11 +466,11 @@ export function AdminQuestionPapersClient({
                         ? "Try adjusting your search query or filters."
                         : "Click 'Add Question Paper' to upload your first paper."}
                     </p>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 

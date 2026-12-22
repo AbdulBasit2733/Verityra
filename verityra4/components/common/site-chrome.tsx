@@ -34,7 +34,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   return (
     <div
       data-theme="future-scholar"
-      data-page={pathname === "/" ? "home" : account ? "account" : "library"}
+      data-page={account ? "account" : "public"}
       className="min-h-dvh bg-background text-foreground"
     >
       {hasPublicChrome ? (

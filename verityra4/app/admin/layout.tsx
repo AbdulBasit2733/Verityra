@@ -1,17 +1,22 @@
+import { cookies } from "next/headers"
 import { requireAdmin } from "@/lib/auth-guard"
-import { PortalShell } from "@/components/portal/portal-shell"
+import { AdminShell } from "@/components/admin/admin-shell"
+import "./admin.css"
 
 export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
-  // Enforce server-side role check
   const user = await requireAdmin("/admin")
-
+  const saved = (await cookies()).get("admin_sidebar")?.value
   return (
-    <PortalShell role="ADMIN" userName={user.name} userEmail={user.email}>
+    <AdminShell
+      name={user.name || "Administrator"}
+      email={user.email || ""}
+      preference={saved === undefined ? undefined : saved === "true"}
+    >
       {children}
-    </PortalShell>
+    </AdminShell>
   )
 }

@@ -161,7 +161,9 @@ export function AdminEvaluationLiveBanner({
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-blue-200/70 dark:bg-blue-900/50">
         <div
           className="h-full origin-left rounded-full bg-[#2A6AED] transition-all duration-500"
-          style={{ width: `${Math.min(100, Math.max(8, liveState.progress))}%` }}
+          style={{
+            width: `${Math.min(100, Math.max(8, liveState.progress))}%`,
+          }}
         />
       </div>
     </div>
@@ -275,14 +277,28 @@ export function AdminSubmissionEvaluationTrigger({
 export function AdminSubmissionsClient({
   submissions,
   currentPage,
-  totalPages,
+  totalCount,
+  q,
+  review,
   pageSize,
 }: {
   submissions: AdminSubmissionRow[]
-  currentPage?: number
-  totalPages?: number
-  pageSize?: number
+  currentPage: number
+  totalCount: number
+  q: string
+  review: string
+  pageSize: number
 }) {
+  const router = useRouter()
+  function changePage(page: number, size: number) {
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(size),
+      q,
+      review,
+    })
+    router.push("/admin/submissions?" + params)
+  }
   const flaggedCount = submissions.filter(
     (s) => s.uncertaintyFlag || s.status === "REVIEW_REQUIRED"
   ).length
@@ -325,12 +341,12 @@ export function AdminSubmissionsClient({
       sortAccessor: (s) => s.subjectTestTitle || s.testTitle,
       cell: (s) => (
         <div className="min-w-0">
-          <h1
+          <p
             className="max-w-xs truncate text-xs font-bold text-slate-900 sm:text-sm dark:text-slate-100"
             title={s.subjectTestTitle || s.testSeriesTitle || s.testTitle}
           >
             {s.subjectTestTitle || s.testSeriesTitle || s.testTitle}
-          </h1>
+          </p>
           {s.subjectTestTitle && s.testSeriesTitle && (
             <span
               className="mt-0.5 block max-w-xs truncate text-[11px] font-normal text-slate-500 dark:text-slate-400"
@@ -418,7 +434,9 @@ export function AdminSubmissionsClient({
           </div>
         ) : (
           <span className="text-xs text-slate-400">
-            {s.status === "FAILED" ? `— / ${s.maxMarks}` : `Processing / ${s.maxMarks}`}
+            {s.status === "FAILED"
+              ? `— / ${s.maxMarks}`
+              : `Processing / ${s.maxMarks}`}
           </span>
         ),
     },
@@ -557,8 +575,8 @@ export function AdminSubmissionsClient({
         return "LOW"
       },
       options: [
-        { label: "High Marks (â‰¥ 70%)", value: "HIGH" },
-        { label: "Average Marks (50â€“69%)", value: "AVERAGE" },
+        { label: "High marks (70% or more)", value: "HIGH" },
+        { label: "Average marks (50-69%)", value: "AVERAGE" },
         { label: "Low Marks (< 50%)", value: "LOW" },
         { label: "Unscored / Processing", value: "UNSCORED" },
       ],
@@ -566,32 +584,91 @@ export function AdminSubmissionsClient({
   ]
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <PageHeader
-        icon={FileCheck2}
-        title="Candidate Submissions & Reviews"
-        subtitle="Viewing: All Evaluated Answer Sheets & Pending Educator Reviews"
-      />
+    <div
+      className="space-y-6"
+      onClickCapture={(event) => {
+        if (
+          !(event.target instanceof Element) ||
+          !event.target.closest('a[href^="/admin/submissions/"]')
+        )
+          return
+        const links = event.currentTarget.querySelectorAll<HTMLAnchorElement>(
+          'a[href^="/admin/submissions/"]'
+        )
+        const ids = Array.from(links, (a) => a.pathname.split("/").pop())
+        try {
+          sessionStorage.setItem(
+            "admin-grading-page",
+            [location.search, ...new Set(ids)].join("\n")
+          )
+        } catch {
+          /* Storage is optional. */
+        }
+      }}
+    >
+      <PageHeader icon={FileCheck2} title="Submissions" />
 
-      {/* KPI Summary Cards */}
+      <form
+        className="flex flex-wrap items-center gap-2"
+        action="/admin/submissions"
+        onSubmit={(event) => {
+          event.preventDefault()
+          const fields = new FormData(event.currentTarget)
+          router.push(
+            "/admin/submissions?" +
+              new URLSearchParams({
+                q: String(fields.get("q") || ""),
+                review: String(fields.get("review") || ""),
+                limit: String(pageSize),
+              })
+          )
+        }}
+      >
+        <input type="hidden" name="limit" value={pageSize} />
+        <input
+          name="q"
+          type="search"
+          defaultValue={q}
+          placeholder="Search all students or tests"
+          aria-label="Search all submissions"
+          className="min-w-0 flex-1 basis-56 border bg-white px-3"
+        />
+        <select
+          name="review"
+          defaultValue={review}
+          aria-label="Grading queue"
+          className="h-[var(--control-md)] rounded-md border bg-white px-2"
+        >
+          <option value="">All submissions</option>
+          <option value="REVIEW_REQUIRED">Review required</option>
+          <option value="FLAGGED">Low confidence</option>
+          <option value="PROCESSING">Processing</option>
+          <option value="FAILED">Failed checks</option>
+        </select>
+        <Button type="submit">Search</Button>
+        {(q || review) && (
+          <Link className="text-primary" href="/admin/submissions">
+            Clear
+          </Link>
+        )}
+      </form>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <KpiStatCard
-          label="Total Submissions"
-          value={submissions.length}
+          label="Matching submissions"
+          value={totalCount}
           subtext="Processed candidate attempts"
           icon={FileCheck2}
           variant="blue"
         />
         <KpiStatCard
-          label="Flagged for Review"
+          label="Flagged on page"
           value={flaggedCount}
           subtext="Awaiting educator inspection"
           icon={AlertTriangle}
           variant="amber"
         />
         <KpiStatCard
-          label="Finalized & Approved"
+          label="Completed on page"
           value={completedCount}
           subtext="Audited score evaluations"
           icon={CheckCircle2}
@@ -601,16 +678,22 @@ export function AdminSubmissionsClient({
 
       {/* Interactive DataTable */}
       <DataTable
+        compact
         data={submissions}
         columns={columns}
         keyExtractor={(s) => s.id}
-        searchPlaceholder="Search candidate name, email, or test series..."
+
         filters={filters}
         dateAccessor={(s) => s.submittedAt}
         dateFilterLabel="Submitted Date"
         defaultSortColumn="submittedAt"
         defaultSortDirection="desc"
-        defaultPageSize={10}
+        defaultPageSize={pageSize}
+        serverPage={{
+          page: currentPage,
+          total: totalCount,
+          onChange: changePage,
+        }}
         showSerialNumber={true}
         defaultViewMode="auto"
         gridClassName="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
@@ -668,11 +751,11 @@ export function AdminSubmissionsClient({
                   <FileText className="h-3 w-3" />
                   <span>Subject Test & Series</span>
                 </div>
-                <h1 className="line-clamp-1 text-xs font-bold text-slate-900 dark:text-slate-100">
+                <p className="line-clamp-1 text-xs font-bold text-slate-900 dark:text-slate-100">
                   {s.subjectTestTitle || s.testSeriesTitle || s.testTitle}
-                </h1>
+                </p>
                 {s.subjectTestTitle && s.testSeriesTitle && (
-                  <span className="mt-0.5 block line-clamp-1 text-[11px] text-slate-500 dark:text-slate-400">
+                  <span className="mt-0.5 line-clamp-1 block text-[11px] text-slate-500 dark:text-slate-400">
                     {s.testSeriesTitle}
                   </span>
                 )}

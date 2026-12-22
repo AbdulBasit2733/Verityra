@@ -22,15 +22,17 @@ export default async function CreateSubjectTestPage({
     getTestSeriesForAttachmentAction(),
   ])
 
-  const subjects = subjectsRes.success && subjectsRes.data ? subjectsRes.data.subjects : []
-  const series = seriesRes.success && seriesRes.data ? seriesRes.data.testSeries : []
+  const subjects =
+    subjectsRes.success && subjectsRes.data ? subjectsRes.data.subjects : []
+  const series =
+    seriesRes.success && seriesRes.data ? seriesRes.data.testSeries : []
 
   return (
     <div className="w-full space-y-6">
       <PageHeader
         icon={FileText}
-        title="Create Subject Test"
-        subtitle="Create an individual subject test (Mathematics, Science, etc.) with marks, duration, syllabus, documents, and attach to a test series bundle."
+        title="Create subject test"
+        subtitle="Set marks and duration, then attach the question paper and answer key."
         showRefresh={false}
       >
         <Link href="/admin/tests">

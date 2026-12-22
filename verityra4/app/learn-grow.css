@@ -42,26 +42,26 @@
     overflow-wrap: anywhere;
   }
 }
-[data-page="library"] main.wrap:has(> h1) {
+[data-page="public"] main:where(:not([data-page="home"])).wrap:has(> h1) {
   background: none;
 }
-[data-page="library"] main.wrap > h1 + p {
+[data-page="public"] main:where(:not([data-page="home"])).wrap > h1 + p {
   position: relative;
   isolation: isolate;
   padding-bottom: 2.5rem;
 }
-[data-page="library"] main.wrap > h1 + p:before {
+[data-page="public"] main:where(:not([data-page="home"])).wrap > h1 + p:before {
   content: "";
   position: absolute;
   inset: -300px -100vw 0;
   z-index: -1;
   background: var(--muted);
 }
-[data-page="library"] main.wrap > h1 {
+[data-page="public"] main:where(:not([data-page="home"])).wrap > h1 {
   position: relative;
   z-index: 1;
 }
-[data-page="home"] main {
+main[data-page="home"] {
   font-size: clamp(16px, 1.3vw, 20px);
   line-height: 1.55;
   & :is(h1, h2, h3) {
@@ -345,7 +345,7 @@
 }
 
 @media (max-width: 1023px) {
-  [data-page="home"] main {
+  main[data-page="home"] {
     & .learn-hero {
       display: flex;
       flex-direction: column;
@@ -391,7 +391,7 @@
   }
 }
 @media (max-width: 600px) {
-  [data-page="home"] main {
+  main[data-page="home"] {
     & .learn-copy .action {
       width: 100%;
     }

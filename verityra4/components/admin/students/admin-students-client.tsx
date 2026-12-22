@@ -74,6 +74,7 @@ export function AdminStudentsClient({
     },
     {
       id: "attemptsUsed",
+      mobileSummary: (row) => String(row.attemptsUsed) + " used",
       header: "Attempts Consumed",
       sortable: true,
       sortAccessor: (r) => r.attemptsUsed,
@@ -202,11 +203,7 @@ export function AdminStudentsClient({
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <PageHeader
-        icon={Users}
-        title="Candidate Directory & Attempt Overrides"
-        subtitle="Viewing: All Enrolled Students & Attempt Quotas"
-      />
+      <PageHeader icon={Users} title="Students" />
 
       {/* KPI Stat Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -235,6 +232,7 @@ export function AdminStudentsClient({
 
       {/* Interactive DataTable */}
       <DataTable
+        compact
         data={registrations}
         columns={columns}
         keyExtractor={(r) => r.id}
@@ -244,7 +242,7 @@ export function AdminStudentsClient({
         dateFilterLabel="Enrollment Date"
         defaultSortColumn="registeredAt"
         defaultSortDirection="desc"
-        defaultPageSize={10}
+        defaultPageSize={25}
         showSerialNumber={true}
         renderCard={(r, idx, serialNumber) => {
           const isExhausted = r.attemptsUsed >= r.maxAttempts

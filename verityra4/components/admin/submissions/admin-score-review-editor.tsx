@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -108,6 +108,32 @@ export function AdminScoreReviewEditor({
   const [adminNotes, setAdminNotes] = useState(
     initialEvaluation.adminNotes || ""
   )
+  const [dirty, setDirty] = useState(false)
+  useEffect(() => {
+    if (!dirty) return
+    function warn(e: BeforeUnloadEvent) {
+      e.preventDefault()
+      e.returnValue = true
+    }
+    function guard(e: MouseEvent) {
+      if (
+        e.target instanceof Element &&
+        e.target.closest('a[href]:not([target="_blank"]):not([download])') &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !window.confirm("Discard unsaved marks and feedback?")
+      ) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
+    }
+    window.addEventListener("beforeunload", warn)
+    document.addEventListener("click", guard, true)
+    return () => {
+      window.removeEventListener("beforeunload", warn)
+      document.removeEventListener("click", guard, true)
+    }
+  }, [dirty])
   const [loading, setLoading] = useState(false)
   const calculatedTotal = Number(
     questions
@@ -133,6 +159,7 @@ export function AdminScoreReviewEditor({
     maxMarks: number
   ) {
     const score = Math.max(0, Math.min(maxMarks, value))
+    setDirty(true)
     setQuestions((current) =>
       current.map((question) =>
         question.id === questionId
@@ -143,6 +170,7 @@ export function AdminScoreReviewEditor({
   }
 
   function handleNotesChange(questionId: string, notes: string) {
+    setDirty(true)
     setQuestions((current) =>
       current.map((question) =>
         question.id === questionId
@@ -184,6 +212,7 @@ export function AdminScoreReviewEditor({
       toast.success("Marks and feedback saved", {
         description: `${calculatedTotal}/${effectiveMaxMarks} updated for this student.`,
       })
+      setDirty(false)
       router.refresh()
     } catch {
       showError({
@@ -200,6 +229,7 @@ export function AdminScoreReviewEditor({
     {
       id: "questionNumber",
       header: "Question",
+
       sortable: true,
       sortAccessor: (q) => {
         const match = String(q.questionNumber || "").match(/\d+/)
@@ -221,6 +251,7 @@ export function AdminScoreReviewEditor({
     },
     {
       id: "marksAwarded",
+      mobileSummary: (row) => String(row.marksAwarded) + " marks",
       header: "Marks given",
       sortable: true,
       sortAccessor: (q) => Number(q.marksAwarded),
@@ -466,9 +497,7 @@ export function AdminScoreReviewEditor({
                 <div>
                   <p className="text-sm font-bold text-foreground">
                     Check #{run.runNumber} ·{" "}
-                    {run.trigger === "AUTOMATIC"
-                      ? "Initial check"
-                      : "Re-check"}
+                    {run.trigger === "AUTOMATIC" ? "Initial check" : "Re-check"}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {run.questions?.length || 0} questions checked
@@ -505,6 +534,7 @@ export function AdminScoreReviewEditor({
             </div>
           </div>
           <DataTable
+            compact
             data={questions}
             columns={columns}
             keyExtractor={(q) => q.id}
@@ -512,9 +542,9 @@ export function AdminScoreReviewEditor({
             defaultSortColumn="questionNumber"
             defaultSortDirection="asc"
             defaultPageSize={10}
-            defaultViewMode="auto"
+            defaultViewMode="grid"
             tableClassName="min-w-[920px]"
-            gridClassName="grid grid-cols-1 gap-4 md:grid-cols-2"
+            gridClassName="grid grid-cols-1 gap-3"
             renderCard={(q) => (
               <QuestionCard
                 key={q.id}
@@ -539,7 +569,10 @@ export function AdminScoreReviewEditor({
             </Label>
             <Textarea
               value={adminNotes}
-              onChange={(event) => setAdminNotes(event.target.value)}
+              onChange={(event) => {
+                setDirty(true)
+                setAdminNotes(event.target.value)
+              }}
               placeholder="Write an overall note or remarks for this student..."
               rows={6}
               className="rounded-md text-sm"
@@ -549,7 +582,7 @@ export function AdminScoreReviewEditor({
       </Tabs>
 
       <Separator />
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 border-t bg-white p-2">
         <p className="text-xs text-muted-foreground">
           Total marks:{" "}
           <span className="font-bold text-foreground">

@@ -173,7 +173,9 @@ export function AdminTestSeriesClient({
         if (forceConfirmed) {
           const forceRes = await deleteTestSeriesAction(row.id, { force: true })
           if (forceRes.success) {
-            toast.success(forceRes.message || "Test series force deleted successfully.")
+            toast.success(
+              forceRes.message || "Test series force deleted successfully."
+            )
             router.refresh()
           } else {
             toast.error(forceRes.error || "Failed to force delete test series.")
@@ -182,8 +184,10 @@ export function AdminTestSeriesClient({
       } else {
         toast.error(res.error || "Failed to delete test series.")
       }
-    } catch (err: any) {
-      toast.error(err.message || "An unexpected error occurred.")
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "An unexpected error occurred."
+      )
     } finally {
       setDeletingId(null)
     }
@@ -200,12 +204,12 @@ export function AdminTestSeriesClient({
         <div className="max-w-[280px] space-y-0.5 whitespace-normal">
           <Link
             href={`/admin/test-series/${t.id}`}
-            className="block text-xs sm:text-sm leading-snug font-bold text-slate-900 transition-colors hover:text-[#2A6AED] dark:text-slate-100 dark:hover:text-blue-400 line-clamp-1"
+            className="line-clamp-1 block text-xs leading-snug font-bold text-slate-900 transition-colors hover:text-[#2A6AED] sm:text-sm dark:text-slate-100 dark:hover:text-blue-400"
             title={t.title}
           >
             {t.title}
           </Link>
-          <span className="font-mono text-[10px] text-muted-foreground block truncate">
+          <span className="block truncate font-mono text-[10px] text-muted-foreground">
             /{t.slug}
           </span>
         </div>
@@ -219,9 +223,13 @@ export function AdminTestSeriesClient({
       cell: (t) => (
         <Badge
           variant="secondary"
-          className="text-[10px] px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold whitespace-nowrap"
+          className="bg-slate-100 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-slate-700 dark:bg-slate-800 dark:text-slate-300"
         >
-          {t.standard ? (t.standard.startsWith("Class") ? t.standard : `Class ${t.standard}`) : "All Classes"}
+          {t.standard
+            ? t.standard.startsWith("Class")
+              ? t.standard
+              : `Class ${t.standard}`
+            : "All Classes"}
         </Badge>
       ),
     },
@@ -233,7 +241,7 @@ export function AdminTestSeriesClient({
       cell: (t) => (
         <Badge
           variant="outline"
-          className="text-[10px] px-2 py-0.5 border-blue-200 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 font-semibold whitespace-nowrap"
+          className="border-blue-200 bg-blue-50/50 px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap text-blue-700 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-300"
         >
           {t.stream || "General / CBSE"}
         </Badge>
@@ -252,12 +260,21 @@ export function AdminTestSeriesClient({
           )
         }
         return (
-          <div className="flex items-center gap-1 max-w-[200px]" title={subs.join(", ")}>
-            <Badge variant="secondary" className="text-[10px] px-1.5 py-0 font-medium truncate max-w-[110px]">
+          <div
+            className="flex max-w-[200px] items-center gap-1"
+            title={subs.join(", ")}
+          >
+            <Badge
+              variant="secondary"
+              className="max-w-[110px] truncate px-1.5 py-0 text-[10px] font-medium"
+            >
               {subs[0]}
             </Badge>
             {subs.length > 1 && (
-              <Badge variant="outline" className="text-[9px] px-1 py-0 text-muted-foreground font-semibold whitespace-nowrap">
+              <Badge
+                variant="outline"
+                className="px-1 py-0 text-[9px] font-semibold whitespace-nowrap text-muted-foreground"
+              >
                 +{subs.length - 1} more
               </Badge>
             )}
@@ -276,14 +293,16 @@ export function AdminTestSeriesClient({
             variant="outline"
             className={
               t.type === "BUNDLE"
-                ? "text-[10px] px-1.5 py-0 border-indigo-200 bg-indigo-50/50 text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/30 dark:text-indigo-300 font-bold"
-                : "text-[10px] px-1.5 py-0 border-purple-200 bg-purple-50/50 text-purple-700 dark:border-purple-900 dark:bg-purple-950/30 dark:text-purple-300 font-bold"
+                ? "border-indigo-200 bg-indigo-50/50 px-1.5 py-0 text-[10px] font-bold text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/30 dark:text-indigo-300"
+                : "border-purple-200 bg-purple-50/50 px-1.5 py-0 text-[10px] font-bold text-purple-700 dark:border-purple-900 dark:bg-purple-950/30 dark:text-purple-300"
             }
           >
-            {t.type === "BUNDLE" ? `Bundle (${t.testsCount || 0})` : "Single Test"}
+            {t.type === "BUNDLE"
+              ? `Bundle (${t.testsCount || 0})`
+              : "Single Test"}
           </Badge>
           {t.badge && (
-            <span className="block text-[9px] font-bold text-amber-600 dark:text-amber-400 truncate max-w-[110px]">
+            <span className="block max-w-[110px] truncate text-[9px] font-bold text-amber-600 dark:text-amber-400">
               {t.badge}
             </span>
           )}
@@ -298,11 +317,11 @@ export function AdminTestSeriesClient({
       cell: (t) => {
         const displayPrice = t.bundlePrice ? t.bundlePrice : t.price
         return displayPrice === 0 ? (
-          <Badge className="rounded-sm border-0 bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white whitespace-nowrap">
+          <Badge className="rounded-sm border-0 bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold whitespace-nowrap text-white">
             FREE
           </Badge>
         ) : (
-          <span className="text-xs font-extrabold text-[#2A6AED] sm:text-sm dark:text-blue-400 whitespace-nowrap">
+          <span className="text-xs font-extrabold whitespace-nowrap text-[#2A6AED] sm:text-sm dark:text-blue-400">
             ₹{(displayPrice / 100).toLocaleString()}
           </span>
         )
@@ -318,8 +337,8 @@ export function AdminTestSeriesClient({
           variant="outline"
           className={
             t.status === "PUBLISHED"
-              ? "rounded-sm border-emerald-200 bg-emerald-50 text-[10px] font-bold text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-400 whitespace-nowrap"
-              : "rounded-sm border-slate-200 bg-slate-50 text-[10px] font-semibold text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 whitespace-nowrap"
+              ? "rounded-sm border-emerald-200 bg-emerald-50 text-[10px] font-bold whitespace-nowrap text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-400"
+              : "rounded-sm border-slate-200 bg-slate-50 text-[10px] font-semibold whitespace-nowrap text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
           }
         >
           {t.status === "PUBLISHED" ? "Live" : "Draft"}
@@ -332,7 +351,7 @@ export function AdminTestSeriesClient({
       sortable: true,
       sortAccessor: (t) => t.registrationsCount,
       cell: (t) => (
-        <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">
+        <span className="text-xs font-semibold whitespace-nowrap text-slate-800 dark:text-slate-200">
           {t.registrationsCount}
         </span>
       ),
@@ -400,7 +419,11 @@ export function AdminTestSeriesClient({
 
             {/* Delete Test Series Button */}
             <IconActionButton
-              label={deletingId === t.id ? "Deleting test series..." : "Delete test series"}
+              label={
+                deletingId === t.id
+                  ? "Deleting test series..."
+                  : "Delete test series"
+              }
               variant="outline"
               disabled={deletingId === t.id || isLoading}
               onClick={() => handleDeleteSeries(t)}
@@ -428,7 +451,9 @@ export function AdminTestSeriesClient({
     return Array.from(names)
       .sort((a, b) => a.localeCompare(b))
       .map((sub) => {
-        const count = testSeries.filter((t) => (t.subjects || []).includes(sub)).length
+        const count = testSeries.filter((t) =>
+          (t.subjects || []).includes(sub)
+        ).length
         const master = masterSubjects.find((s) => s.name === sub)
         return {
           label: sub,
@@ -545,11 +570,7 @@ export function AdminTestSeriesClient({
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <PageHeader
-        icon={BookOpen}
-        title="Test Series Catalog"
-        subtitle="Viewing: All Online Test Series & Evaluation Rubrics"
-      >
+      <PageHeader icon={BookOpen} title="Test series">
         <Link href="/admin/test-series/new">
           <Button className="h-10 rounded-md bg-[#2A6AED] px-4 text-xs font-semibold text-white shadow-xs hover:bg-[#1E55C7] sm:text-sm">
             <Plus className="mr-1.5 h-4 w-4" />
@@ -592,6 +613,7 @@ export function AdminTestSeriesClient({
 
       {/* Interactive DataTable */}
       <DataTable
+        compact
         data={testSeries}
         columns={columns}
         keyExtractor={(t) => t.id}
@@ -601,7 +623,7 @@ export function AdminTestSeriesClient({
         dateFilterLabel="Creation Date"
         defaultSortColumn="createdAt"
         defaultSortDirection="desc"
-        defaultPageSize={10}
+        defaultPageSize={25}
         showSerialNumber={true}
         defaultViewMode="auto"
         gridClassName="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"

@@ -30,6 +30,7 @@ export function PageHeader({
 
   return (
     <div
+      data-slot="page-heading"
       className={cn(
         "flex flex-col gap-4 pb-2 sm:flex-row sm:items-center sm:justify-between",
         className
@@ -38,13 +39,16 @@ export function PageHeader({
       {/* Left: Icon Tile + Title + Subtitle Stack */}
       <div className="flex min-w-0 items-center gap-3.5">
         {icon && (
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-xs sm:h-12 sm:w-12">
+          <div
+            data-slot="heading-icon"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-xs sm:h-12 sm:w-12"
+          >
             {renderIcon()}
           </div>
         )}
         <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl lg:text-3xl line-clamp-2">
+            <h1 className="line-clamp-2 text-xl font-extrabold tracking-tight text-foreground sm:text-2xl lg:text-3xl">
               {title}
             </h1>
             {badgeText && (
@@ -54,7 +58,7 @@ export function PageHeader({
             )}
           </div>
           {subtitle && (
-            <p className="text-xs font-medium text-muted-foreground sm:text-sm line-clamp-1 sm:line-clamp-2">
+            <p className="line-clamp-1 text-xs font-medium text-muted-foreground sm:line-clamp-2 sm:text-sm">
               {subtitle}
             </p>
           )}

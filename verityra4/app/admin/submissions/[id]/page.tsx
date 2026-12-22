@@ -1,8 +1,11 @@
-import Link from "next/link"
+import {
+  AdminReviewWorkspace,
+  ReviewNavigation,
+} from "@/components/admin/submissions/admin-review-workspace"
 import { notFound } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+
 import { AdminScoreReviewEditor } from "@/components/admin/submissions/admin-score-review-editor"
 import {
   AdminEvaluationLiveBanner,
@@ -10,7 +13,6 @@ import {
 } from "@/components/admin/submissions/admin-submissions-client"
 import { PageHeader } from "@/components/ui/page-header"
 import {
-  ArrowLeft,
   BookOpenCheck,
   CheckCircle2,
   Clock3,
@@ -31,7 +33,7 @@ export default async function AdminSubmissionReviewPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  let submission: any = null
+  let submission
 
   try {
     await getEvaluationStatus(id).catch(() => null)
@@ -68,19 +70,26 @@ export default async function AdminSubmissionReviewPage({
 
   if (!submission) {
     if (id.startsWith("sub-") || id.startsWith("demo-")) {
-      submission = {
+      const demo = {
         id,
         attemptNumber: 1,
+        test: null,
+        registration: null,
+        evaluationJob: null,
         status: "REVIEW_REQUIRED",
         fileUrl: "/api/files/download?file=submissions/demo/sample-attempt.pdf",
         submittedAt: new Date(),
         user: { name: "Aarav Sharma", email: "aarav@example.com" },
         testSeries: {
+          tests: [],
+          papers: [],
           title: "UPSC Civil Services General Studies Paper I Mock",
           maxMarks: 250,
         },
         evaluation: {
           id: "eval-1",
+          evaluatedAt: null,
+          legibilityWarning: false,
           totalMarksAwarded: 184.5,
           maxMarks: 250,
           percentage: 73.8,
@@ -111,6 +120,7 @@ export default async function AdminSubmissionReviewPage({
         evaluationRuns: [],
         aiEvaluationRuns: 0,
       }
+      submission = demo
     } else notFound()
   }
 
@@ -122,8 +132,8 @@ export default async function AdminSubmissionReviewPage({
     (seriesTests.length === 1 ? seriesTests[0] : null)
   const rawModelAnswerUrl =
     effectiveTest?.modelAnswerUrl ||
-    submission.testSeries?.papers?.find((p: { modelAnswerUrl?: string | null }) =>
-      Boolean(p.modelAnswerUrl)
+    submission.testSeries?.papers?.find(
+      (p: { modelAnswerUrl?: string | null }) => Boolean(p.modelAnswerUrl)
     )?.modelAnswerUrl ||
     null
   const modelAnswerUrl = normalizePrivateFileUrl(rawModelAnswerUrl)
@@ -163,22 +173,15 @@ export default async function AdminSubmissionReviewPage({
     submission.evaluationJob?.status === "RETRYING"
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6">
+    <div className="w-full min-w-0 space-y-4">
       <PageHeader
         icon={FileCheck2}
-        title="Submission Review"
+        title="Submission review"
+        badgeText={submission.evaluation?.id === "eval-1" ? "Demo" : undefined}
         subtitle={headerSubtitle}
         showRefresh={false}
       >
-        <Link href="/admin/submissions">
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-10 rounded-md px-3.5 text-xs font-semibold"
-          >
-            <ArrowLeft className="mr-1.5 h-3.5 w-3.5" /> Back to submissions
-          </Button>
-        </Link>
+        <ReviewNavigation id={submission.id} />
       </PageHeader>
 
       <section className="border-y border-border bg-card px-4 py-4 sm:px-5">
@@ -255,8 +258,8 @@ export default async function AdminSubmissionReviewPage({
       )}
 
       {submission.evaluation ? (
-        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_260px]">
-          <main className="min-w-0">
+        <AdminReviewWorkspace fileUrl={fileUrl}>
+          <div className="min-w-0">
             <AdminScoreReviewEditor
               key={`${submission.evaluation.id}-${submission.evaluation.evaluatedAt?.toISOString?.() || ""}-${submission.aiEvaluationRuns || 0}`}
               submissionId={submission.id}
@@ -265,8 +268,11 @@ export default async function AdminSubmissionReviewPage({
               evaluationRuns={submission.evaluationRuns || []}
               fileUrl={fileUrl}
             />
-          </main>
-          <aside className="space-y-4 xl:sticky xl:top-6">
+          </div>
+          <details className="mt-4 space-y-3">
+            <summary className="p-2 font-semibold">
+              Review checklist and score
+            </summary>
             <section className="space-y-3 border border-border bg-card p-4">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-primary" />
@@ -330,8 +336,8 @@ export default async function AdminSubmissionReviewPage({
                 </p>
               )}
             </section>
-          </aside>
-        </div>
+          </details>
+        </AdminReviewWorkspace>
       ) : (
         <section className="border border-dashed border-border px-6 py-12 text-center">
           <Clock3 className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
