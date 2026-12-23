@@ -3,7 +3,10 @@ export function PreparationSection() {
   return (
     <section id="how-it-works" className="wrap learn-band text-center">
       <h2>From practice to progress.</h2>
-      <ol className="steps mt-11 grid grid-cols-2 gap-y-8 lg:grid-cols-4">
+      <ol
+        data-reveal=""
+        className="steps learn-gap grid grid-cols-2 gap-y-8 lg:grid-cols-4"
+      >
         {[
           "Choose your exam.",
           "Select a test series.",

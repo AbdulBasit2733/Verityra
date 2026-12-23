@@ -44,7 +44,7 @@ export function Footer() {
   return (
     <footer className="bg-foreground text-blue-100">
       <div className="wrap">
-        <div className="grid gap-6 py-12 md:grid-cols-3 md:py-16 xl:grid-cols-[1.7fr_1fr_1fr_1fr_.8fr_1fr]">
+        <div className="grid items-start gap-6 py-12 md:grid-cols-3 md:py-16 xl:grid-cols-[1.7fr_1fr_1fr_1fr_.8fr_1fr]">
           <div>
             <Link href="/">
               <Image
@@ -73,7 +73,7 @@ export function Footer() {
                   ))}
                 </div>
               </details>
-              <div className="hidden gap-3 md:grid">
+              <div className="hidden content-start gap-3 md:grid">
                 <strong className="mb-2 text-white">{title}</strong>
                 {links.map(([name, url]) => (
                   <Link key={name} href={url}>

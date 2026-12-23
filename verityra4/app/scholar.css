@@ -104,13 +104,6 @@ body:has([data-theme="future-scholar"]),
   & .auth-page-shell.grid main {
     background: var(--card);
   }
-  & .public-page-content {
-    animation-fill-mode: backwards;
-  }
-  & .public-scroll-revealed {
-    transform: none;
-  }
-
   & .site-nav a:hover,
   & .site-nav [aria-current],
   & header a:not(.action):hover {
@@ -119,9 +112,7 @@ body:has([data-theme="future-scholar"]),
     text-underline-offset: 5px;
   }
 }
-.public-page-content:has(> main[data-page="home"]) {
-  animation: none;
-}
+
 main[data-page="home"] {
   background: var(--paper);
 }
@@ -137,7 +128,10 @@ main[data-page="home"] {
   background: var(--wash);
   color: var(--foreground);
 }
-[data-page="public"] main:where(:not([data-page="home"])) > section.bg-sidebar > div {
+[data-page="public"]
+  main:where(:not([data-page="home"]))
+  > section.bg-sidebar
+  > div {
   padding-block: 2.75rem;
 }
 

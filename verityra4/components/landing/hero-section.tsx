@@ -32,7 +32,7 @@ export function HeroSection() {
           Build confidence with expert coaching, exam-style mock tests and
           subject-wise practice papers.
         </p>
-        <div className="flex flex-wrap gap-4">
+        <div className="flex flex-wrap gap-3 md:gap-4">
           <Link href="/tests?pricing=FREE" className="action">
             Start Practising
           </Link>

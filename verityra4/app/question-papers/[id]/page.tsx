@@ -82,7 +82,7 @@ export default async function QuestionPaperDetailPage({
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 lg:py-12">
+      <main className="wrap flex flex-1 flex-col gap-6 py-8 lg:py-12">
         <Link
           href={query.size ? "/question-papers?" + query : "/question-papers"}
           className={cn(
@@ -93,8 +93,8 @@ export default async function QuestionPaperDetailPage({
           <ArrowLeft className="h-4 w-4" /> Back to question papers
         </Link>
 
-        <Card className="overflow-hidden border-border bg-card pt-0 shadow-sm">
-          <CardHeader className="gap-4 border-b border-border bg-secondary/40 p-6 sm:p-8">
+        <Card className="w-full overflow-hidden border-border bg-card pt-0 shadow-sm">
+          <CardHeader className="gap-4 border-b border-border bg-secondary/40 p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge className="rounded-sm border border-border/80 bg-secondary text-xs font-semibold text-primary">
@@ -142,13 +142,13 @@ export default async function QuestionPaperDetailPage({
             </div>
           </CardHeader>
 
-          <CardContent className="flex flex-col gap-6 p-6 sm:p-8">
+          <CardContent className="flex flex-col gap-6 p-5 sm:p-6">
             {paper.description && (
               <div className="space-y-2 border-y border-border py-4">
                 <h3 className="font-heading text-sm font-bold text-foreground">
                   Examination Information &amp; Syllabus Coverage
                 </h3>
-                <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                <p className="max-w-prose text-xs leading-relaxed text-muted-foreground sm:text-sm">
                   {paper.description}
                 </p>
               </div>

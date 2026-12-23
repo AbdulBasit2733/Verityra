@@ -6,6 +6,8 @@ const withBundleAnalyzer = bundleAnalyzer({
 })
 
 const nextConfig: NextConfig = {
+  // The development badge can intercept taps on the mobile navigation trigger.
+  devIndicators: false,
   experimental: {
     agentUpgrade: "security",
     serverActions: {

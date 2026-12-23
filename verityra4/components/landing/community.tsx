@@ -113,7 +113,7 @@ export function Community() {
               <br />
               parent stories
             </h2>
-            <TabsList aria-label="Community" className="mt-10">
+            <TabsList aria-label="Community" className="learn-gap">
               {["Students", "Parents"].map((s) => (
                 <TabsTrigger value={s} key={s}>
                   {s}
@@ -210,7 +210,8 @@ export function Community() {
             <small>WhatsApp number awaiting confirmation</small>
           </div>
           <form
-            className="callback grid gap-5 rounded-3xl border bg-white p-5 sm:grid-cols-2 sm:p-9"
+            aria-busy={sending}
+            className="callback grid gap-4 rounded-3xl border bg-white p-5 sm:grid-cols-2 sm:p-6"
             onSubmit={async (e) => {
               e.preventDefault()
               if (sending || done) return
@@ -305,11 +306,16 @@ export function Community() {
                   ? "Request sent"
                   : "Request a callback →"}
             </Button>
-            {feedback && (
-              <p role="status" className="sm:col-span-2">
-                {feedback}
-              </p>
-            )}
+            <p
+              role="status"
+              aria-live="polite"
+              className={
+                "min-h-5 text-sm sm:col-span-2 " +
+                (done ? "text-emerald-800" : "text-destructive")
+              }
+            >
+              {feedback}
+            </p>
           </form>
         </div>
       </section>

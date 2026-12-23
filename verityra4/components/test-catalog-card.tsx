@@ -21,7 +21,7 @@ export function TestCatalogCard({
     known = !locked || item.parentBundlePrice != null
   return (
     <article className="min-w-0">
-      <Card className="series-card h-full gap-2 p-6 hover:border-primary!">
+      <Card className="series-card flex h-full flex-col gap-2 p-5 sm:p-6">
         <div className="flex items-center justify-between gap-2 font-bold text-primary">
           <span>
             {[
@@ -61,7 +61,7 @@ export function TestCatalogCard({
             !compact && item.maxAttempts + " attempts",
           ]
             .filter(Boolean)
-            .join("　•　")}
+            .join(" · ")}
         </p>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-5">
           <strong className="text-xl">

@@ -17,7 +17,10 @@ export function ProgressSection() {
             Explore Test Series →
           </Link>
         </div>
-        <div className="scoreboard rounded-[28px] border-6 border-[#4b6081] bg-muted p-4 text-foreground md:p-6">
+        <div
+          data-reveal=""
+          className="scoreboard rounded-[28px] border-6 border-[#4b6081] bg-muted p-4 text-foreground md:p-6"
+        >
           <div className="section-title mb-5">
             <h3>Class 10 · My performance</h3>
             <span className="rounded-full bg-secondary px-4 py-2 text-sm font-bold text-primary">
@@ -68,7 +71,7 @@ export function ProgressSection() {
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-secondary">
                     <div
-                      className="h-full bg-primary"
+                      className="subject-fill h-full bg-primary"
                       style={{ width: i ? "88%" : "76%" }}
                     />
                   </div>

@@ -1,4 +1,4 @@
-import {
+﻿import {
   Dialog,
   DialogTrigger,
   DialogContent,
@@ -46,13 +46,13 @@ export function InstituteHighlightsSection() {
           </div>
         </div>
       </section>
-      <section id="results" className="bg-muted py-16">
+      <section id="results" className="learn-band bg-muted">
         <div className="wrap">
           <div className="section-title">
             <h2>Results and achievements</h2>
             <small>Student achievements awaiting verification</small>
           </div>
-          <div className="mt-10 grid grid-cols-2 gap-y-6 lg:grid-cols-4">
+          <div className="learn-gap grid grid-cols-2 gap-y-6 lg:grid-cols-4">
             {[
               "Students enrolled",
               "Mock tests attempted",
@@ -74,12 +74,12 @@ export function InstituteHighlightsSection() {
             Sample portraits and subjects · Profiles pending confirmation
           </small>
         </div>
-        <div className="mt-10 grid grid-cols-2 gap-5 lg:grid-cols-4">
+        <div className="learn-gap grid grid-cols-2 gap-5 lg:grid-cols-4">
           {["Mathematics", "Physics", "Biology", "Chemistry"].map((s, i) => (
             <article key={s}>
               <Art
                 box={[76 + 351 * i, 4284, 330, 282]}
-                className="mb-4 rounded-[20px]"
+                className="mb-4 w-full rounded-[20px]"
               />
               <h3>[Faculty name]</h3>
               <b className="text-primary">{s}</b>

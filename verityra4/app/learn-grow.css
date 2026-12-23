@@ -1,6 +1,6 @@
 /* The artwork coordinates use the native 1536px Learn Grow reference. */
 [data-theme="future-scholar"] {
-  & :is(section, main)[id] {
+  &[data-page="account"] :is(section, main)[id] {
     scroll-margin-top: 98px;
   }
   & button:enabled,
@@ -89,7 +89,7 @@ main[data-page="home"] {
     color: var(--primary);
   }
   & .learn-band {
-    padding-block: clamp(52px, 5.6vw, 86px);
+    padding-block: var(--band-space);
   }
   & .section-title {
     display: flex;
@@ -125,7 +125,7 @@ main[data-page="home"] {
     display: grid;
     grid-template-columns: 39.5% 60.5%;
     align-items: center;
-    padding: 10px min(1vw, 15px) 8px min(4.3vw, 66px);
+    padding: 10px min(1vw, 15px) 8px min(5vw, 76px);
   }
   & .learn-copy {
     position: relative;
@@ -160,9 +160,9 @@ main[data-page="home"] {
     color: #18294a;
   }
   & .learn-copy .action {
-    min-height: clamp(48px, 3.9vw, 60px);
-    font-size: min(1.5vw, 23px);
-    padding-inline: min(2.55vw, 39px);
+    min-height: 52px;
+    font-size: clamp(16px, 1.35vw, 20px);
+    padding-inline: min(2.3vw, 34px);
   }
   & .learn-copy .quiet {
     border-width: 2px;
@@ -170,21 +170,17 @@ main[data-page="home"] {
   & .learn-paths {
     width: min(95%, 1456px);
     margin: auto;
-    padding: clamp(28px, 2.45vw, 38px) 0 clamp(50px, 5.35vw, 82px);
+    padding: clamp(28px, 2.45vw, 38px) 0 var(--band-space);
   }
   & .learn-paths .grid {
     gap: clamp(12px, 1.3vw, 20px);
-    margin-top: clamp(26px, 2.65vw, 41px);
+    margin-top: var(--heading-gap);
   }
   & .learn-paths a {
     position: relative;
     aspect-ratio: 1.97;
     border-radius: 24px;
     padding: 6.8%;
-    transition: transform 0.18s;
-  }
-  & .learn-paths a:hover {
-    transform: translateY(-3px);
   }
   & .learn-paths a span {
     position: absolute;
@@ -236,7 +232,7 @@ main[data-page="home"] {
   }
   & .series-card {
     font-size: clamp(16px, 1.28vw, 20px);
-    padding: clamp(20px, 1.95vw, 30px);
+    padding: clamp(20px, 1.95vw, 24px);
     min-height: clamp(295px, 22.45vw, 345px);
   }
   & .series-card :is(h3, strong) {
@@ -308,6 +304,7 @@ main[data-page="home"] {
     font-size: 1.2em;
   }
   & [data-slot="accordion-trigger"][aria-expanded="true"]:after {
+    transform: rotate(180deg);
     content: "−";
   }
   & [data-slot="accordion-content"] {
@@ -321,7 +318,7 @@ main[data-page="home"] {
   & .callback :is(input, textarea, [data-slot="select-trigger"]) {
     font-weight: 400;
     font-size: 16px;
-    margin-top: 7px;
+    margin-top: 8px;
     border: 1px solid var(--input);
     border-radius: 12px;
     min-height: 52px;
@@ -372,6 +369,7 @@ main[data-page="home"] {
     & .learn-copy .action {
       font-size: 16px;
       padding-inline: 22px;
+      min-height: 48px;
     }
     & .lg-students {
       max-width: 690px;
@@ -442,5 +440,220 @@ main[data-page="home"] {
 @media (max-width: 600px) {
   .learn-art {
     background-image: var(--art-phone);
+  }
+}
+
+/* Shared public frame. Use scroll padding once, including for cross-page links. */
+html:has([data-page="public"]) {
+  --public-header: 64px;
+  --band-space: 48px;
+  --heading-gap: 24px;
+  --public-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  scroll-padding-top: calc(var(--public-header) + 12px);
+  @media (min-width: 768px) {
+    --public-header: 72px;
+    --band-space: 64px;
+    --heading-gap: 28px;
+  }
+  @media (min-width: 1280px) {
+    --public-header: 80px;
+    --band-space: 80px;
+    --heading-gap: 32px;
+  }
+}
+[data-theme="future-scholar"][data-page="public"] {
+  & .learn-gap {
+    margin-top: var(--heading-gap);
+  }
+  & .public-header {
+    height: var(--public-header);
+    transition: box-shadow 160ms;
+  }
+  & .public-header > .wrap {
+    height: 100%;
+  }
+  & .public-header[data-scrolled="true"] {
+    box-shadow: 0 5px 20px rgb(11 38 86 / 0.07);
+  }
+  & .site-nav :is(a, button) {
+    position: relative;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: color 150ms;
+    &:after {
+      content: "";
+      position: absolute;
+      bottom: 3px;
+      inset-inline: 0;
+      height: 2px;
+      background: var(--primary);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 150ms var(--public-ease);
+    }
+    &:is(:focus-visible, [aria-current], [aria-expanded="true"]) {
+      color: var(--primary);
+    }
+    &:is(:focus-visible, [aria-current], [aria-expanded="true"]):after {
+      transform: scaleX(1);
+    }
+  }
+  & .public-trigger > svg {
+    transition: transform 160ms var(--public-ease);
+  }
+  & .public-trigger[aria-expanded="true"] > svg {
+    transform: rotate(180deg);
+  }
+  & .action {
+    transition:
+      transform 90ms,
+      background-color 150ms,
+      color 150ms;
+  }
+  & .action:active {
+    transform: translateY(1px);
+  }
+  & .action > svg,
+  .learn-paths a :is(span, svg) {
+    transition: transform 180ms var(--public-ease);
+  }
+  & .series-card {
+    transition:
+      border-color 160ms,
+      box-shadow 160ms;
+  }
+  & .series-card:focus-within {
+    border-color: var(--primary);
+  }
+  & [data-slot="tabs-trigger"] {
+    transition:
+      color 150ms,
+      background-color 150ms,
+      border-color 150ms;
+  }
+  & [data-slot="accordion-trigger"]:after {
+    transition: transform 180ms var(--public-ease);
+  }
+  & [data-slot="accordion-content"] {
+    transition:
+      height 180ms var(--public-ease),
+      opacity 150ms;
+  }
+  & .callback :is(input, textarea, [data-slot="select-trigger"]):focus-visible {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 13%, transparent);
+  }
+  & #faculty article {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+  }
+  & #faculty article button {
+    margin-top: auto;
+  }
+  & footer summary {
+    cursor: pointer;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & .site-nav :is(a, button):hover:after {
+      transform: scaleX(1);
+    }
+    & .action:hover > svg {
+      transform: translateX(3px);
+    }
+    & .learn-paths a:hover span {
+      transform: translateY(-3px);
+    }
+    & .learn-paths a:hover svg {
+      transform: translate(2px, -2px);
+    }
+    & .series-card:hover {
+      border-color: color-mix(in srgb, var(--primary) 44%, white);
+      box-shadow: 0 6px 18px rgb(11 38 86 / 0.06);
+    }
+  }
+}
+.public-drawer > button[aria-label],
+.public-drawer > button.absolute {
+  min-width: 44px;
+  min-height: 44px;
+}
+.public-menu[data-slot="dropdown-menu-content"] {
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 10px 32px rgb(11 38 86 / 0.13);
+  & [data-slot="dropdown-menu-item"] {
+    border-radius: 10px;
+    min-height: 44px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  & [data-highlighted]:not([data-variant="destructive"]) {
+    background: var(--secondary);
+    color: var(--primary);
+  }
+  &[data-open] {
+    animation: public-menu-in 160ms var(--public-ease);
+  }
+  &[data-closed] {
+    animation: public-menu-in 110ms ease-in reverse;
+  }
+}
+@keyframes public-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes public-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes public-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main[data-page="home"] {
+    & .stroke-gold {
+      animation: public-draw 420ms var(--public-ease);
+    }
+    & .steps[data-played]:before {
+      animation: public-draw 360ms var(--public-ease);
+    }
+    & .scoreboard[data-played] .subject-fill {
+      transform-origin: left;
+      animation: public-fill 400ms var(--public-ease);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.public-menu, .public-drawer),
+  :is(.public-menu, .public-drawer) *,
+  [data-page="public"] *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  [data-page="public"]
+    :is(
+      .learn-paths a:hover span,
+      .learn-paths a:hover svg,
+      .action:hover > svg,
+      .action:active
+    ) {
+    transform: none !important;
   }
 }

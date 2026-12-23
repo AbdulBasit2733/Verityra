@@ -1,9 +1,10 @@
 "use client"
 import Image from "next/image"
 import Link from "next/link"
-import { useState } from "react"
-import { usePathname } from "next/navigation"
-import { useSession, signOut } from "next-auth/react"
+import { PublicAccountMenu } from "./public-account-menu"
+import { useState, useEffect, useRef } from "react"
+import { usePathname, useRouter } from "next/navigation"
+import { useSession } from "next-auth/react"
 import { ArrowRight, ChevronDown, Menu } from "lucide-react"
 import {
   Sheet,
@@ -28,49 +29,89 @@ const links = [
   ["Contact", "/#contact"],
 ]
 export function Navbar() {
-  const { data: session } = useSession()
+  const { data: session, status } = useSession()
   const admin = session?.user?.role === "ADMIN"
   const pathname = usePathname()
+  const router = useRouter()
+  const drawerTarget = useRef<string | null>(null)
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
-  const nav = links.map(([label, url]) => (
-    <Link
-      key={url}
-      prefetch={false}
-      href={url}
-      onClick={close}
-      aria-current={pathname === url ? "page" : undefined}
-      className="flex min-h-11 items-center"
-    >
-      {label}
-    </Link>
-  ))
-  const account = session ? (
-    <>
+  const [scrolled, setScrolled] = useState(false)
+  const [current, setCurrent] = useState("")
+  useEffect(() => {
+    let previous: string | undefined
+    function update() {
+      setScrolled(window.scrollY > 4)
+      if (pathname !== "/") return
+      const visible = ["about", "contact"]
+        .map((id) => document.getElementById(id))
+        .filter(
+          (el) =>
+            el &&
+            el.getBoundingClientRect().top <= window.innerHeight * 0.4 &&
+            el.getBoundingClientRect().bottom > 90
+        )
+      const next = visible.length ? "/#" + visible.at(-1)!.id : ""
+      if (next !== previous) {
+        previous = next
+        setCurrent(next)
+      }
+    }
+    update()
+    window.addEventListener("scroll", update, { passive: true })
+    return () => window.removeEventListener("scroll", update)
+  }, [pathname])
+  // WebKit restores the prior scroll position as the modal releases its lock.
+  // Defer section navigation until Radix has finished dismissing the drawer.
+  const drawerLink = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    const url = event.currentTarget.getAttribute("href") ?? ""
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    if (url.startsWith("/#")) {
+      event.preventDefault()
+      drawerTarget.current = url
+    }
+    close()
+  }
+  const nav = (mobile = false) =>
+    links.map(([label, url]) => (
       <Link
-        href={admin ? "/admin/profile" : "/student/profile"}
+        key={url}
+        prefetch={false}
+        href={url}
+        onClick={mobile ? drawerLink : undefined}
+        aria-current={
+          pathname === url || pathname.startsWith(url + "/")
+            ? "page"
+            : pathname === "/" && current === url
+              ? "location"
+              : undefined
+        }
+        className="flex min-h-11 items-center"
+      >
+        {label}
+      </Link>
+    ))
+  const account = (mobile = false) =>
+    status === "loading" ? null : session?.user ? (
+      <PublicAccountMenu
+        user={session.user}
+        onNavigate={mobile ? close : undefined}
+      />
+    ) : (
+      <Link
+        className="flex min-h-11 items-center"
+        href="/signin"
         onClick={close}
       >
-        Profile
+        Login
       </Link>
-      <button
-        className="min-h-11 cursor-pointer text-left"
-        onClick={() => {
-          close()
-          void signOut({ callbackUrl: "/" })
-        }}
-      >
-        Sign out
-      </button>
-    </>
-  ) : (
-    <Link href="/signin" onClick={close}>
-      Login
-    </Link>
-  )
+    )
   return (
-    <header className="sticky top-0 z-40 border-b bg-white">
-      <div className="mx-auto flex h-16 w-[92%] max-w-[1404px] items-center justify-between gap-2 md:h-20 xl:h-[93px]">
+    <header
+      data-scrolled={scrolled}
+      className="public-header sticky top-0 z-40 border-b bg-white"
+    >
+      <div className="wrap flex items-center justify-between gap-2">
         <Link href="/" aria-label={BRAND_CONFIG.name + " home"}>
           <Image
             src={BRAND_CONFIG.logo}
@@ -79,18 +120,18 @@ export function Navbar() {
             width={132}
             height={44}
             alt={BRAND_CONFIG.name}
-            className="w-[clamp(76px,25vw,112px)] object-contain md:w-42 dark:rounded-md dark:bg-white"
+            className="w-[clamp(76px,25vw,112px)] -translate-x-[13%] object-contain md:w-36"
           />
         </Link>
         <nav
           aria-label="Main"
-          className="site-nav hidden items-center gap-[min(2vw,32px)] text-[clamp(16px,1.2vw,19px)] font-bold xl:flex"
+          className="site-nav hidden items-center gap-[clamp(20px,1.7vw,28px)] text-base font-semibold xl:flex"
         >
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex min-h-11 items-center gap-1">
+            <DropdownMenuTrigger className="public-trigger flex min-h-11 items-center gap-1">
               Courses <ChevronDown size={19} />
             </DropdownMenuTrigger>
-            <DropdownMenuContent>
+            <DropdownMenuContent sideOffset={8} className="public-menu w-52">
               {paths.map(([name, query]) => (
                 <DropdownMenuItem
                   key={name}
@@ -102,27 +143,34 @@ export function Navbar() {
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          {nav}
+          {nav()}
         </nav>
-        <div className="ml-auto flex items-center gap-3 text-sm font-bold xl:ml-0 xl:gap-5 xl:text-lg">
-          <div className="hidden items-center gap-4 xl:flex">{account}</div>
-          <Link
-            className="action min-h-11! gap-1! px-3! text-xs sm:px-6! sm:text-base xl:min-h-13!"
-            href={
-              session
+        <div className="ml-auto flex items-center justify-end gap-1 text-sm font-semibold sm:gap-3 xl:ml-0 xl:min-w-64 xl:gap-4 xl:text-base">
+          <div className="hidden items-center gap-4 xl:flex">{account()}</div>
+          {status === "loading" ? (
+            <span
+              aria-hidden
+              className="h-11 w-32 rounded-full bg-muted sm:w-40"
+            />
+          ) : (
+            <Link
+              className="action min-h-11! gap-1! px-3! text-xs sm:px-6! sm:text-base"
+              href={
+                session
+                  ? admin
+                    ? "/admin"
+                    : "/student/dashboard"
+                  : "/tests?pricing=FREE"
+              }
+            >
+              {session
                 ? admin
-                  ? "/admin"
-                  : "/student/dashboard"
-                : "/tests?pricing=FREE"
-            }
-          >
-            {session
-              ? admin
-                ? "Admin panel"
-                : "Dashboard"
-              : "Start Free Test"}
-            <ArrowRight size={17} aria-hidden />
-          </Link>
+                  ? "Admin panel"
+                  : "Dashboard"
+                : "Start Free Test"}
+              <ArrowRight size={17} aria-hidden />
+            </Link>
+          )}
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger
               aria-label="Open menu"
@@ -132,18 +180,40 @@ export function Navbar() {
             </SheetTrigger>
             <SheetContent
               aria-describedby={undefined}
-              className="max-w-xs! overflow-y-auto"
+              onCloseAutoFocus={(event) => {
+                const url = drawerTarget.current
+                if (!url) return
+                event.preventDefault()
+                drawerTarget.current = null
+                const section = document.getElementById(url.slice(2))
+                if (pathname === "/" && section) {
+                  if (window.location.hash !== url.slice(1))
+                    window.history.pushState(null, "", url)
+                  section.tabIndex = -1
+                  section.focus({ preventScroll: true })
+                  section.scrollIntoView()
+                } else router.push(url)
+              }}
+              className="public-drawer max-w-xs! overflow-y-auto p-6"
             >
               <SheetTitle>Menu</SheetTitle>
-              <nav className="mt-6 grid gap-3 text-base font-semibold">
-                <Link href="/#courses" onClick={close}>
+              <nav className="mt-3 grid gap-1 text-base font-semibold">
+                <Link
+                  className="flex min-h-11 items-center"
+                  href="/#courses"
+                  onClick={drawerLink}
+                >
                   Courses
                 </Link>
-                {nav}
-                <hr />
-                {account}
-                {!session && (
-                  <Link href="/signup" onClick={close}>
+                {nav(true)}
+                <hr className="my-3" />
+                {account(true)}
+                {status === "unauthenticated" && (
+                  <Link
+                    className="flex min-h-11 items-center"
+                    href="/signup"
+                    onClick={close}
+                  >
                     Create an account
                   </Link>
                 )}

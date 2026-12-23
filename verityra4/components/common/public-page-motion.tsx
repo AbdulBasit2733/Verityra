@@ -7,43 +7,21 @@ export function PublicPageMotion({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const root = contentRef.current
-    const html = document.documentElement
-
-    if (!root) return
-
-    html.classList.add("public-motion-enabled")
-
-    if (
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      !("IntersectionObserver" in window)
-    ) {
-      return () => html.classList.remove("public-motion-enabled")
-    }
-
-    const sections = root.querySelectorAll<HTMLElement>(
-      "main section[data-reveal]"
-    )
+    if (!root || !("IntersectionObserver" in window)) return
+    const targets = root.querySelectorAll("[data-reveal]")
+    if (!targets.length) return
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("public-scroll-revealed")
-            observer.unobserve(entry.target)
-          }
-        })
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue
+          entry.target.setAttribute("data-played", "")
+          observer.unobserve(entry.target)
+        }
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.08 }
+      { threshold: 0.15 }
     )
-
-    sections.forEach((section) => {
-      section.classList.add("public-scroll-reveal")
-      observer.observe(section)
-    })
-
-    return () => {
-      observer.disconnect()
-      html.classList.remove("public-motion-enabled")
-    }
+    targets.forEach((target) => observer.observe(target))
+    return () => observer.disconnect()
   }, [])
 
   return (

@@ -26,7 +26,7 @@ export function FeaturedTests({
             View all test series ↗
           </Link>
         </div>
-        <Tabs defaultValue="All" className="mt-10 gap-7">
+        <Tabs defaultValue="All" className="learn-gap gap-7">
           <div className="section-title">
             <TabsList aria-label="Examinations">
               {filters.map((f) => (
