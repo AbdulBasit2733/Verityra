@@ -1,5 +1,8 @@
+import { cookies } from "next/headers"
 import { requireStudent } from "@/lib/auth-guard"
-import { PortalShell } from "@/components/portal/portal-shell"
+import { StudentShell } from "@/components/student/student-shell"
+import "../workspace.css"
+import "./student.css"
 
 export default async function StudentLayout({
   children,
@@ -7,10 +10,14 @@ export default async function StudentLayout({
   children: React.ReactNode
 }) {
   const user = await requireStudent("/student/dashboard")
-
+  const saved = (await cookies()).get("student_sidebar")?.value
   return (
-    <PortalShell role="STUDENT" userName={user.name} userEmail={user.email}>
+    <StudentShell
+      name={user.name || "Student"}
+      email={user.email || ""}
+      preference={saved === undefined ? undefined : saved === "true"}
+    >
       {children}
-    </PortalShell>
+    </StudentShell>
   )
 }

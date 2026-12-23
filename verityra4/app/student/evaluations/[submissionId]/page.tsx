@@ -105,22 +105,24 @@ export default async function StudentEvaluationDetailPage({
     submittedAt: submission.submittedAt.toISOString(),
     status: submission.status,
     modelAnswerUrl: normalizePrivateFileUrl(rawModelAnswerUrl),
-    evaluation: submission.evaluation
-      ? {
-          totalMarksAwarded: submission.evaluation.totalMarksAwarded,
-          maxMarks: submission.evaluation.maxMarks,
-          percentage: submission.evaluation.percentage,
-          generalFeedback: submission.evaluation.generalFeedback,
-          handwritingFeedback: submission.evaluation.handwritingFeedback,
-          adminNotes: submission.evaluation.adminNotes,
-          evaluatedAt: submission.evaluation.evaluatedAt?.toISOString() || null,
-          legibilityWarning: submission.evaluation.legibilityWarning,
-          uncertaintyFlag: submission.evaluation.uncertaintyFlag,
-          questions: [...submission.evaluation.questions].sort((a, b) =>
-            compareQuestionNumbers(a.questionNumber, b.questionNumber)
-          ),
-        }
-      : null,
+    evaluation:
+      submission.status === "COMPLETED" && submission.evaluation
+        ? {
+            totalMarksAwarded: submission.evaluation.totalMarksAwarded,
+            maxMarks: submission.evaluation.maxMarks,
+            percentage: submission.evaluation.percentage,
+            generalFeedback: submission.evaluation.generalFeedback,
+            handwritingFeedback: submission.evaluation.handwritingFeedback,
+            adminNotes: submission.evaluation.adminNotes,
+            evaluatedAt:
+              submission.evaluation.evaluatedAt?.toISOString() || null,
+            legibilityWarning: submission.evaluation.legibilityWarning,
+            uncertaintyFlag: submission.evaluation.uncertaintyFlag,
+            questions: [...submission.evaluation.questions].sort((a, b) =>
+              compareQuestionNumbers(a.questionNumber, b.questionNumber)
+            ),
+          }
+        : null,
   }
 
   return (

@@ -68,7 +68,7 @@ export default async function StudentPurchasesPage() {
         Boolean(payment.registrationId),
     }))
   } catch (error) {
-    console.error("[StudentPurchasesPage] Database query error:", error)
+    throw error
   }
 
   return <StudentPurchasesClient purchases={purchases} />

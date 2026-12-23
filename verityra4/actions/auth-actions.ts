@@ -99,8 +99,13 @@ export async function registerStudentAction(formData: {
         },
       },
     })
-  } catch (createError: any) {
-    if (createError?.code === "P2002") {
+  } catch (createError) {
+    if (
+      createError &&
+      typeof createError === "object" &&
+      "code" in createError &&
+      createError.code === "P2002"
+    ) {
       return {
         success: false,
         error:
@@ -558,16 +563,7 @@ export async function updateStudentProfileAction(profileData: {
 
   const dbConnected = await isDatabaseConnected()
   if (!dbConnected) {
-    if (process.env.NODE_ENV === "production") {
-      return {
-        success: false,
-        error: "Database temporarily unavailable. Please try again shortly.",
-      }
-    }
-    return {
-      success: true,
-      message: "Profile updated successfully (dev mode).",
-    }
+    return { success: false, error: "Unable to save your profile. Please try again." }
   }
 
   await prisma.$transaction([
@@ -635,25 +631,7 @@ export async function getStudentProfileAction(): Promise<
 
   const dbConnected = await isDatabaseConnected()
   if (!dbConnected) {
-    if (process.env.NODE_ENV === "production") {
-      return {
-        success: false,
-        error: "Database temporarily unavailable. Please try again shortly.",
-      }
-    }
-    return {
-      success: true,
-      data: {
-        name: user.name || "Candidate",
-        email: user.email || BRAND_CONFIG.defaultCandidateEmail,
-        educationLevel: "Graduate / Aspirant",
-        institution: "State University",
-        phoneNumber: "+91 98765 43210",
-        targetExam: "CBSE / NEET-UG / JEE Preparation",
-        bio: "Preparing across Board exams, science concepts, and structured test series.",
-        createdAt: new Date().toISOString(),
-      },
-    }
+    return { success: false, error: "Unable to load your profile. Please try again." }
   }
 
   const dbUser = await prisma.user.findUnique({

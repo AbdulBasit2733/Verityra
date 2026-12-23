@@ -89,7 +89,10 @@ export async function GET(
     // Fetch job status from queue (if available)
     const jobStatus = await getEvaluationStatus(submissionId)
 
-    // Build response
+    const released =
+      sessionUser.role === Role.ADMIN || submission.status === "COMPLETED"
+        ? submission.evaluation
+        : null
     const response = {
       submissionId: submission.id,
       submissionStatus: submission.status,
@@ -98,12 +101,12 @@ export async function GET(
 
       // Evaluation data (if available)
       evaluationStatus: submission.evaluation?.status || null,
-      percentage: submission.evaluation?.percentage || null,
-      totalMarksAwarded: submission.evaluation?.totalMarksAwarded || null,
-      maxMarks: submission.evaluation?.maxMarks || null,
-      evaluatedAt: submission.evaluation?.evaluatedAt?.toISOString() || null,
-      legibilityWarning: submission.evaluation?.legibilityWarning || false,
-      uncertaintyFlag: submission.evaluation?.uncertaintyFlag || false,
+      percentage: released?.percentage ?? null,
+      totalMarksAwarded: released?.totalMarksAwarded ?? null,
+      maxMarks: released?.maxMarks ?? null,
+      evaluatedAt: released?.evaluatedAt?.toISOString() ?? null,
+      legibilityWarning: released?.legibilityWarning || false,
+      uncertaintyFlag: released?.uncertaintyFlag || false,
 
       // Job queue data (if available)
       jobStatus: jobStatus?.status || null,
@@ -127,13 +130,13 @@ export async function GET(
     }
 
     return NextResponse.json(response)
-  } catch (error: any) {
+  } catch (error) {
     console.error("[Status API] Error fetching submission status:", error)
 
     return NextResponse.json(
       {
         error: "Failed to fetch submission status",
-        message: error.message || "Unknown error",
+        message: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 }
     )

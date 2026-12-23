@@ -11,7 +11,7 @@ Administrators can move from an overview to a filtered queue, compare answers wi
 
 ## Learn Grow color hierarchy
 
-The public, account and admin scopes in app/globals.css share the same shadcn color variables. The scope also includes the body for menus, dialogs and other portals. Student styles retain their own defaults.
+The public, account and admin scopes in app/globals.css share the same shadcn color variables. The scope also includes the body for menus, dialogs and other portals. The student workspace now shares these defaults and keeps its own page-specific styles.
 
 Use the 60/30/10 rule as a visual hierarchy. Content volume, viewport size and chart data affect actual coverage.
 

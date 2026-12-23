@@ -1,33 +1,36 @@
 import Link from "next/link"
-import { Download } from "lucide-react"
+import { FolderSearch, FolderOpen } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-
 export function DownloadEmptyState({
-  filtered = false,
+  filtered,
+  reset,
 }: {
-  filtered?: boolean
+  filtered: boolean
+  reset: () => void
 }) {
+  const Icon = filtered ? FolderSearch : FolderOpen
   return (
-    <Card>
-      <CardContent className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-        <span className="flex h-12 w-12 items-center justify-center rounded-md bg-secondary text-primary">
-          <Download className="h-6 w-6" aria-hidden="true" />
-        </span>
-        <p className="text-lg font-bold text-foreground">
-          {filtered ? "No downloads match" : "Your downloads will appear here"}
-        </p>
-        <p className="max-w-md text-sm leading-6 text-muted-foreground">
-          {filtered
-            ? "Try a different search term."
-            : "Register for a test series to access its question paper and answer-sheet resources."}
-        </p>
-        {!filtered && (
-          <Button render={<Link href="/tests" />} className="mt-2 h-11">
-            Explore test series
-          </Button>
-        )}
-      </CardContent>
-    </Card>
+    <section className="flex flex-col items-center gap-2 rounded-lg border bg-card px-4 py-14 text-center">
+      <Icon
+        className="mb-2 size-9 text-primary"
+        strokeWidth={1.5}
+        aria-hidden
+      />
+      <h2 className="font-bold">
+        {filtered ? "No files match your filters" : "Your library is empty"}
+      </h2>
+      <p className="mb-3 text-muted-foreground">
+        {filtered
+          ? "Try a shorter search or show all file types."
+          : "Enrol in a test to get its papers and answer sheets."}
+      </p>
+      {filtered ? (
+        <Button variant="outline" onClick={reset}>
+          Clear filters
+        </Button>
+      ) : (
+        <Button render={<Link href="/tests" />}>Explore tests</Button>
+      )}
+    </section>
   )
 }

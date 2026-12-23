@@ -25,7 +25,6 @@ import {
 } from "@/components/ui/tooltip"
 import { PanelLeftIcon } from "lucide-react"
 
-const SIDEBAR_COOKIE_NAME = "admin_sidebar"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
 const SIDEBAR_WIDTH = "14rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
@@ -54,6 +53,7 @@ function useSidebar() {
 }
 
 function SidebarProvider({
+  cookieScope = "admin",
   defaultOpen = true,
   open: openProp,
   onOpenChange: setOpenProp,
@@ -62,6 +62,7 @@ function SidebarProvider({
   children,
   ...props
 }: React.ComponentProps<"div"> & {
+  cookieScope?: "student" | "admin" | null
   defaultOpen?: boolean
   open?: boolean
   onOpenChange?: (open: boolean) => void
@@ -83,9 +84,10 @@ function SidebarProvider({
       }
 
       // This sets the cookie to keep the sidebar state.
-      document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/admin; SameSite=Lax; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
+      if (cookieScope)
+        document.cookie = `${cookieScope}_sidebar=${openState}; path=/${cookieScope}; SameSite=Lax; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
     },
-    [setOpenProp, open]
+    [setOpenProp, open, cookieScope]
   )
 
   // Helper to toggle the sidebar.

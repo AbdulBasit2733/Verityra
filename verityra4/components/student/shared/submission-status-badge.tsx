@@ -54,7 +54,7 @@ export function SubmissionStatusBadge({
     }
 
     let mounted = true
-    let pollInterval: NodeJS.Timeout
+
     let inFlight = false
     const controller = new AbortController()
 
@@ -117,14 +117,14 @@ export function SubmissionStatusBadge({
     pollStatus()
 
     // Then poll every 3 seconds
-    pollInterval = setInterval(pollStatus, 3000)
+    const pollInterval = setInterval(pollStatus, 3000)
 
     return () => {
       mounted = false
       controller.abort()
       clearInterval(pollInterval)
     }
-  }, [submissionId, status, isPolling])
+  }, [submissionId, status, isPolling, router])
 
   // Processing state with animation
   if (status === "PROCESSING") {
@@ -132,16 +132,18 @@ export function SubmissionStatusBadge({
       <div className="flex flex-col gap-1.5">
         <Badge
           variant="outline"
-          className="animate-pulse border-blue-200 bg-blue-50 text-[10px] font-semibold text-blue-800 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300"
+          className="animate-pulse border-blue-200 bg-secondary text-[10px] font-semibold text-blue-800"
         >
           <Loader2 className="mr-1 h-2.5 w-2.5 animate-spin" />
           Evaluating...
         </Badge>
         {progress > 0 && progress < 100 && (
-          <div className="h-1 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+          <div className="h-1 w-full overflow-hidden rounded-full bg-slate-200">
             <div
-              className="h-full w-full origin-left bg-blue-500 motion-safe:transition-transform motion-reduce:transition-none duration-300 dark:bg-blue-400"
-              style={{ transform: `scaleX(${Math.min(100, Math.max(0, progress)) / 100})` }}
+              className="h-full w-full origin-left bg-blue-500 duration-300 motion-safe:transition-transform motion-reduce:transition-none"
+              style={{
+                transform: `scaleX(${Math.min(100, Math.max(0, progress)) / 100})`,
+              }}
             />
           </div>
         )}
@@ -154,7 +156,7 @@ export function SubmissionStatusBadge({
     return (
       <Badge
         variant="outline"
-        className="border-emerald-300 bg-emerald-50 text-[10px] font-semibold text-emerald-800 dark:border-emerald-700/60 dark:bg-emerald-950/40 dark:text-emerald-300"
+        className="border-emerald-300 bg-emerald-50 text-[10px] font-semibold text-emerald-800"
       >
         Evaluated
         {percentage !== null &&
@@ -169,7 +171,7 @@ export function SubmissionStatusBadge({
     return (
       <Badge
         variant="outline"
-        className="border-amber-300 bg-amber-50 text-[10px] font-semibold text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-300"
+        className="border-amber-300 bg-amber-50 text-[10px] font-semibold text-amber-900"
       >
         Under Review
       </Badge>
@@ -181,7 +183,7 @@ export function SubmissionStatusBadge({
     return (
       <Badge
         variant="outline"
-        className="border-red-300 bg-red-50 text-[10px] font-semibold text-red-800 dark:border-red-700/60 dark:bg-red-950/40 dark:text-red-300"
+        className="border-red-300 bg-red-50 text-[10px] font-semibold text-red-800"
       >
         Failed
       </Badge>
@@ -192,7 +194,7 @@ export function SubmissionStatusBadge({
   return (
     <Badge
       variant="outline"
-      className="border-slate-300 bg-slate-100 text-[10px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+      className="border-slate-300 bg-muted text-[10px] font-semibold text-foreground"
     >
       {status}
     </Badge>

@@ -1,0 +1,644 @@
+/* Keep workspace tokens on body too for Base UI and Radix portals. */
+body:has(:is([data-workspace="admin"], [data-workspace="student"])),
+:is([data-workspace="admin"], [data-workspace="student"]) {
+  --background: var(--muted);
+  --sidebar: var(--paper);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--secondary);
+  --sidebar-accent-foreground: var(--primary-hover);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --control-sm: 32px;
+  --control-md: 36px;
+  --control-lg: 36px;
+  --radius-control: 6px;
+  --radius-card: 8px;
+  --gutter: 20px;
+  --bar: 52px;
+  --chart-1: var(--primary);
+  --chart-2: var(--status-success);
+  --chart-3: var(--foreground);
+  --chart-4: var(--status-warning);
+  --chart-5: var(--status-error);
+  font-family: var(--font-dm), sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground);
+}
+body:has(:is([data-workspace="admin"], [data-workspace="student"])) {
+  & :is(button, [role="button"], [role="combobox"], input, textarea, select) {
+    font-family: inherit;
+  }
+  & :is(button, [role="button"], a, summary):not(:disabled) {
+    cursor: pointer;
+  }
+  &
+    :is(
+      [data-slot="button"],
+      [data-slot="input"],
+      [data-slot="select-trigger"],
+      button[role="combobox"],
+      button[data-slot="tabs-trigger"],
+      input:not(
+        [type="checkbox"],
+        [type="radio"],
+        [type="hidden"],
+        [type="file"],
+        [type="range"]
+      )
+    ) {
+    min-height: var(--control-sm);
+    height: var(--control-md);
+    max-height: var(--control-md);
+    font-size: 13px;
+    border-radius: 6px;
+    box-shadow: none;
+    padding-block: 0;
+  }
+  &
+    :is(
+      [data-slot="button"],
+      [data-slot="dropdown-menu-item"],
+      [data-slot="select-item"]
+    ) {
+    font-weight: 550;
+  }
+  & [data-slot="button"]:not([class*="size-"]) {
+    padding-inline: 12px;
+  }
+  & :is([data-slot="button"], button) svg:not([class*="animate"]) {
+    max-width: 18px;
+    max-height: 18px;
+  }
+  &
+    :is(
+      [data-slot="dropdown-menu-item"],
+      [data-slot="select-item"],
+      [cmdk-item]
+    ) {
+    min-height: var(--control-sm);
+    font-size: 13px;
+  }
+  & [data-slot="dialog-content"] {
+    max-height: 90dvh;
+    overflow-y: auto;
+    border-radius: 10px;
+    font-family: var(--font-dm);
+  }
+  & :is([data-slot="dialog-title"], [data-slot="sheet-title"]) {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  & :is([data-slot="card"], .ui-panel) {
+    border-radius: 8px;
+    box-shadow: none;
+    --card-spacing: 16px;
+  }
+  & [data-slot="badge"] {
+    font-size: 12px;
+    line-height: 16px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  & [data-sidebar="menu-button"] {
+    min-height: var(--control-md);
+    height: var(--control-md);
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    gap: 10px;
+  }
+  & [data-sidebar="menu-button"][data-active] {
+    font-weight: 650;
+    color: var(--sidebar-accent-foreground);
+    background: var(--sidebar-accent);
+  }
+  & [data-sidebar="group-label"] {
+    font-size: 12px;
+    font-weight: 550;
+    color: var(--muted-foreground);
+    height: 26px;
+    padding-inline: 12px;
+  }
+  & [data-sidebar="header"] {
+    height: var(--bar);
+    padding: 0 16px;
+    justify-content: center;
+    border-bottom: 1px solid var(--border);
+  }
+  & [data-collapsible="icon"] [data-sidebar="header"] {
+    padding: 0 12px;
+  }
+  & [data-collapsible="icon"] [data-sidebar="group"] {
+    align-items: center;
+    padding: 8px 12px;
+  }
+  & [data-sidebar="sidebar"][data-mobile] {
+    width: min(86vw, 288px);
+    padding: 0;
+  }
+  & [data-sidebar="sidebar"][data-mobile] > button {
+    top: 2px;
+    right: 6px;
+  }
+  &
+    :is(
+      [data-slot="button"],
+      input,
+      textarea,
+      button,
+      a,
+      summary
+    ):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+:is([data-workspace="admin"], [data-workspace="student"]) {
+  & [data-slot="sidebar-inset"] {
+    min-width: 0;
+    background: var(--background);
+  }
+  & .workspace-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: var(--bar);
+    padding-inline: var(--gutter);
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  & [data-sidebar="trigger"] {
+    width: var(--control-sm);
+    padding: 0;
+    border-radius: 6px;
+  }
+  & .workspace-bar nav {
+    border-left: 1px solid var(--border);
+    padding-left: 12px;
+  }
+  & .workspace-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 232px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--background);
+    color: var(--muted-foreground);
+    padding: 0 10px;
+    min-height: 32px;
+    font-size: 13px;
+  }
+  & :is([data-admin-outlet], [data-student-outlet]) {
+    padding: var(--gutter);
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+  & :is([data-admin-outlet], [data-student-outlet]) > *,
+  & .ui-page {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    margin-inline: 0;
+  }
+  & .ui-page {
+    padding-inline: 0;
+  }
+  &
+    :is([data-admin-outlet], [data-student-outlet])
+    :where(.flex, .grid)
+    > :where(div, section, article, form, aside, fieldset) {
+    min-width: 0;
+  }
+  & [data-slot="page-heading"] {
+    padding: 0;
+    gap: 10px;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  & [data-slot="page-heading"] > div:first-child {
+    flex: 1;
+  }
+  & [data-slot="page-heading"] > div:last-child {
+    max-width: 100%;
+  }
+  & [data-slot="page-heading"] p {
+    font-size: 13px;
+    line-height: 19px;
+    font-weight: 400;
+    color: var(--muted-foreground);
+  }
+  & [data-slot="heading-icon"] {
+    display: none;
+  }
+  & :is(h1, h2, h3, .font-heading) {
+    font-family: var(--font-jakarta), sans-serif;
+    letter-spacing: -0.02em;
+  }
+  & [data-slot="page-heading"] h1 {
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 700;
+  }
+  & :is(.text-3xl, .text-4xl, .text-2xl, .text-5xl) {
+    font-size: 20px;
+    line-height: 26px;
+  }
+  & :is(.text-lg, h2:not(.text-sm), [data-slot="card-title"]) {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 650;
+  }
+  & :is(.font-black, .font-extrabold) {
+    font-weight: 650;
+  }
+  & :is(.text-\[9px\], .text-\[10px\], .text-\[11px\]) {
+    font-size: 12px;
+    letter-spacing: normal;
+  }
+  & :is(.space-y-8, .space-y-6, .space-y-5) > :not(:last-child) {
+    margin-block-end: 16px;
+  }
+  & :is(.gap-6, .gap-8, .gap-5) {
+    gap: 16px;
+  }
+  & :is(.p-5, .p-6, .p-8, .sm\:p-6, .sm\:p-8) {
+    padding: 16px;
+  }
+  & :is(.rounded-xl, .rounded-2xl, .rounded-3xl) {
+    border-radius: 8px;
+  }
+  & :is(.shadow-lg, .shadow-md, .shadow-sm, .shadow-xs) {
+    box-shadow: none;
+  }
+  & label {
+    font-size: 13px;
+    font-weight: 550;
+  }
+  & .grid:has(> [data-slot="metric"]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    padding: 10px 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  & [data-slot="metric"] {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    background: transparent;
+  }
+  & [data-slot="metric"] > div:first-child,
+  & [data-slot="metric"] span:last-child {
+    display: none;
+  }
+  & [data-slot="metric"] > div:last-child {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  & [data-slot="metric"] span:first-child {
+    font-size: 13px;
+    font-weight: 500;
+  }
+  & [data-slot="metric"] p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  & table {
+    font-size: 13px;
+    color: var(--foreground);
+  }
+  & th {
+    font-size: 12px;
+    color: var(--muted-foreground);
+    height: 38px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: normal;
+    padding: 0 12px;
+    background: var(--muted);
+  }
+  & th button {
+    min-height: var(--control-sm);
+  }
+  & td {
+    padding: 8px 12px;
+    height: 44px;
+    font-size: 13px;
+    line-height: 18px;
+    font-variant-numeric: tabular-nums;
+  }
+  & td .text-sm {
+    font-size: 13px;
+  }
+  & td button {
+    min-height: var(--control-sm);
+    height: var(--control-sm);
+  }
+  & td [data-slot="button"] {
+    height: var(--control-sm);
+    font-size: 13px;
+  }
+  & tbody tr:hover {
+    background: var(--secondary);
+  }
+  & [data-admin-grid] [data-slot="table-container"] {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  & [data-admin-grid] > div:first-child {
+    padding: 12px;
+  }
+  & [data-admin-grid] > div:last-child {
+    padding: 10px 12px;
+  }
+  & [data-admin-grid] input {
+    background: var(--card);
+  }
+  & [data-admin-grid] [class~="max-w-2xl"] {
+    max-width: 320px;
+  }
+  & [data-admin-grid] button {
+    min-height: var(--control-sm);
+  }
+  & [data-admin-record] {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    overflow-wrap: anywhere;
+  }
+  & [data-admin-record] summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    list-style: none;
+  }
+  & [data-admin-record] summary::-webkit-details-marker {
+    display: none;
+  }
+  & [data-admin-record][open] summary > svg {
+    transform: rotate(180deg);
+  }
+  & [data-admin-record] dl > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-block: 6px;
+  }
+  & [data-admin-record] dd {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+  }
+}
+@media (max-width: 1439px) {
+  body:has(:is([data-workspace="admin"], [data-workspace="student"])),
+  :is([data-workspace="admin"], [data-workspace="student"]) {
+    --gutter: 16px;
+  }
+}
+@media (max-width: 1023px), (pointer: coarse) {
+  body:has(:is([data-workspace="admin"], [data-workspace="student"])),
+  :is([data-workspace="admin"], [data-workspace="student"]) {
+    --control-md: 44px;
+    --control-sm: 44px;
+  }
+  body:has(:is([data-workspace="admin"], [data-workspace="student"]))
+    :is(button, [role="button"], a[data-slot="button"]) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  body:has(:is([data-workspace="admin"], [data-workspace="student"]))
+    :is(input:not([type="hidden"]), textarea, [role="combobox"]) {
+    font-size: 16px !important;
+  }
+}
+@media (max-width: 767px) {
+  body:has(:is([data-workspace="admin"], [data-workspace="student"])),
+  :is([data-workspace="admin"], [data-workspace="student"]) {
+    --gutter: 12px;
+    --bar: 48px;
+  }
+  :is([data-workspace="admin"], [data-workspace="student"]) {
+    & .workspace-search {
+      width: 44px;
+      border: 0;
+      background: none;
+      justify-content: center;
+    }
+    & .workspace-bar {
+      gap: 6px;
+    }
+    & .workspace-bar nav {
+      padding-left: 6px;
+    }
+    & [data-slot="page-heading"] {
+      align-items: stretch;
+    }
+    & [data-slot="page-heading"] > div:last-child:empty {
+      display: none;
+    }
+    & [data-slot="page-heading"] > div:last-child {
+      flex-shrink: 1;
+    }
+    & [data-admin-grid] [class~="max-w-2xl"] {
+      max-width: none;
+    }
+    & [data-admin-grid] :is(input, button) {
+      max-width: 100%;
+    }
+    &
+      :is([data-admin-outlet], [data-student-outlet])
+      :is(.p-5, .p-6, .p-8, .sm\:p-6, .sm\:p-8) {
+      padding: 12px;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is([data-workspace="admin"], [data-workspace="student"]) * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+:is([data-workspace="admin"], [data-workspace="student"]) {
+  & [data-refresh-label] {
+    display: none;
+  }
+  & [aria-label="Refresh"] svg {
+    margin: 0;
+  }
+  & [data-admin-grid] > div:first-child {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  & [data-admin-grid] > div:first-child > div {
+    margin: 0;
+    min-width: 0;
+  }
+  & [data-admin-grid] > div:first-child > div:first-child {
+    flex: 1;
+    gap: 8px;
+  }
+  & [data-admin-grid] > div:first-child > div.border-t {
+    width: 100%;
+  }
+  & [data-admin-grid] > div:first-child > div:first-child > div:first-child {
+    max-width: none;
+  }
+  & [data-admin-grid] [hidden] {
+    display: none;
+  }
+  & [data-slot="table"]:has([data-expandable]) td {
+    white-space: normal;
+  }
+  & [data-slot="table"]:has([data-expandable]) {
+    border-collapse: collapse;
+  }
+  & [data-slot="tabs-list"] {
+    max-width: 100%;
+  }
+  & [data-slot="tabs-trigger"] {
+    flex-shrink: 0;
+  }
+  & :is([data-admin-outlet], [data-student-outlet]) .text-base {
+    font-size: 14px;
+  }
+  & :is([data-admin-outlet], [data-student-outlet]) .text-xl {
+    font-size: 20px;
+  }
+}
+@media (max-width: 767px) {
+  :is([data-workspace="admin"], [data-workspace="student"]) {
+    & [data-slot="table"]:has([data-expandable]) :is(thead, td[data-field]) {
+      display: none;
+    }
+    & [data-slot="table"]:has([data-expandable]),
+    &
+      [data-slot="table"]:has([data-expandable])
+      :is(tbody, tr, td:first-child) {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    & [data-slot="table"] [data-expanded="true"] td[data-field] {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      overflow-wrap: anywhere;
+      max-width: none;
+      height: auto;
+    }
+    & td[data-field]::before {
+      content: attr(data-field);
+      color: var(--muted-foreground);
+      font-size: 12px;
+    }
+    & [data-admin-record] :is(a, button) {
+      min-height: 44px;
+    }
+    & [data-admin-record] :is(.flex, .inline-flex) {
+      flex-wrap: wrap;
+    }
+    & [data-admin-record] :is(.truncate, .whitespace-nowrap) {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    & [data-admin-record] [class*="min-w-"] {
+      min-width: 0;
+    }
+  }
+}
+
+:is([data-workspace="admin"], [data-workspace="student"]) {
+  & [data-slot="page-heading"] > div:last-child > div.flex {
+    flex-wrap: wrap;
+  }
+  & [data-slot="page-heading"] a[data-slot="button"] {
+    height: var(--control-md);
+  }
+  & [data-slot="page-heading"] [data-slot="button"] {
+    padding-inline: 10px;
+  }
+  & [data-admin-grid] [data-slot="table-container"] {
+    background: var(--card);
+  }
+}
+
+:is([data-workspace="admin"], [data-workspace="student"])
+  [data-slot="skeleton"] {
+  max-width: 100%;
+}
+
+:is([data-workspace="admin"], [data-workspace="student"])
+  [data-admin-grid]
+  [data-slot="dropdown-menu-trigger"] {
+  height: var(--control-md);
+}
+:is([data-workspace="admin"], [data-workspace="student"])
+  [data-admin-grid]
+  [data-slot="button"] {
+  height: var(--control-sm);
+}
+:is([data-workspace="admin"], [data-workspace="student"])
+  [role="group"][aria-label="Time range"]
+  button {
+  min-height: var(--control-sm);
+}
+:is([data-workspace="admin"], [data-workspace="student"])
+  [data-slot="table-container"]:has([data-expandable]) {
+  border: 0;
+}
+:is([data-workspace="admin"], [data-workspace="student"])
+  [data-slot="page-heading"]
+  [aria-label="Refresh"] {
+  width: var(--control-md);
+  padding: 0;
+}
+
+:is([data-workspace="admin"], [data-workspace="student"])
+  [data-admin-grid]
+  > div:first-child
+  > * {
+  margin-block: 0;
+}
+:is([data-workspace="admin"], [data-workspace="student"])
+  [data-admin-grid]
+  > div:first-child
+  > button[data-slot="button"] {
+  height: var(--control-md);
+}
+:is([data-workspace="admin"], [data-workspace="student"])
+  :is([data-admin-outlet], [data-student-outlet])
+  [data-slot="metric"]
+  p {
+  font-size: 15px;
+  line-height: 20px;
+}
+:is([data-workspace="admin"], [data-workspace="student"])
+  [data-admin-grid]
+  [data-slot="button"]
+  svg {
+  margin-inline: 0;
+}

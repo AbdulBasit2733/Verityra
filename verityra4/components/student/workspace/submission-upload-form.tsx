@@ -16,7 +16,6 @@ import { useConfirm } from "@/components/providers/confirm-dialog-provider"
 import { useGlobalError } from "@/components/providers/error-dialog-provider"
 import { toast } from "@/components/ui/sonner"
 import {
-  UploadCloud,
   Loader2,
   Lock,
   FileText,
@@ -67,6 +66,9 @@ export function SubmissionUploadForm({
   const [file, setFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [backgroundSubmission, setBackgroundSubmission] = useState<
+    string | null
+  >(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [previewAcknowledged, setPreviewAcknowledged] = useState(false)
   const [evaluatingState, setEvaluatingState] =
@@ -75,40 +77,84 @@ export function SubmissionUploadForm({
   const isLimitReached = attemptsUsed >= maxAttempts
   const nextAttempt = attemptsUsed + 1
 
-  // Generate preview when file is selected
-  useEffect(() => {
-    if (!file) {
-      setPreviewUrl(null)
-      setPreviewAcknowledged(false)
+  function choose(selectedFile?: File) {
+    if (loading || !selectedFile) return
+    setPreviewAcknowledged(false)
+    if (!ALLOWED_SUBMISSION_TYPES.includes(selectedFile.type)) {
+      const msg =
+        "Only PDF, JPG, PNG, or WebP files are allowed for your answer sheet."
+      setFileError(msg)
+      toast.error("Invalid file format", { description: msg })
+
+      setFile(null)
       return
     }
+    if (selectedFile.size === 0) {
+      const msg =
+        "This file is empty. Please choose a valid answer sheet (max 10 MB)."
+      setFileError(msg)
+      toast.error("Empty file", { description: msg })
 
-    // For images, create an object URL for preview
-    if (file.type.startsWith("image/")) {
-      const url = URL.createObjectURL(file)
-      setPreviewUrl(url)
-
-      // Cleanup URL when component unmounts or file changes
-      return () => URL.revokeObjectURL(url)
+      setFile(null)
+      return
     }
+    if (selectedFile.size > MAX_FILE_SIZE_BYTES) {
+      const msg = `Your file is ${(selectedFile.size / (1024 * 1024)).toFixed(2)} MB, which is over the 10 MB limit. Please compress your answer sheet to 10 MB or smaller.`
+      setFileError(msg)
+      toast.error("Answer sheet must be 10 MB or smaller", {
+        description: msg,
+      })
 
-    // For PDFs, no preview URL needed (will show metadata instead)
-    setPreviewUrl(null)
-  }, [file])
-
-  // Helper: Estimate PDF page count based on file size (rough heuristic)
-  const estimatePageCount = (fileSize: number): number => {
-    // Average PDF page size: ~100-200KB for scanned handwriting
-    const avgPageSize = 150 * 1024 // 150KB
-    return Math.max(1, Math.round(fileSize / avgPageSize))
+      setFile(null)
+      return
+    }
+    setFileError(null)
+    setPreviewUrl(URL.createObjectURL(selectedFile))
+    setFile(selectedFile)
   }
-
+  useEffect(() => {
+    if (!file) return
+    const url = previewUrl
+    function unload(e: BeforeUnloadEvent) {
+      e.preventDefault()
+      e.returnValue = true
+    }
+    function guard(e: MouseEvent) {
+      if (
+        e.target instanceof Element &&
+        e.target.closest('a[href]:not([download]):not([target="_blank"])') &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !window.confirm("Leave this test and discard the selected file?")
+      ) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
+    }
+    function command(e: Event) {
+      if (!window.confirm("Leave this test and discard the selected file?"))
+        e.preventDefault()
+    }
+    window.addEventListener("workspace:navigate", command)
+    window.addEventListener("beforeunload", unload)
+    document.addEventListener("click", guard, true)
+    return () => {
+      if (url) URL.revokeObjectURL(url)
+      window.removeEventListener("workspace:navigate", command)
+      window.removeEventListener("beforeunload", unload)
+      document.removeEventListener("click", guard, true)
+    }
+  }, [file, previewUrl])
+  const submissionIdToCheck = evaluatingState?.submissionId,
+    statusToCheck = evaluatingState?.status,
+    attemptToCheck = evaluatingState?.attemptNumber
   // Poll submission status until evaluation is completed or failed
   useEffect(() => {
     if (
-      !evaluatingState ||
-      evaluatingState.status === "COMPLETED" ||
-      evaluatingState.status === "FAILED"
+      !submissionIdToCheck ||
+      statusToCheck === "COMPLETED" ||
+      statusToCheck === "REVIEW_REQUIRED" ||
+      statusToCheck === "FAILED"
     ) {
       return
     }
@@ -122,10 +168,11 @@ export function SubmissionUploadForm({
       if (pollCount > maxPolls) {
         clearInterval(interval)
         if (!isCancelled) {
-          toast.info("Evaluation Continuing in Background", {
+          toast.info("Your paper is being checked", {
             description:
               "Your answer sheet was saved safely and checking is continuing in the background. Refresh shortly to view your result.",
           })
+          setBackgroundSubmission(submissionIdToCheck)
           setEvaluatingState(null)
           router.refresh()
         }
@@ -134,17 +181,14 @@ export function SubmissionUploadForm({
 
       try {
         const res = await fetch(
-          `/api/submissions/${evaluatingState.submissionId}/status`
+          `/api/submissions/${submissionIdToCheck}/status`
         )
         if (!res.ok) return
         const data = await res.json()
 
         if (isCancelled) return
 
-        if (
-          data.submissionStatus === "COMPLETED" ||
-          data.evaluationStatus === "COMPLETED"
-        ) {
+        if (data.submissionStatus === "COMPLETED") {
           clearInterval(interval)
           setEvaluatingState((prev) =>
             prev
@@ -158,15 +202,12 @@ export function SubmissionUploadForm({
                 }
               : null
           )
-          toast.success(
-            `Attempt #${evaluatingState.attemptNumber} Evaluated Successfully!`,
-            {
-              description:
-                data.totalMarksAwarded != null
-                  ? `Score: ${data.totalMarksAwarded} / ${data.maxMarks} marks (${data.percentage}%). Detailed scorecard is now available!`
-                  : "Detailed rubric breakdown is now available in your scorecard.",
-            }
-          )
+          toast.success(`Attempt #${attemptToCheck} Evaluated Successfully!`, {
+            description:
+              data.totalMarksAwarded != null
+                ? `Score: ${data.totalMarksAwarded} / ${data.maxMarks} marks (${data.percentage}%). Detailed scorecard is now available!`
+                : "Detailed rubric breakdown is now available in your scorecard.",
+          })
           router.refresh()
         } else if (
           data.submissionStatus === "REVIEW_REQUIRED" ||
@@ -179,19 +220,13 @@ export function SubmissionUploadForm({
                   ...prev,
                   status: "REVIEW_REQUIRED",
                   progress: 100,
-                  marksAwarded: data.totalMarksAwarded,
-                  maxMarks: data.maxMarks,
-                  percentage: data.percentage,
                 }
               : null
           )
-          toast.info(
-            `Attempt #${evaluatingState.attemptNumber} Evaluated (Flagged for Review)`,
-            {
-              description:
-                "Evaluation has finished and was flagged for moderation review.",
-            }
-          )
+          toast.info(`Attempt #${attemptToCheck} is under review`, {
+            description:
+              "Evaluation has finished and was flagged for moderation review.",
+          })
           router.refresh()
         } else if (
           data.submissionStatus === "FAILED" ||
@@ -211,10 +246,9 @@ export function SubmissionUploadForm({
           // Still QUEUED or PROCESSING
           setEvaluatingState((prev) => {
             if (!prev) return null
-            const nextProgress =
-              data.progress > 0
-                ? data.progress
-                : Math.min(90, prev.progress + 15)
+            const nextProgress = Number.isFinite(data.progress)
+              ? Math.max(0, Math.min(100, data.progress))
+              : 0
             return {
               ...prev,
               status:
@@ -235,37 +269,23 @@ export function SubmissionUploadForm({
       isCancelled = true
       clearInterval(interval)
     }
-  }, [evaluatingState?.submissionId, evaluatingState?.status, router])
+  }, [submissionIdToCheck, statusToCheck, attemptToCheck, router])
 
-  if (isLimitReached) {
+  if (isLimitReached && !evaluatingState && !backgroundSubmission) {
     return (
-      <div className="flex flex-col justify-between gap-4 border-y border-red-200 bg-red-50/40 px-5 py-6 sm:flex-row sm:items-center">
-        <div className="flex items-start gap-3.5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-red-100 text-red-600">
-            <Lock className="h-5 w-5" />
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-red-900 sm:text-base">
-              3-Attempt Quota Exhausted ({attemptsUsed} / {maxAttempts} Used)
-            </h3>
-            <p className="mt-0.5 text-xs leading-relaxed text-red-700 sm:text-sm">
-              You have completed all {maxAttempts} allowable handwritten
-              submissions for this test series. Further uploads are locked.
-            </p>
-          </div>
-        </div>
-        <Badge
-          variant="outline"
-          className="w-fit shrink-0 border-red-300 bg-white text-red-700"
-        >
-          Locked by 3-Attempt Invariant
-        </Badge>
+      <div className="flex items-center gap-3 p-3">
+        <Lock className="size-4" />
+        <p>
+          All {maxAttempts} attempts used. Open Results to review your
+          submissions.
+        </p>
       </div>
     )
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (loading || isLimitReached) return
     if (fileError) {
       toast.error("Please check your answer sheet file", {
         description: fileError,
@@ -318,8 +338,7 @@ export function SubmissionUploadForm({
       if (!prep.success || !prep.data) {
         showError({
           title: "Answer Sheet Submission Rejected",
-          message:
-            prep.error || "Unable to prepare your answer sheet upload.",
+          message: prep.error || "Unable to prepare your answer sheet upload.",
           code: "SUBMISSION_REJECTED",
         })
         setLoading(false)
@@ -360,16 +379,17 @@ export function SubmissionUploadForm({
       setLoading(false)
 
       if (subId) {
+        setBackgroundSubmission(null)
         setEvaluatingState({
           submissionId: subId,
           attemptNumber: attemptNum,
           status: "QUEUED",
-          progress: 15,
+          progress: 0,
         })
         toast.info(`Attempt #${attemptNum} Submitted — Evaluation Queued`, {
           description:
             result.message ||
-            "Your handwritten booklet has been encrypted and stored. Waiting for evaluation results...",
+            "Your answer sheet is saved. Track progress in Results.",
         })
       } else {
         toast.success(`Attempt #${attemptNum} Submitted`, {
@@ -394,43 +414,38 @@ export function SubmissionUploadForm({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-2.5">
-          <UploadCloud className="h-4.5 w-4.5 shrink-0 text-[#2A6AED]" />
-          <div>
-            <h3 className="text-sm font-bold text-foreground sm:text-base">
-              Submit Answer Sheet — Attempt #{nextAttempt} of {maxAttempts}
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              {subjectTestTitle
-                ? `Upload your handwritten answer sheet for "${subjectTestTitle}" as 1 PDF or image (JPG, PNG, WebP). Maximum size: 10 MB.`
-                : "Upload your handwritten answer sheet as 1 PDF or image (JPG, PNG, WebP). Maximum size: 10 MB."}
-            </p>
-          </div>
-        </div>
-        <Badge
-          variant="outline"
-          className="w-fit border-blue-200 bg-[#EFF6FF] text-[11px] font-semibold text-[#2A6AED]"
+      <header className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="font-semibold">Upload answer sheet</h3>
+        <span className="text-sm text-muted-foreground">
+          {isLimitReached
+            ? "All attempts used"
+            : "Attempt " + nextAttempt + " of " + maxAttempts}
+        </span>
+      </header>
+      {backgroundSubmission && (
+        <a
+          className="text-primary underline"
+          href={"/student/evaluations/" + backgroundSubmission}
         >
-          {maxAttempts - attemptsUsed} Attempt
-          {maxAttempts - attemptsUsed === 1 ? "" : "s"} Remaining
-        </Badge>
-      </div>
-
-      {/* Live AI Evaluation Status Card */}
+          Track submitted paper in Results
+        </a>
+      )}
       {evaluatingState && (
-        <div className="space-y-3 rounded-md border border-blue-200 bg-blue-50/70 p-4 shadow-2xs dark:border-blue-900/60 dark:bg-blue-950/40">
+        <div
+          role="status"
+          className="space-y-3 rounded-md border bg-secondary/50 p-4"
+        >
           <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
             <div className="flex items-center gap-2.5">
               {evaluatingState.status === "COMPLETED" ? (
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
               ) : evaluatingState.status === "FAILED" ? (
-                <AlertCircle className="h-5 w-5 shrink-0 text-red-600 dark:text-red-400" />
+                <AlertCircle className="h-5 w-5 shrink-0 text-red-600" />
               ) : (
-                <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[#2A6AED]" />
+                <Loader2 className="h-5 w-5 shrink-0 animate-spin text-primary" />
               )}
               <div>
-                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                <h4 className="text-sm font-bold text-foreground">
                   {evaluatingState.status === "COMPLETED"
                     ? `Attempt #${evaluatingState.attemptNumber} Evaluated Successfully`
                     : evaluatingState.status === "REVIEW_REQUIRED"
@@ -439,11 +454,11 @@ export function SubmissionUploadForm({
                         ? `Attempt #${evaluatingState.attemptNumber} Evaluation Unsuccessful`
                         : `Evaluating Attempt #${evaluatingState.attemptNumber}...`}
                 </h4>
-                <p className="text-xs text-slate-600 dark:text-slate-400">
+                <p className="text-xs text-muted-foreground">
                   {evaluatingState.status === "COMPLETED"
                     ? "Detailed question scorecard and rubric breakdown have been published."
                     : evaluatingState.status === "REVIEW_REQUIRED"
-                      ? "Checked; waiting for final teacher review."
+                      ? "Waiting for final teacher review."
                       : evaluatingState.status === "FAILED"
                         ? "Your answer sheet was saved safely. A teacher can re-check it from the review console."
                         : "Checking your answer sheet against the question paper and model answers."}
@@ -454,10 +469,10 @@ export function SubmissionUploadForm({
               variant="outline"
               className={
                 evaluatingState.status === "COMPLETED"
-                  ? "w-fit shrink-0 border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                  ? "w-fit shrink-0 border-emerald-300 bg-emerald-50 text-emerald-700"
                   : evaluatingState.status === "FAILED"
-                    ? "w-fit shrink-0 border-red-300 bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300"
-                    : "w-fit shrink-0 border-blue-300 bg-white text-[#2A6AED] dark:bg-slate-900 dark:text-blue-400"
+                    ? "w-fit shrink-0 border-red-300 bg-red-50 text-red-700"
+                    : "w-fit shrink-0 border-blue-300 bg-card text-primary"
               }
             >
               {evaluatingState.status === "COMPLETED"
@@ -466,21 +481,27 @@ export function SubmissionUploadForm({
                   ? "Failed"
                   : evaluatingState.status === "PROCESSING"
                     ? "Analyzing Handwriting"
-                    : "Queued for Evaluation"}
+                    : evaluatingState.status === "REVIEW_REQUIRED"
+                      ? "Under review"
+                      : "Queued for Evaluation"}
             </Badge>
           </div>
 
           {evaluatingState.status !== "COMPLETED" &&
-            evaluatingState.status !== "FAILED" && (
+            evaluatingState.status !== "FAILED" &&
+            evaluatingState.status !== "REVIEW_REQUIRED" &&
+            evaluatingState.progress > 0 && (
               <div className="space-y-1.5 pt-1">
-                <div className="h-2 w-full overflow-hidden rounded-full bg-blue-200/70 dark:bg-blue-900/50">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-blue-200/70">
                   <div
-                    className="h-full w-full origin-left rounded-full bg-[#2A6AED] motion-safe:transition-transform motion-reduce:transition-none duration-500"
-                    style={{ transform: `scaleX(${Math.min(100, Math.max(0, evaluatingState.progress)) / 100})` }}
+                    className="h-full w-full origin-left rounded-full bg-primary duration-500 motion-safe:transition-transform motion-reduce:transition-none"
+                    style={{
+                      transform: `scaleX(${Math.min(100, Math.max(0, evaluatingState.progress)) / 100})`,
+                    }}
                   />
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                  <span>OCR transcription & criteria matching</span>
+                <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                  <span>Checking answers</span>
                   <span>{evaluatingState.progress}% complete</span>
                 </div>
               </div>
@@ -488,223 +509,215 @@ export function SubmissionUploadForm({
 
           {evaluatingState.status === "COMPLETED" &&
             evaluatingState.marksAwarded != null && (
-              <div className="flex items-center justify-between border-t border-blue-200/60 pt-2 text-xs dark:border-blue-900/40">
-                <span className="font-semibold text-emerald-800 dark:text-emerald-300">
+              <div className="flex items-center justify-between border-t border-blue-200/60 pt-2 text-xs">
+                <span className="font-semibold text-emerald-800">
                   Score: {evaluatingState.marksAwarded} /{" "}
                   {evaluatingState.maxMarks} ({evaluatingState.percentage}%)
                 </span>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Check the Evaluations tab to inspect question-level criteria
+                <span className="text-[11px] text-muted-foreground">
+                  Open Results to review each answer.
                 </span>
               </div>
             )}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <label
-          htmlFor="answerSheetFile"
-          className="group flex cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed border-slate-300 bg-slate-50/50 p-6 text-center transition-colors hover:border-[#2A6AED] hover:bg-[#EFF6FF]/30 sm:p-8"
-        >
-          <div className="mb-2.5 flex h-11 w-11 items-center justify-center rounded-sm border border-slate-200 bg-white text-[#2A6AED]">
-            <FileText className="h-5 w-5" />
-          </div>
-          <div className="space-y-1">
-            <p className="text-xs font-bold text-[#0F172A] transition-colors group-hover:text-[#2A6AED] sm:text-sm">
-              {file
-                ? file.name
-                : "Click to choose your answer sheet (PDF or Image — Max 10 MB)"}
-            </p>
-            <Input
-              id="answerSheetFile"
-              type="file"
-              accept=".pdf,image/jpeg,image/png,image/webp"
-              onChange={(e) => {
-                const selectedFile = e.target.files?.[0] || null
-                if (!selectedFile) return
-                if (!ALLOWED_SUBMISSION_TYPES.includes(selectedFile.type)) {
-                  const msg =
-                    "Only PDF, JPG, PNG, or WebP files are allowed for your answer sheet."
-                  setFileError(msg)
-                  toast.error("Invalid file format", { description: msg })
-                  e.currentTarget.value = ""
-                  setFile(null)
-                  return
-                }
-                if (selectedFile.size === 0) {
-                  const msg =
-                    "This file is empty. Please choose a valid answer sheet (max 10 MB)."
-                  setFileError(msg)
-                  toast.error("Empty file", { description: msg })
-                  e.currentTarget.value = ""
-                  setFile(null)
-                  return
-                }
-                if (selectedFile.size > MAX_FILE_SIZE_BYTES) {
-                  const msg = `Your file is ${(selectedFile.size / (1024 * 1024)).toFixed(2)} MB, which is over the 10 MB limit. Please compress your answer sheet to 10 MB or smaller.`
-                  setFileError(msg)
-                  toast.error("Answer sheet must be 10 MB or smaller", {
-                    description: msg,
-                  })
-                  e.currentTarget.value = ""
-                  setFile(null)
-                  return
-                }
-                setFileError(null)
-                setFile(selectedFile)
-              }}
-              className="hidden"
-            />
-            <p className="text-[11px] text-[#64748B] sm:text-xs">
-              {file
-                ? `Selected size: ${(file.size / (1024 * 1024)).toFixed(2)} MB (within 10 MB limit) • Ready to submit`
-                : "Allowed formats: PDF, JPG, PNG, WebP • Maximum file size: 10 MB"}
-            </p>
-          </div>
-        </label>
-
-        {fileError && (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded-md border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+      {!isLimitReached && (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <label
+            htmlFor="answerSheetFile"
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault()
+              if (e.dataTransfer.files.length !== 1) {
+                setFileError("Choose one answer sheet at a time.")
+                return
+              }
+              choose(e.dataTransfer.files[0])
+            }}
+            className="group flex cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed border-slate-300 bg-muted/50 p-6 text-center transition-colors focus-within:ring-2 focus-within:ring-ring hover:border-primary hover:bg-secondary/30 sm:p-8"
           >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{fileError}</span>
-          </div>
-        )}
+            <div className="mb-2.5 flex h-11 w-11 items-center justify-center rounded-sm border border-border bg-card text-primary">
+              <FileText className="h-5 w-5" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-xs font-bold text-foreground transition-colors group-hover:text-primary sm:text-sm">
+                {file ? file.name : "Choose a file or drop it here"}
+              </p>
+              <Input
+                id="answerSheetFile"
+                type="file"
+                accept=".pdf,image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  choose(e.currentTarget.files?.[0])
+                  e.currentTarget.value = ""
+                }}
+                className="sr-only"
+              />
+              <p className="text-[11px] text-muted-foreground sm:text-xs">
+                {file
+                  ? `Selected size: ${(file.size / (1024 * 1024)).toFixed(2)} MB `
+                  : "One PDF, JPG, PNG or WebP file up to 10 MB"}
+              </p>
+            </div>
+          </label>
 
-        {/* File Preview Section */}
-        {file && (
-          <div className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-blue-100 dark:bg-blue-950">
-                {file.type === "application/pdf" ? (
-                  <FileCheck className="h-5 w-5 text-[#2A6AED]" />
-                ) : (
-                  <ImageIcon className="h-5 w-5 text-[#2A6AED]" />
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <h4 className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
-                  {file.name}
-                </h4>
-                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
-                  <span>{(file.size / (1024 * 1024)).toFixed(2)} MB</span>
-                  <span>•</span>
-                  <span>
-                    {file.type === "application/pdf"
-                      ? "PDF Document"
-                      : "Image File"}
-                  </span>
-                  {file.type === "application/pdf" && (
-                    <>
-                      <span>•</span>
-                      <span>
-                        ~{estimatePageCount(file.size)} pages (estimated)
-                      </span>
-                    </>
+          {fileError && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-md border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{fileError}</span>
+            </div>
+          )}
+
+          {/* File Preview Section */}
+          {file && (
+            <div className="space-y-3 rounded-md border border-border bg-muted p-4">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-blue-100">
+                  {file.type === "application/pdf" ? (
+                    <FileCheck className="h-5 w-5 text-primary" />
+                  ) : (
+                    <ImageIcon className="h-5 w-5 text-primary" />
                   )}
                 </div>
+                <div className="min-w-0 flex-1">
+                  <h4 className="truncate text-sm font-bold text-foreground">
+                    {file.name}
+                  </h4>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    <span>{(file.size / (1024 * 1024)).toFixed(2)} MB</span>
+                    <span>•</span>
+                    <span>
+                      {file.type === "application/pdf"
+                        ? "PDF Document"
+                        : "Image File"}
+                    </span>
+                  </div>
+                </div>
               </div>
-            </div>
 
-            {/* Image Preview Thumbnail */}
-            {previewUrl && file.type.startsWith("image/") && (
-              <div className="overflow-hidden rounded-md border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
-                <img
+              <Button
+                type="button"
+                variant="outline"
+                disabled={loading}
+                onClick={() => {
+                  setFile(null)
+                  setPreviewAcknowledged(false)
+                  setFileError(null)
+                }}
+              >
+                Remove file
+              </Button>
+              {previewUrl && file.type === "application/pdf" && (
+                <iframe
+                  className="h-64 w-full rounded-md border"
                   src={previewUrl}
-                  alt="Preview of uploaded file"
-                  className="h-auto max-h-64 w-full object-contain"
+                  title="Selected answer sheet"
                 />
+              )}
+              {previewUrl && file.type.startsWith("image/") && (
+                <div className="overflow-hidden rounded-md border border-border bg-card">
+                  {/* Local blob URLs never pass through the image optimizer. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={previewUrl}
+                    alt="Preview of uploaded file"
+                    className="h-auto max-h-64 w-full object-contain"
+                  />
+                </div>
+              )}
+
+              {/* Legibility Checklist */}
+              <div className="space-y-2 border-t border-border pt-2">
+                <p className="text-xs font-semibold text-foreground">
+                  Before submitting, verify:
+                </p>
+                <ul className="space-y-1.5 text-xs text-muted-foreground">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                    <span>
+                      All pages are upright (not rotated or upside-down)
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                    <span>
+                      Handwriting is clear and legible (no blur, sufficient
+                      lighting)
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                    <span>
+                      All answer sheet pages are included (no missing pages)
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                    <span className="font-medium">
+                      Illegible submissions may receive reduced scores
+                    </span>
+                  </li>
+                </ul>
+
+                {/* Acknowledgment Checkbox */}
+                <label className="group flex cursor-pointer items-start gap-2.5 pt-2">
+                  <input
+                    type="checkbox"
+                    checked={previewAcknowledged}
+                    onChange={(e) => setPreviewAcknowledged(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 cursor-pointer rounded-sm border-slate-300 text-primary focus:ring-primary"
+                  />
+                  <span className="text-xs font-medium text-foreground transition-colors group-hover:text-primary">
+                    I confirm all pages are legible, upright, and complete
+                  </span>
+                </label>
               </div>
-            )}
-
-            {/* Legibility Checklist */}
-            <div className="space-y-2 border-t border-slate-200 pt-2 dark:border-slate-700">
-              <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Before submitting, verify:
-              </p>
-              <ul className="space-y-1.5 text-xs text-slate-600 dark:text-slate-400">
-                <li className="flex items-start gap-2">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                  <span>
-                    All pages are upright (not rotated or upside-down)
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                  <span>
-                    Handwriting is clear and legible (no blur, sufficient
-                    lighting)
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                  <span>
-                    All answer sheet pages are included (no missing pages)
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-                  <span className="font-medium">
-                    Illegible submissions may receive reduced scores
-                  </span>
-                </li>
-              </ul>
-
-              {/* Acknowledgment Checkbox */}
-              <label className="group flex cursor-pointer items-start gap-2.5 pt-2">
-                <input
-                  type="checkbox"
-                  checked={previewAcknowledged}
-                  onChange={(e) => setPreviewAcknowledged(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 cursor-pointer rounded-sm border-slate-300 text-[#2A6AED] focus:ring-[#2A6AED]"
-                />
-                <span className="text-xs font-medium text-slate-700 transition-colors group-hover:text-[#2A6AED] dark:text-slate-300">
-                  I confirm all pages are legible, upright, and complete
-                </span>
-              </label>
             </div>
-          </div>
-        )}
+          )}
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[11px] text-[#64748B]">
-            * Submitting uses 1 attempt. Files rejected for wrong format or
-            being over 10 MB do not use an attempt.
-          </p>
-          <Button
-            type="submit"
-            disabled={!file || loading || !previewAcknowledged || Boolean(fileError)}
-            className="h-10 w-full shrink-0 rounded-md bg-[#2A6AED] px-6 text-xs font-semibold text-white hover:bg-[#1E55C7] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:text-sm"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Uploading Answer Sheet...
-              </>
-            ) : (
-              `Submit Answer Sheet (Attempt #${nextAttempt})`
-            )}
-          </Button>
-        </div>
-      </form>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[11px] text-muted-foreground">
+              Submitting this file uses one attempt.
+            </p>
+            <Button
+              type="submit"
+              disabled={
+                !file || loading || !previewAcknowledged || Boolean(fileError)
+              }
+              className="h-10 w-full shrink-0 rounded-md bg-primary px-6 text-xs font-semibold text-white hover:bg-brand-primary-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:text-sm"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Uploading...
+                </>
+              ) : (
+                "Submit answer sheet"
+              )}
+            </Button>
+          </div>
+        </form>
+      )}
 
       <Dialog open={loading} onOpenChange={() => {}}>
         <DialogContent showCloseButton={false} className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base font-bold">
-              <Loader2 className="h-5 w-5 animate-spin text-[#2A6AED]" />
-              Uploading Your Answer Sheet...
+              <Loader2 className="h-5 w-5 animate-spin text-primary" />
+              Uploading your answer sheet...
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed">
-              Uploading your answer sheet and starting evaluation. Please do
-              not close or refresh this page.
+              Uploading your answer sheet and starting evaluation. Keep this
+              page open until the upload finishes.
             </DialogDescription>
           </DialogHeader>
           {file && (
-            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-800 dark:bg-slate-900">
-              <p className="truncate font-semibold text-slate-900 dark:text-slate-100">
+            <div className="rounded-md border border-border bg-muted p-3 text-xs">
+              <p className="truncate font-semibold text-foreground">
                 {file.name} ({(file.size / (1024 * 1024)).toFixed(2)} MB)
               </p>
             </div>

@@ -1,17 +1,7 @@
 "use client"
 
-import {
-  AlertTriangle,
-  CalendarDays,
-  CheckCircle2,
-  Clock3,
-  FileCheck2,
-  MessageSquareQuote,
-  PenLine,
-  XCircle,
-} from "lucide-react"
-import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
+import { AlertTriangle, Clock3, MessageSquareQuote } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { FormattedDate } from "@/components/ui/date-picker"
 import { getSimpleAnswerStatus } from "@/components/shared/expected-answer-tooltip"
 import { cn } from "@/lib/utils"
@@ -23,9 +13,7 @@ export function EvaluationScoreSummary({
   detail,
   counts,
   activeFilter,
-  needsHandwritingWork,
   onSelectFilter,
-  onOpenHandwriting,
 }: {
   detail: StudentEvaluationDetail
   counts: {
@@ -35,9 +23,7 @@ export function EvaluationScoreSummary({
     wrong: number
   }
   activeFilter: QuestionFilterValue
-  needsHandwritingWork: boolean
   onSelectFilter: (filter: QuestionFilterValue) => void
-  onOpenHandwriting: () => void
 }) {
   const evaluation = detail.evaluation
 
@@ -47,11 +33,16 @@ export function EvaluationScoreSummary({
         <Clock3 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
         <div className="min-w-0">
           <p className="text-sm font-bold text-foreground">
-            Your answer sheet is being checked
+            {detail.status === "FAILED"
+              ? "Checking failed"
+              : detail.status === "REVIEW_REQUIRED"
+                ? "Waiting for teacher review"
+                : "Your answer sheet is being checked"}
           </p>
           <p className="text-xs text-muted-foreground">
-            Marks, right answers, and handwriting feedback will appear here as
-            soon as checking finishes.
+            {detail.status === "FAILED"
+              ? "Your submission is saved. Contact your teacher for a recheck."
+              : "Marks and feedback will appear here once released."}
           </p>
         </div>
       </div>
@@ -59,168 +50,77 @@ export function EvaluationScoreSummary({
   }
 
   return (
-    <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-12">
-      {/* Tile 1: Total Marks & Progress */}
-      <button
-        type="button"
-        onClick={() => onSelectFilter("ALL")}
-        className={cn(
-          "col-span-2 flex flex-col justify-between gap-2 rounded-md border bg-card px-4 py-3 text-left transition-colors lg:col-span-4",
-          activeFilter === "ALL"
-            ? "border-primary ring-1 ring-primary/25"
-            : "border-border hover:border-primary/40"
-        )}
-      >
-        <div className="flex items-baseline justify-between gap-2">
-          <div>
-            <span className="block text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
-              Total Score
-            </span>
-            <div className="mt-0.5 flex items-baseline gap-1.5">
-              <span className="font-heading text-2xl font-extrabold tracking-tight text-primary tabular-nums sm:text-3xl">
-                {evaluation.totalMarksAwarded}
-              </span>
-              <span className="text-sm font-semibold text-muted-foreground tabular-nums">
-                / {evaluation.maxMarks}
-              </span>
-            </div>
-          </div>
-          <Badge className="rounded-sm bg-primary/10 px-2 py-0.5 text-xs font-extrabold text-primary tabular-nums hover:bg-primary/15">
-            {evaluation.percentage.toFixed(1)}%
-          </Badge>
-        </div>
-        <div className="space-y-1.5">
-          <Progress value={evaluation.percentage} className="h-2" />
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <FileCheck2 className="h-3 w-3 text-primary" aria-hidden="true" />
-              {counts.all} questions checked
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <CalendarDays
-                className="h-3 w-3 text-primary"
-                aria-hidden="true"
-              />
-              {evaluation.evaluatedAt ? (
-                <FormattedDate date={evaluation.evaluatedAt} />
-              ) : (
-                "Recent"
-              )}
-            </span>
-          </div>
-        </div>
-      </button>
-
-      {/* Tile 2: Correct */}
-      <button
-        type="button"
-        onClick={() => onSelectFilter("CORRECT")}
-        className={cn(
-          "flex flex-col justify-between rounded-md border px-3.5 py-3 text-left transition-colors lg:col-span-2",
-          activeFilter === "CORRECT"
-            ? "border-emerald-600 bg-emerald-50/90 ring-1 ring-emerald-600/25 dark:border-emerald-500 dark:bg-emerald-950/60"
-            : "border-emerald-200/80 bg-card hover:bg-emerald-50/50 dark:border-emerald-900/60 dark:hover:bg-emerald-950/30"
-        )}
-      >
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Correct
-        </span>
-        <div className="mt-1 flex items-baseline justify-between gap-1">
-          <span className="text-2xl font-extrabold text-emerald-700 tabular-nums dark:text-emerald-300">
-            {counts.correct}
-          </span>
-          <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
-            of {counts.all}
-          </span>
-        </div>
-      </button>
-
-      {/* Tile 3: Partial */}
-      <button
-        type="button"
-        onClick={() => onSelectFilter("PARTIAL")}
-        className={cn(
-          "flex flex-col justify-between rounded-md border px-3.5 py-3 text-left transition-colors lg:col-span-2",
-          activeFilter === "PARTIAL"
-            ? "border-amber-600 bg-amber-50/90 ring-1 ring-amber-600/25 dark:border-amber-500 dark:bg-amber-950/60"
-            : "border-amber-200/80 bg-card hover:bg-amber-50/50 dark:border-amber-900/60 dark:hover:bg-amber-950/30"
-        )}
-      >
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
-          <Clock3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Partial
-        </span>
-        <div className="mt-1 flex items-baseline justify-between gap-1">
-          <span className="text-2xl font-extrabold text-amber-800 tabular-nums dark:text-amber-300">
-            {counts.partial}
-          </span>
-          <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
-            of {counts.all}
-          </span>
-        </div>
-      </button>
-
-      {/* Tile 4: Wrong / Skipped */}
-      <button
-        type="button"
-        onClick={() => onSelectFilter("WRONG")}
-        className={cn(
-          "flex flex-col justify-between rounded-md border px-3.5 py-3 text-left transition-colors lg:col-span-2",
-          activeFilter === "WRONG"
-            ? "border-rose-600 bg-rose-50/90 ring-1 ring-rose-600/25 dark:border-rose-500 dark:bg-rose-950/60"
-            : "border-rose-200/80 bg-card hover:bg-rose-50/50 dark:border-rose-900/60 dark:hover:bg-rose-950/30"
-        )}
-      >
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-rose-700 dark:text-rose-300">
-          <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Wrong / Skipped
-        </span>
-        <div className="mt-1 flex items-baseline justify-between gap-1">
-          <span className="text-2xl font-extrabold text-rose-700 tabular-nums dark:text-rose-300">
-            {counts.wrong}
-          </span>
-          <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
-            of {counts.all}
-          </span>
-        </div>
-      </button>
-
-      {/* Tile 5: Handwriting Status */}
-      <button
-        type="button"
-        onClick={onOpenHandwriting}
-        className={cn(
-          "flex flex-col justify-between rounded-md border bg-card px-3.5 py-3 text-left transition-colors lg:col-span-2",
-          needsHandwritingWork
-            ? "border-amber-300 bg-amber-50/50 hover:bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30"
-            : "border-border hover:border-primary/40"
-        )}
-      >
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
-          <PenLine className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-          Handwriting
-        </span>
-        <div className="mt-1">
-          <span
-            className={cn(
-              "block text-sm font-extrabold",
-              needsHandwritingWork
-                ? "text-amber-800 dark:text-amber-300"
-                : "text-emerald-700 dark:text-emerald-300"
-            )}
-          >
-            {needsHandwritingWork ? "Needs Polish" : "Clear & Neat"}
-          </span>
-          <span className="text-[11px] text-muted-foreground">
-            View handwriting notes →
-          </span>
-        </div>
-      </button>
-    </div>
+    <ScoreControls
+      score={evaluation.totalMarksAwarded}
+      max={evaluation.maxMarks}
+      percentage={evaluation.percentage}
+      attempt={detail.attemptNumber}
+      evaluatedAt={evaluation.evaluatedAt}
+      counts={counts}
+      activeFilter={activeFilter}
+      onSelectFilter={onSelectFilter}
+    />
   )
 }
-
+export function ScoreControls({
+  score,
+  max,
+  percentage,
+  attempt,
+  evaluatedAt,
+  counts,
+  activeFilter,
+  onSelectFilter,
+}: Omit<Parameters<typeof EvaluationScoreSummary>[0], "detail"> & {
+  score: number
+  max: number
+  percentage: number
+  attempt: number
+  evaluatedAt?: string | null
+}) {
+  const filters = [
+    ["ALL", "All", counts.all],
+    ["CORRECT", "Correct", counts.correct],
+    ["PARTIAL", "Partial", counts.partial],
+    ["WRONG", "Missed", counts.wrong],
+  ] as const
+  return (
+    <section
+      aria-label="Attempt score"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-card px-4 py-3"
+    >
+      <div className="mr-auto">
+        <p className="text-xs text-muted-foreground">
+          Attempt {attempt}{" "}
+          {evaluatedAt && <FormattedDate date={evaluatedAt} />}
+        </p>
+        <strong className="text-lg tabular-nums">
+          {score}/{max}{" "}
+          <span className="ml-2 text-sm text-primary">
+            {Number(percentage.toFixed(1))}%
+          </span>
+        </strong>
+      </div>
+      <div
+        role="group"
+        aria-label="Filter answers"
+        className="grid w-full grid-cols-2 gap-1 sm:flex sm:w-auto sm:flex-wrap"
+      >
+        {filters.map(([key, label, count]) => (
+          <Button
+            key={key}
+            size="sm"
+            variant={activeFilter === key ? "secondary" : "ghost"}
+            aria-pressed={key === activeFilter}
+            onClick={() => onSelectFilter(key)}
+          >
+            {label} ({count})
+          </Button>
+        ))}
+      </div>
+    </section>
+  )
+}
 export function EvaluationSummaryPanel({
   detail,
   onJumpToQuestion,
@@ -245,19 +145,19 @@ export function EvaluationSummaryPanel({
         </div>
 
         {evaluation.adminNotes?.trim() && (
-          <div className="rounded-md border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900 dark:bg-blue-950/40">
-            <p className="flex items-center gap-1.5 text-xs font-bold text-primary dark:text-blue-300">
+          <div className="rounded-md border border-blue-200 bg-blue-50/70 p-4">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-primary">
               <MessageSquareQuote className="h-3.5 w-3.5" aria-hidden="true" />
               Teacher&apos;s overall note
             </p>
-            <p className="mt-1.5 whitespace-pre-line text-sm leading-6 text-foreground">
+            <p className="mt-1.5 text-sm leading-6 whitespace-pre-line text-foreground">
               {evaluation.adminNotes}
             </p>
           </div>
         )}
 
         {(evaluation.legibilityWarning || evaluation.uncertaintyFlag) && (
-          <div className="flex items-start gap-2.5 rounded-md border border-amber-200 bg-amber-50/80 p-3.5 text-xs leading-5 text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+          <div className="flex items-start gap-2.5 rounded-md border border-amber-200 bg-amber-50/80 p-3.5 text-xs leading-5 text-amber-950">
             <AlertTriangle
               className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
               aria-hidden="true"
@@ -315,7 +215,10 @@ export function EvaluationSummaryPanel({
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                   <div
-                    className={cn("h-full rounded-full transition-all", barColor)}
+                    className={cn(
+                      "h-full rounded-full transition-all",
+                      barColor
+                    )}
                     style={{ width: `${Math.max(pct, 4)}%` }}
                   />
                 </div>

@@ -12,7 +12,8 @@
 
 /* Map CSS variables to Tailwind tokens (v4 CSS-first) */
 @theme inline {
-  --font-heading: var(--display-face,var(--font-poppins)), "Poppins", sans-serif;
+  --font-heading:
+    var(--display-face, var(--font-poppins)), "Poppins", sans-serif;
   --font-sans: var(--font-poppins), "Poppins", system-ui, sans-serif;
   --font-mono:
     "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, monospace;
@@ -78,9 +79,14 @@ input[type="number"]::-webkit-outer-spin-button {
    60% paper and white working surfaces
    30% navy content, pale blue canvas, navigation and dividers
    10% blue actions and focus, with gold reserved for highlights */
-body:has([data-theme="future-scholar"], [data-workspace="admin"]),
+body:has(
+  [data-theme="future-scholar"],
+  [data-workspace="admin"],
+  [data-workspace="student"]
+),
 [data-theme="future-scholar"],
-[data-workspace="admin"] {
+[data-workspace="admin"],
+[data-workspace="student"] {
   --indigo: #0754f9;
   --midnight: #0b2656;
   --gold: #ffca0a;
@@ -172,8 +178,6 @@ body:has([data-theme="future-scholar"], [data-workspace="admin"]),
 
   --animate-orbit: orbit calc(var(--duration) * 1s) linear infinite;
 }
-
-
 
 /* Public-route transitions and scroll reveals */
 @keyframes public-page-enter {
@@ -396,7 +400,6 @@ body.dashboard-mode main::-webkit-scrollbar-thumb:hover {
   .shadow-mockup {
     box-shadow: var(--shadow-panel);
   }
-
 }
 
 /* Utility-style custom classes and overrides */

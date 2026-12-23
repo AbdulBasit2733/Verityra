@@ -191,7 +191,12 @@ export default async function StudentTestWorkspacePage({
             studentInstructions: true,
             _count: { select: { tests: true } },
             papers: {
-              select: { id: true, title: true, fileUrl: true, modelAnswerUrl: true },
+              select: {
+                id: true,
+                title: true,
+                fileUrl: true,
+                modelAnswerUrl: true,
+              },
             },
             templates: { select: { id: true, title: true, fileUrl: true } },
           },
@@ -215,10 +220,7 @@ export default async function StudentTestWorkspacePage({
             },
             AND: [
               {
-                OR: [
-                  { payment: null },
-                  { payment: { status: "COMPLETED" } },
-                ],
+                OR: [{ payment: null }, { payment: { status: "COMPLETED" } }],
               },
               {
                 OR: [
@@ -458,7 +460,9 @@ export default async function StudentTestWorkspacePage({
 
           const regByTestId = new Map(
             childRegs
-              .filter((r): r is typeof r & { testId: string } => Boolean(r.testId))
+              .filter((r): r is typeof r & { testId: string } =>
+                Boolean(r.testId)
+              )
               .map((r) => [r.testId, r])
           )
           const subsByTestId = new Map<string, typeof childSubs>()
@@ -491,7 +495,9 @@ export default async function StudentTestWorkspacePage({
             childSubjectTests: publishedTests.map((t) => {
               const direct = regByTestId.get(t.id)
               const subs = subsByTestId.get(t.id) || []
-              const latestEval = subs.find((s) => s.evaluation != null)?.evaluation
+              const latestEval = subs.find(
+                (s) => s.status === "COMPLETED" && s.evaluation != null
+              )?.evaluation
               return {
                 id: t.id,
                 title: t.title,
@@ -536,103 +542,14 @@ export default async function StudentTestWorkspacePage({
       }
     }
   } catch (error) {
-    console.error("[StudentTestWorkspacePage] Database query error:", error)
+    throw error
   }
 
   if (redirectTarget) {
     redirect(redirectTarget)
   }
 
-  // Fallback demo mock if DB is offline
-  if (!registration || !testSeries) {
-    if (id.startsWith("demo-") || id.startsWith("cbse-") || id === "test-1") {
-      testSeries = {
-        id,
-        title: "CBSE Class 10 Mathematics — Full Syllabus Board Mock",
-        maxMarks: 80,
-        durationMinutes: 180,
-        studentInstructions: `1. Solve all 38 questions sequentially across Sections A to E.
-2. Show complete step-by-step algebraic derivations and neat geometric constructions.
-3. Scan all pages upright into a single clear PDF (max 10 MB) before uploading.`,
-        papers: [
-          {
-            id: "paper-1",
-            title: "CBSE Class 10 Mathematics Official Mock Paper (PDF)",
-            fileUrl: "/api/files/download?file=papers/cbse-maths-paper.pdf",
-          },
-        ],
-        templates: [
-          {
-            id: "tpl-1",
-            title: "Prescribed Ruled Margin Answer Booklet (24 Pages)",
-            fileUrl: "/api/files/download?file=templates/cbse-margin-sheet.pdf",
-          },
-        ],
-      }
-
-      registration = {
-        id: "demo-reg-1",
-        attemptsUsed: 1,
-        maxAttempts: 3,
-        submissions: [
-          {
-            id: "demo-sub-1",
-            attemptNumber: 1,
-            status: "COMPLETED",
-            fileUrl:
-              "/api/files/download?file=submissions/demo/sample-attempt.pdf",
-            submittedAt: new Date("2026-03-15T10:30:00.000Z"),
-            evaluation: {
-              id: "eval-1",
-              totalMarksAwarded: 68.5,
-              maxMarks: 80,
-              percentage: 85.6,
-              generalFeedback:
-                "Strong procedural accuracy across quadratic equations and coordinate geometry. Maintain explicit theorem citations in circle proofs for full step marks.",
-              legibilityWarning: false,
-              uncertaintyFlag: false,
-              questions: [
-                {
-                  id: "q-1",
-                  questionNumber: "Q21",
-                  maxMarks: 2,
-                  marksAwarded: 2,
-                  feedback:
-                    "Clean Euclid division steps and clearly boxed final value.",
-                  missingConcepts: null,
-                  isLegible: true,
-                },
-                {
-                  id: "q-2",
-                  questionNumber: "Q28",
-                  maxMarks: 3,
-                  marksAwarded: 2.5,
-                  feedback:
-                    "Accurate trigonometric identity transformation and substitution.",
-                  missingConcepts:
-                    "State the quadrant sign condition explicitly before taking square roots.",
-                  isLegible: true,
-                },
-                {
-                  id: "q-3",
-                  questionNumber: "Q34",
-                  maxMarks: 5,
-                  marksAwarded: 4,
-                  feedback:
-                    "Neat surface-area diagram and correct frustum formula setup.",
-                  missingConcepts:
-                    "Include final unit (cm²) on the concluding answer line.",
-                  isLegible: true,
-                },
-              ],
-            },
-          },
-        ],
-      }
-    } else {
-      redirect(`/tests/${id}`)
-    }
-  }
+  if (!registration || !testSeries) redirect("/tests/" + id)
 
   const serializedSubmissions: WorkspaceSubmissionItem[] = (
     registration.submissions || []
@@ -642,75 +559,77 @@ export default async function StudentTestWorkspacePage({
     status: sub.status,
     fileUrl: sub.fileUrl ? normalizePrivateFileUrl(sub.fileUrl) : null,
     submittedAt: new Date(sub.submittedAt).toISOString(),
-    evaluation: sub.evaluation
-      ? {
-          id: sub.evaluation.id,
-          totalMarksAwarded: sub.evaluation.totalMarksAwarded,
-          maxMarks: sub.evaluation.maxMarks,
-          percentage: sub.evaluation.percentage,
-          generalFeedback: sub.evaluation.generalFeedback,
-          handwritingFeedback: sub.evaluation.handwritingFeedback || null,
-          adminNotes: sub.evaluation.adminNotes || null,
-          legibilityWarning: Boolean(sub.evaluation.legibilityWarning),
-          uncertaintyFlag: Boolean(sub.evaluation.uncertaintyFlag),
-          questions: [...(sub.evaluation.questions || [])]
-            .sort((a, b) =>
-              compareQuestionNumbers(a.questionNumber, b.questionNumber)
-            )
-            .map((q) => ({
-              id: q.id,
-              questionNumber: q.questionNumber,
-              maxMarks: q.maxMarks,
-              marksAwarded: q.marksAwarded,
-              feedback: q.feedback || q.scoreExplanation || "",
-              missingConcepts: q.missingConcepts || null,
-              isLegible: q.isLegible !== false,
-              isUncertain: Boolean(q.isUncertain),
-              scoreBand: q.scoreBand || undefined,
-              scoreExplanation: q.scoreExplanation || undefined,
-              strengths: q.strengths || undefined,
-              examinerExpectation: q.examinerExpectation || undefined,
-              correctAnswer: q.correctAnswer || null,
-              handwritingFeedback: q.handwritingFeedback || null,
-              adminNotes: q.adminNotes || null,
-              improvementAdvice: q.improvementAdvice || undefined,
-            })),
-        }
-      : null,
-    evaluationRuns: sub.evaluation
-      ? (sub.evaluationRuns || []).map((run) => ({
-          id: run.id,
-          runNumber: run.runNumber,
-          trigger: run.trigger,
-          status: run.status,
-          totalMarksAwarded: run.totalMarksAwarded,
-          maxMarks: run.maxMarks,
-          generalFeedback: run.generalFeedback || null,
-          handwritingFeedback: run.handwritingFeedback || null,
-          legibilityWarning: Boolean(run.legibilityWarning),
-          uncertaintyFlag: Boolean(run.uncertaintyFlag),
-          questions: [...(run.questions || [])]
-            .sort((a, b) =>
-              compareQuestionNumbers(a.questionNumber, b.questionNumber)
-            )
-            .map((q) => ({
-              id: q.id,
-              questionNumber: q.questionNumber,
-              maxMarks: q.maxMarks,
-              marksAwarded: q.marksAwarded,
-              feedback: q.scoreExplanation || q.feedback || "",
-              missingConcepts: q.missingConcepts || null,
-              scoreBand: q.scoreBand || undefined,
-              strengths: q.strengths || undefined,
-              examinerExpectation: q.examinerExpectation || undefined,
-              correctAnswer: q.correctAnswer || null,
-              handwritingFeedback: q.handwritingFeedback || null,
-              improvementAdvice: q.improvementAdvice || undefined,
-              isLegible: q.isLegible !== false,
-              isUncertain: Boolean(q.isUncertain),
-            })),
-        }))
-      : [],
+    evaluation:
+      sub.status === "COMPLETED" && sub.evaluation
+        ? {
+            id: sub.evaluation.id,
+            totalMarksAwarded: sub.evaluation.totalMarksAwarded,
+            maxMarks: sub.evaluation.maxMarks,
+            percentage: sub.evaluation.percentage,
+            generalFeedback: sub.evaluation.generalFeedback,
+            handwritingFeedback: sub.evaluation.handwritingFeedback || null,
+            adminNotes: sub.evaluation.adminNotes || null,
+            legibilityWarning: Boolean(sub.evaluation.legibilityWarning),
+            uncertaintyFlag: Boolean(sub.evaluation.uncertaintyFlag),
+            questions: [...(sub.evaluation.questions || [])]
+              .sort((a, b) =>
+                compareQuestionNumbers(a.questionNumber, b.questionNumber)
+              )
+              .map((q) => ({
+                id: q.id,
+                questionNumber: q.questionNumber,
+                maxMarks: q.maxMarks,
+                marksAwarded: q.marksAwarded,
+                feedback: q.feedback || q.scoreExplanation || "",
+                missingConcepts: q.missingConcepts || null,
+                isLegible: q.isLegible !== false,
+                isUncertain: Boolean(q.isUncertain),
+                scoreBand: q.scoreBand || undefined,
+                scoreExplanation: q.scoreExplanation || undefined,
+                strengths: q.strengths || undefined,
+                examinerExpectation: q.examinerExpectation || undefined,
+                correctAnswer: q.correctAnswer || null,
+                handwritingFeedback: q.handwritingFeedback || null,
+                adminNotes: q.adminNotes || null,
+                improvementAdvice: q.improvementAdvice || undefined,
+              })),
+          }
+        : null,
+    evaluationRuns:
+      sub.status === "COMPLETED" && sub.evaluation
+        ? (sub.evaluationRuns || []).map((run) => ({
+            id: run.id,
+            runNumber: run.runNumber,
+            trigger: run.trigger,
+            status: run.status,
+            totalMarksAwarded: run.totalMarksAwarded,
+            maxMarks: run.maxMarks,
+            generalFeedback: run.generalFeedback || null,
+            handwritingFeedback: run.handwritingFeedback || null,
+            legibilityWarning: Boolean(run.legibilityWarning),
+            uncertaintyFlag: Boolean(run.uncertaintyFlag),
+            questions: [...(run.questions || [])]
+              .sort((a, b) =>
+                compareQuestionNumbers(a.questionNumber, b.questionNumber)
+              )
+              .map((q) => ({
+                id: q.id,
+                questionNumber: q.questionNumber,
+                maxMarks: q.maxMarks,
+                marksAwarded: q.marksAwarded,
+                feedback: q.scoreExplanation || q.feedback || "",
+                missingConcepts: q.missingConcepts || null,
+                scoreBand: q.scoreBand || undefined,
+                strengths: q.strengths || undefined,
+                examinerExpectation: q.examinerExpectation || undefined,
+                correctAnswer: q.correctAnswer || null,
+                handwritingFeedback: q.handwritingFeedback || null,
+                improvementAdvice: q.improvementAdvice || undefined,
+                isLegible: q.isLegible !== false,
+                isUncertain: Boolean(q.isUncertain),
+              })),
+          }))
+        : [],
   }))
 
   // Note: Only studentInstructions are passed — privateEvaluationInstructions are never projected to student views.

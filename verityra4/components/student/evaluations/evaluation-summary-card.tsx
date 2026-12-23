@@ -30,7 +30,7 @@ export function EvaluationSummaryCard({
                   {evaluation.subject}
                 </Badge>
               )}
-              <p className="truncate text-sm font-bold leading-snug text-foreground">
+              <p className="truncate text-sm leading-snug font-bold text-foreground">
                 {evaluation.testTitle}
               </p>
               <p className="text-xs text-muted-foreground tabular-nums">
@@ -44,9 +44,7 @@ export function EvaluationSummaryCard({
       <CardContent className="space-y-4">
         <div className="flex items-end justify-between gap-4 border-y border-border py-3">
           <div>
-            <p className="text-xs font-semibold text-muted-foreground">
-              Marks
-            </p>
+            <p className="text-xs font-semibold text-muted-foreground">Marks</p>
             <p className="mt-1 text-2xl font-extrabold text-primary tabular-nums">
               {hasScore
                 ? `${evaluation.score} / ${evaluation.maxMarks}`
@@ -70,7 +68,7 @@ export function EvaluationSummaryCard({
           </span>
         </div>
         {(evaluation.legibilityWarning || evaluation.uncertaintyFlag) && (
-          <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
+          <p className="text-xs font-medium text-amber-700">
             Your report includes a review note. Open the evaluation for details.
           </p>
         )}

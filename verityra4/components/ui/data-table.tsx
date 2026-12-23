@@ -271,6 +271,8 @@ export interface DataTableProps<T> {
   dateFilterLabel?: string
   defaultSortColumn?: string
   defaultSortDirection?: "asc" | "desc"
+  renderListItem?: (row: T) => React.ReactNode
+  quickFilter?: string
   compact?: boolean
   serverPage?: {
     page: number
@@ -301,6 +303,8 @@ export function DataTable<T>({
   defaultSortColumn,
   defaultSortDirection = "desc",
   compact = false,
+  renderListItem,
+  quickFilter,
   serverPage,
   defaultPageSize = 10,
   showSerialNumber = true,
@@ -503,10 +507,15 @@ export function DataTable<T>({
     return sortedData.slice(startIndex, startIndex + pageSize)
   }, [sortedData, currentPage, pageSize, serverPage])
 
+  const list = Boolean(renderListItem && viewMode === "auto")
+  const quick = quickFilter
+    ? filters.find((f) => f.id === quickFilter)
+    : undefined
   const totalCols = (showSerialNumber ? 1 : 0) + visibleColumns.length
 
   return (
     <div
+      data-student-list={renderListItem ? true : undefined}
       data-admin-grid={compact || undefined}
       className={cn(
         "overflow-hidden rounded-md border border-border bg-card shadow-none",
@@ -519,6 +528,30 @@ export function DataTable<T>({
           Row 2: Dropdown filters + Date Picker + Reset Filters
       ========================================================================= */}
       <div className="space-y-3 border-b border-border p-4 sm:p-5">
+        {quick && quick.options.length > 1 && data.length > 0 && (
+          <div
+            role="group"
+            aria-label={quick.label}
+            className="student-choices"
+          >
+            {[{ value: "ALL", label: "All" }, ...quick.options].map((o) => (
+              <button
+                type="button"
+                key={o.value}
+                aria-pressed={(activeFilters[quick.id] || "ALL") === o.value}
+                onClick={() => handleFilterChange(quick.id, o.value)}
+              >
+                {o.label}{" "}
+                <span>
+                  {o.value === "ALL"
+                    ? data.length
+                    : data.filter((row) => quick.accessor(row) === o.value)
+                        .length}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
         {/* Tier 1: Search & Right Tools */}
         <div
           className={
@@ -557,48 +590,62 @@ export function DataTable<T>({
           )}
 
           <div className="hidden shrink-0 items-center justify-end gap-2 md:flex">
-            {/* View Mode Switcher: [ ▦ Grid | ▤ Table ] */}
-            <div className="inline-flex items-center rounded-md border border-slate-200 bg-slate-100/70 p-0.5 shadow-2xs dark:border-slate-800 dark:bg-slate-950/70">
-              <button
-                type="button"
-                onClick={() =>
-                  setViewMode(viewMode === "grid" ? "auto" : "grid")
-                }
-                title="Grid Card View (Default on Mobile)"
-                className={cn(
-                  "inline-flex h-8 cursor-pointer items-center justify-center rounded-sm px-2.5 text-xs font-semibold transition-colors",
-                  viewMode === "grid"
-                    ? "!bg-white !text-primary !shadow-2xs dark:!bg-slate-800 dark:!text-blue-400"
-                    : viewMode === "auto"
-                      ? "bg-white text-primary shadow-2xs md:bg-transparent md:text-muted-foreground md:shadow-none dark:bg-slate-800 dark:text-blue-400"
-                      : "text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
-                )}
+            {renderListItem ? (
+              <select
+                aria-label="Layout"
+                className="rounded-md border bg-card px-2 text-[13px]"
+                value={viewMode}
+                onChange={(e) => setViewMode(e.target.value as typeof viewMode)}
               >
-                <LayoutGrid className="h-3.5 w-3.5 sm:mr-1" />
-                <span className="hidden sm:inline">Grid</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setViewMode(viewMode === "table" ? "auto" : "table")
-                }
-                title="Table List View (Default on Desktop)"
-                className={cn(
-                  "inline-flex h-8 cursor-pointer items-center justify-center rounded-sm px-2.5 text-xs font-semibold transition-colors",
-                  viewMode === "table"
-                    ? "!bg-white !text-primary !shadow-2xs dark:!bg-slate-800 dark:!text-blue-400"
-                    : viewMode === "auto"
-                      ? "hidden md:inline-flex md:bg-white md:text-primary md:shadow-2xs md:dark:bg-slate-800 md:dark:text-blue-400"
-                      : "text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
-                )}
-              >
-                <List className="h-3.5 w-3.5 sm:mr-1" />
-                <span className="hidden sm:inline">Table</span>
-              </button>
-            </div>
-
+                <option value="auto">List</option>
+                {renderCard && <option value="grid">Grid</option>}
+                <option value="table">Table</option>
+              </select>
+            ) : (
+              <>
+                {/* View Mode Switcher: [ ▦ Grid | ▤ Table ] */}
+                <div className="inline-flex items-center rounded-md border border-slate-200 bg-slate-100/70 p-0.5 shadow-2xs dark:border-slate-800 dark:bg-slate-950/70">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setViewMode(viewMode === "grid" ? "auto" : "grid")
+                    }
+                    title="Grid Card View (Default on Mobile)"
+                    className={cn(
+                      "inline-flex h-8 cursor-pointer items-center justify-center rounded-sm px-2.5 text-xs font-semibold transition-colors",
+                      viewMode === "grid"
+                        ? "!bg-white !text-primary !shadow-2xs dark:!bg-slate-800 dark:!text-blue-400"
+                        : viewMode === "auto"
+                          ? "bg-white text-primary shadow-2xs md:bg-transparent md:text-muted-foreground md:shadow-none dark:bg-slate-800 dark:text-blue-400"
+                          : "text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
+                    )}
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5 sm:mr-1" />
+                    <span className="hidden sm:inline">Grid</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setViewMode(viewMode === "table" ? "auto" : "table")
+                    }
+                    title="Table List View (Default on Desktop)"
+                    className={cn(
+                      "inline-flex h-8 cursor-pointer items-center justify-center rounded-sm px-2.5 text-xs font-semibold transition-colors",
+                      viewMode === "table"
+                        ? "!bg-white !text-primary !shadow-2xs dark:!bg-slate-800 dark:!text-blue-400"
+                        : viewMode === "auto"
+                          ? "hidden md:inline-flex md:bg-white md:text-primary md:shadow-2xs md:dark:bg-slate-800 md:dark:text-blue-400"
+                          : "text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
+                    )}
+                  >
+                    <List className="h-3.5 w-3.5 sm:mr-1" />
+                    <span className="hidden sm:inline">Table</span>
+                  </button>
+                </div>
+              </>
+            )}{" "}
             {/* Columns (N/N) Dropdown Selector (Table view only) */}
-            {viewMode !== "grid" && (
+            {!list && viewMode !== "grid" && (
               <DropdownMenu>
                 <DropdownMenuTrigger className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-semibold text-foreground shadow-none transition-colors outline-none hover:bg-muted sm:h-10 sm:gap-2 sm:px-3.5">
                   <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500" />
@@ -638,7 +685,6 @@ export function DataTable<T>({
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-
             {toolbarActions}
           </div>
         </div>
@@ -657,81 +703,110 @@ export function DataTable<T>({
         {(!compact || showFilters) &&
           (filters.length > 0 || dateAccessor || hasActiveControls) && (
             <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800/80">
+              {renderListItem && (
+                <select
+                  aria-label="Sort by"
+                  className="rounded-md border bg-card px-2 text-[13px]"
+                  value={sortColumn ? sortColumn + ":" + sortDirection : ""}
+                  onChange={(e) => {
+                    const [key, direction] = e.target.value.split(":")
+                    setSortColumn(key || null)
+                    setSortDirection(direction === "asc" ? "asc" : "desc")
+                    setCurrentPage(1)
+                  }}
+                >
+                  <option value="">Default order</option>
+                  {columns
+                    .filter((c) => c.sortable)
+                    .flatMap((c) =>
+                      ["asc", "desc"].map((dir) => (
+                        <option key={c.id + dir} value={c.id + ":" + dir}>
+                          {c.header}{" "}
+                          {dir === "asc" ? "ascending" : "descending"}
+                        </option>
+                      ))
+                    )}
+                </select>
+              )}
               {/* Dropdown & Command Popover Filters */}
-              {filters.map((filter) => {
-                const currentVal = activeFilters[filter.id] || "ALL"
-
-                if (filter.searchable) {
-                  return (
-                    <DataTableCommandFilter
-                      key={filter.id}
-                      label={filter.label}
-                      icon={filter.icon}
-                      options={filter.options}
-                      selectedValue={currentVal}
-                      onSelect={(val) => handleFilterChange(filter.id, val)}
-                      placeholder={filter.searchPlaceholder}
-                      allLabel={filter.allLabel}
-                      width={filter.width}
-                    />
-                  )
-                }
-
-                const activeOption = filter.options.find(
-                  (o) => o.value === currentVal
+              {filters
+                .filter(
+                  (f) => !quick || f !== quick || quick.options.length <= 1
                 )
-                const isFiltered = currentVal !== "ALL"
-                const FilterIcon = filter.icon || Filter
+                .map((filter) => {
+                  const currentVal = activeFilters[filter.id] || "ALL"
 
-                return (
-                  <DropdownMenu key={filter.id}>
-                    <DropdownMenuTrigger
-                      className={cn(
-                        "inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border px-3 text-xs font-semibold shadow-2xs transition-colors outline-none",
-                        isFiltered
-                          ? "border-primary/30 bg-secondary text-secondary-foreground"
-                          : "border-border bg-background text-foreground hover:bg-muted"
-                      )}
-                    >
-                      <FilterIcon className="h-3.5 w-3.5 shrink-0 opacity-70" />
-                      <span>{filter.label}</span>
-                      {isFiltered && activeOption && (
-                        <Badge className="ml-0.5 h-5 rounded-md border-0 bg-primary px-1.5 py-0 text-[10px] font-bold text-primary-foreground">
-                          {activeOption.label}
-                        </Badge>
-                      )}
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start" className="w-56">
-                      <DropdownMenuLabel className="text-[11px] font-bold text-slate-400">
-                        Filter by {filter.label}
-                      </DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuRadioGroup
-                        value={currentVal}
-                        onValueChange={(val) =>
-                          handleFilterChange(filter.id, val)
-                        }
+                  if (filter.searchable) {
+                    return (
+                      <DataTableCommandFilter
+                        key={filter.id}
+                        label={filter.label}
+                        icon={filter.icon}
+                        options={filter.options}
+                        selectedValue={currentVal}
+                        onSelect={(val) => handleFilterChange(filter.id, val)}
+                        placeholder={filter.searchPlaceholder}
+                        allLabel={filter.allLabel}
+                        width={filter.width}
+                      />
+                    )
+                  }
+
+                  const activeOption = filter.options.find(
+                    (o) => o.value === currentVal
+                  )
+                  const isFiltered = currentVal !== "ALL"
+                  const FilterIcon = filter.icon || Filter
+
+                  return (
+                    <DropdownMenu key={filter.id}>
+                      <DropdownMenuTrigger
+                        className={cn(
+                          "inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border px-3 text-xs font-semibold shadow-2xs transition-colors outline-none",
+                          isFiltered
+                            ? "border-primary/30 bg-secondary text-secondary-foreground"
+                            : "border-border bg-background text-foreground hover:bg-muted"
+                        )}
                       >
-                        <DropdownMenuRadioItem
-                          value="ALL"
-                          className="text-xs font-medium"
+                        <FilterIcon className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                        <span>{filter.label}</span>
+                        {isFiltered && activeOption && (
+                          <Badge className="ml-0.5 h-5 rounded-md border-0 bg-primary px-1.5 py-0 text-[10px] font-bold text-primary-foreground">
+                            {activeOption.label}
+                          </Badge>
+                        )}
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="w-56">
+                        <DropdownMenuLabel className="text-[11px] font-bold text-slate-400">
+                          Filter by {filter.label}
+                        </DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuRadioGroup
+                          value={currentVal}
+                          onValueChange={(val) =>
+                            handleFilterChange(filter.id, val)
+                          }
                         >
-                          All {filter.label}
-                        </DropdownMenuRadioItem>
-                        {filter.options.map((opt) => (
                           <DropdownMenuRadioItem
-                            key={opt.value}
-                            value={opt.value}
+                            value="ALL"
                             className="text-xs font-medium"
                           >
-                            {opt.label}
+                            All {filter.label}
                           </DropdownMenuRadioItem>
-                        ))}
-                      </DropdownMenuRadioGroup>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )
-              })}
+                          {filter.options.map((opt) => (
+                            <DropdownMenuRadioItem
+                              key={opt.value}
+                              value={opt.value}
+                              className="text-xs font-medium"
+                            >
+                              {opt.label}
+                            </DropdownMenuRadioItem>
+                          ))}
+                        </DropdownMenuRadioGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )
+                })}
 
               {/* Date Filter Picker */}
               {dateAccessor && (
@@ -838,24 +913,32 @@ export function DataTable<T>({
           2. Table View (Desktop default or explicit table mode)
       ========================================================================= */}
 
-      {(!compact || narrow || viewMode === "grid") && (
+      {(list || !compact || narrow || viewMode === "grid") && (
         <div
           className={cn(
-            compact && narrow ? "" : "p-4 sm:p-5",
-            viewMode === "grid"
+            list
               ? "block"
-              : viewMode === "table"
-                ? "hidden"
-                : "block md:hidden"
+              : cn(
+                  compact && narrow ? "" : "p-4 sm:p-5",
+                  viewMode === "grid"
+                    ? "block"
+                    : viewMode === "table"
+                      ? "hidden"
+                      : "block md:hidden"
+                )
           )}
         >
           {paginatedData.length === 0 ? (
             <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 py-10 text-center">
               <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                {emptyTitle}
+                {renderListItem && hasActiveControls
+                  ? "No matches"
+                  : emptyTitle}
               </p>
               <p className="text-xs leading-relaxed whitespace-normal text-slate-500 dark:text-slate-400">
-                {emptyDescription}
+                {renderListItem && hasActiveControls
+                  ? "Try another search or clear the filters."
+                  : emptyDescription}
               </p>
               {hasActiveControls ? (
                 <Button
@@ -875,13 +958,21 @@ export function DataTable<T>({
           ) : (
             <div
               className={
-                compact && narrow
-                  ? ""
-                  : cn("grid grid-cols-1 gap-4 sm:grid-cols-2", gridClassName)
+                list
+                  ? "student-records divide-y"
+                  : compact && narrow
+                    ? ""
+                    : cn("grid grid-cols-1 gap-4 sm:grid-cols-2", gridClassName)
               }
             >
               {paginatedData.map((row, index) => {
                 const serialNumber = (currentPage - 1) * pageSize + index + 1
+                if (list && renderListItem)
+                  return (
+                    <React.Fragment key={keyExtractor(row)}>
+                      {renderListItem(row)}
+                    </React.Fragment>
+                  )
                 if (compact && narrow) {
                   const primary = visibleColumns[0]
                   const status = visibleColumns.find(
@@ -997,7 +1088,7 @@ export function DataTable<T>({
           )}
         </div>
       )}
-      {(!compact || (!narrow && viewMode !== "grid")) && (
+      {!list && (!compact || (!narrow && viewMode !== "grid")) && (
         <div
           className={cn(
             "overflow-x-auto",
@@ -1065,10 +1156,14 @@ export function DataTable<T>({
                   >
                     <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 py-8">
                       <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                        {emptyTitle}
+                        {renderListItem && hasActiveControls
+                          ? "No matches"
+                          : emptyTitle}
                       </p>
                       <p className="text-xs leading-relaxed whitespace-normal text-slate-500 dark:text-slate-400">
-                        {emptyDescription}
+                        {renderListItem && hasActiveControls
+                          ? "Try another search or clear the filters."
+                          : emptyDescription}
                       </p>
                       {hasActiveControls ? (
                         <Button
@@ -1124,25 +1219,27 @@ export function DataTable<T>({
       {/* =========================================================================
           GLOBAL PAGINATION FOOTER
       ========================================================================= */}
-      <div className="border-t border-border px-4 py-3.5 sm:px-5">
-        <GlobalPagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          totalItems={serverPage?.total ?? sortedData.length}
-          pageSizeOptions={compact ? [10, 25, 50] : undefined}
-          pageSize={pageSize}
-          onPageChange={
-            serverPage
-              ? (page) => serverPage.onChange(page, pageSize)
-              : setCurrentPage
-          }
-          onPageSizeChange={(size) => {
-            if (serverPage) return serverPage.onChange(1, size)
-            setPageSize(size)
-            setCurrentPage(1)
-          }}
-        />
-      </div>
+      {(!renderListItem || totalPages > 1) && (
+        <div className="border-t border-border px-4 py-3.5 sm:px-5">
+          <GlobalPagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={serverPage?.total ?? sortedData.length}
+            pageSizeOptions={compact ? [10, 25, 50] : undefined}
+            pageSize={pageSize}
+            onPageChange={
+              serverPage
+                ? (page) => serverPage.onChange(page, pageSize)
+                : setCurrentPage
+            }
+            onPageSizeChange={(size) => {
+              if (serverPage) return serverPage.onChange(1, size)
+              setPageSize(size)
+              setCurrentPage(1)
+            }}
+          />
+        </div>
+      )}
     </div>
   )
 }
