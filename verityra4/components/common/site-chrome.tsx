@@ -39,6 +39,14 @@ export function SiteChrome({ children }: { children: ReactNode }) {
     >
       {hasPublicChrome ? (
         <>
+          <span
+            id="public-top"
+            aria-hidden
+            className="pointer-events-none absolute top-0 h-1 w-px"
+          />
+          <a tabIndex={0} href="#public-content" className="public-skip">
+            Skip to content
+          </a>
           <Navbar />
           <PublicPageMotion key={pathname}>{children}</PublicPageMotion>
           <Footer />

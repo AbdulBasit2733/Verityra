@@ -228,7 +228,8 @@ function Performance({
                     <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
                       <div
                         className="h-full rounded-full bg-primary"
-                        style={{ width: s.average + "%" }}
+                        style={{ transform: "scaleX(" + s.average / 100 + ")" }}
+                        data-motion="score"
                       />
                     </div>
                   </li>
@@ -394,7 +395,7 @@ export function StudentDashboardClient({
     [Target, "Average score", average === null ? "\u2014" : average + "%"],
   ] as const
   return (
-    <div className="space-y-4">
+    <div data-motion="dashboard" className="space-y-4">
       <PageHeader title="Dashboard" className="flex-row">
         <Link
           data-slot="button"

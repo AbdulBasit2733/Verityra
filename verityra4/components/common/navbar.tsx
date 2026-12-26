@@ -5,7 +5,18 @@ import { PublicAccountMenu } from "./public-account-menu"
 import { useState, useEffect, useRef } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
-import { ArrowRight, ChevronDown, Menu } from "lucide-react"
+import {
+  ArrowRight,
+  ChevronDown,
+  Menu,
+  GraduationCap,
+  BookOpen,
+  Files,
+  Trophy,
+  Building2,
+  Phone,
+  ArrowUpRight,
+} from "lucide-react"
 import {
   Sheet,
   SheetContent,
@@ -21,13 +32,17 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu"
-const links = [
-  ["Test Series", "/tests"],
-  ["Question Papers", "/question-papers"],
-  ["Leaderboard", "/leaderboard"],
-  ["About Us", "/#about"],
-  ["Contact", "/#contact"],
+const courseGroups = [
+  { title: "School classes", options: paths.slice(0, 5) },
+  { title: "Entrance exams", options: paths.slice(5) },
 ]
+const links = [
+  ["Test Series", "/tests", BookOpen],
+  ["Question Papers", "/question-papers", Files],
+  ["Leaderboard", "/leaderboard", Trophy],
+  ["About Us", "/#about", Building2],
+  ["Contact", "/#contact", Phone],
+] as const
 export function Navbar() {
   const { data: session, status } = useSession()
   const admin = session?.user?.role === "ADMIN"
@@ -36,30 +51,41 @@ export function Navbar() {
   const drawerTarget = useRef<string | null>(null)
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width:1200px)")
+    const dismiss = () => setOpen(false)
+    desktop.addEventListener("change", dismiss)
+    return () => desktop.removeEventListener("change", dismiss)
+  }, [])
   const [scrolled, setScrolled] = useState(false)
   const [current, setCurrent] = useState("")
   useEffect(() => {
-    let previous: string | undefined
-    function update() {
-      setScrolled(window.scrollY > 4)
-      if (pathname !== "/") return
-      const visible = ["about", "contact"]
-        .map((id) => document.getElementById(id))
-        .filter(
-          (el) =>
-            el &&
-            el.getBoundingClientRect().top <= window.innerHeight * 0.4 &&
-            el.getBoundingClientRect().bottom > 90
-        )
-      const next = visible.length ? "/#" + visible.at(-1)!.id : ""
-      if (next !== previous) {
-        previous = next
-        setCurrent(next)
+    if (!("IntersectionObserver" in window)) return
+    const top = document.getElementById("public-top")
+    const shadow = new IntersectionObserver(([entry]) =>
+      setScrolled(!entry.isIntersecting)
+    )
+    if (top) shadow.observe(top)
+    const sections = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const url = "/#" + entry.target.id
+          setCurrent((previous) =>
+            entry.isIntersecting ? url : previous === url ? "" : previous
+          )
+        }
+      },
+      { rootMargin: "-80px 0px -120px 0px" }
+    )
+    if (pathname === "/")
+      for (const id of ["about", "contact"]) {
+        const section = document.getElementById(id)
+        if (section) sections.observe(section)
       }
+    return () => {
+      shadow.disconnect()
+      sections.disconnect()
     }
-    update()
-    window.addEventListener("scroll", update, { passive: true })
-    return () => window.removeEventListener("scroll", update)
   }, [pathname])
   // WebKit restores the prior scroll position as the modal releases its lock.
   // Defer section navigation until Radix has finished dismissing the drawer.
@@ -73,7 +99,7 @@ export function Navbar() {
     close()
   }
   const nav = (mobile = false) =>
-    links.map(([label, url]) => (
+    links.map(([label, url, Icon]) => (
       <Link
         key={url}
         prefetch={false}
@@ -86,8 +112,9 @@ export function Navbar() {
               ? "location"
               : undefined
         }
-        className="flex min-h-11 items-center"
+        className="nav-destination"
       >
+        {mobile && <Icon size={19} aria-hidden />}
         {label}
       </Link>
     ))
@@ -109,7 +136,7 @@ export function Navbar() {
   return (
     <header
       data-scrolled={scrolled}
-      className="public-header sticky top-0 z-40 border-b bg-white"
+      className="public-header sticky top-0 border-b bg-white"
     >
       <div className="wrap flex items-center justify-between gap-2">
         <Link href="/" aria-label={BRAND_CONFIG.name + " home"}>
@@ -120,33 +147,62 @@ export function Navbar() {
             width={132}
             height={44}
             alt={BRAND_CONFIG.name}
-            className="w-[clamp(76px,25vw,112px)] -translate-x-[13%] object-contain md:w-36"
+            className="public-logo w-[clamp(76px,25vw,112px)] -translate-x-[13%] object-contain md:w-36"
           />
         </Link>
         <nav
           aria-label="Main"
-          className="site-nav hidden items-center gap-[clamp(20px,1.7vw,28px)] text-base font-semibold xl:flex"
+          className="site-nav hidden items-center min-[1200px]:flex"
         >
-          <DropdownMenu>
-            <DropdownMenuTrigger className="public-trigger flex min-h-11 items-center gap-1">
-              Courses <ChevronDown size={19} />
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger className="public-trigger courses-trigger">
+              <GraduationCap size={20} aria-hidden />
+              Courses <ChevronDown size={15} aria-hidden />
             </DropdownMenuTrigger>
-            <DropdownMenuContent sideOffset={8} className="public-menu w-52">
-              {paths.map(([name, query]) => (
-                <DropdownMenuItem
-                  key={name}
-                  render={<Link href={"/tests?" + query} />}
-                  className="min-h-11"
-                >
-                  {name}
-                </DropdownMenuItem>
-              ))}
+            <DropdownMenuContent
+              sideOffset={10}
+              className="public-menu course-menu w-[26rem]"
+            >
+              <div className="grid grid-cols-2 divide-x">
+                {courseGroups.map((group) => (
+                  <div
+                    role="group"
+                    aria-label={group.title}
+                    key={group.title}
+                    className="px-2"
+                  >
+                    <p aria-hidden className="course-label">
+                      {group.title}
+                    </p>
+                    {group.options.map(([name, query]) => (
+                      <DropdownMenuItem
+                        key={query}
+                        render={
+                          <Link href={"/tests?" + query} prefetch={false} />
+                        }
+                      >
+                        {name}
+                        <ArrowUpRight aria-hidden className="ml-auto" />
+                      </DropdownMenuItem>
+                    ))}
+                  </div>
+                ))}
+              </div>
+              <DropdownMenuItem
+                render={<Link href="/#courses" />}
+                className="course-overview"
+              >
+                Browse all courses
+                <ArrowRight size={16} aria-hidden />
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           {nav()}
         </nav>
-        <div className="ml-auto flex items-center justify-end gap-1 text-sm font-semibold sm:gap-3 xl:ml-0 xl:min-w-64 xl:gap-4 xl:text-base">
-          <div className="hidden items-center gap-4 xl:flex">{account()}</div>
+        <div className="ml-auto flex items-center justify-end gap-1 text-sm font-semibold min-[1200px]:ml-0 min-[1200px]:min-w-60 min-[1200px]:gap-4 min-[1200px]:text-base sm:gap-3">
+          <div className="hidden items-center gap-4 min-[1200px]:flex">
+            {account()}
+          </div>
           {status === "loading" ? (
             <span
               aria-hidden
@@ -174,7 +230,7 @@ export function Navbar() {
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger
               aria-label="Open menu"
-              className="grid size-11 place-items-center xl:hidden"
+              className="grid size-11 place-items-center rounded-full bg-muted min-[1200px]:hidden"
             >
               <Menu />
             </SheetTrigger>
@@ -189,22 +245,56 @@ export function Navbar() {
                 if (pathname === "/" && section) {
                   if (window.location.hash !== url.slice(1))
                     window.history.pushState(null, "", url)
-                  section.tabIndex = -1
-                  section.focus({ preventScroll: true })
-                  section.scrollIntoView()
+                  requestAnimationFrame(() => {
+                    if (
+                      !section.isConnected ||
+                      window.location.hash !== url.slice(1)
+                    )
+                      return
+                    section.tabIndex = -1
+                    section.focus({ preventScroll: true })
+                    section.scrollIntoView()
+                  })
                 } else router.push(url)
               }}
-              className="public-drawer max-w-xs! overflow-y-auto p-6"
+              className="public-drawer max-w-[22rem]! overflow-y-auto overscroll-contain p-6"
             >
               <SheetTitle>Menu</SheetTitle>
-              <nav className="mt-3 grid gap-1 text-base font-semibold">
-                <Link
-                  className="flex min-h-11 items-center"
-                  href="/#courses"
-                  onClick={drawerLink}
-                >
-                  Courses
-                </Link>
+              <nav
+                aria-label="Mobile navigation"
+                className="mobile-site-nav mt-5 grid gap-1 text-base font-semibold"
+              >
+                <details className="mobile-courses">
+                  <summary className="nav-destination">
+                    <GraduationCap size={20} aria-hidden /> Courses{" "}
+                    <ChevronDown size={16} className="ml-auto" aria-hidden />
+                  </summary>
+                  {courseGroups.map((group) => (
+                    <div key={group.title} className="px-2">
+                      <p className="course-label">{group.title}</p>
+                      <div className="grid grid-cols-2 gap-1">
+                        {group.options.map(([name, query]) => (
+                          <Link
+                            key={query}
+                            href={"/tests?" + query}
+                            prefetch={false}
+                            onClick={close}
+                            className="flex min-h-11 items-center rounded-lg bg-muted px-2 text-sm"
+                          >
+                            {name}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                  <Link
+                    className="course-overview"
+                    href="/#courses"
+                    onClick={drawerLink}
+                  >
+                    Browse all courses <ArrowRight size={16} aria-hidden />
+                  </Link>
+                </details>
                 {nav(true)}
                 <hr className="my-3" />
                 {account(true)}

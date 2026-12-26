@@ -519,7 +519,7 @@ export function AdminOverviewClient({
     ["Failed checks", a.totals.failedJobs, "FAILED"],
   ] as const
   return (
-    <div className="space-y-4">
+    <div data-motion="overview" className="space-y-4">
       <PageHeader title="Overview">
         <Segmented<7 | 30>
           label="Time range"

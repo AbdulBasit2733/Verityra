@@ -44,7 +44,7 @@ export function Footer() {
   return (
     <footer className="bg-foreground text-blue-100">
       <div className="wrap">
-        <div className="grid items-start gap-6 py-12 md:grid-cols-3 md:py-16 xl:grid-cols-[1.7fr_1fr_1fr_1fr_.8fr_1fr]">
+        <div className="grid items-start gap-1 py-8 md:grid-cols-3 md:gap-6 md:py-12 xl:grid-cols-[1.55fr_1fr_1fr_1fr_.85fr_1.25fr]">
           <div>
             <Link href="/">
               <Image
@@ -55,19 +55,23 @@ export function Footer() {
                 className="rounded-xl bg-white p-1"
               />
             </Link>
-            <p className="mt-5 max-w-60">
+            <p className="my-5 max-w-64">
               Coaching and exam practice for Classes 8–12, NEET and JEE.
             </p>
           </div>
           {groups.map(([title, ...links]) => (
             <div key={title}>
-              <details className="md:hidden">
-                <summary className="min-h-11 font-bold text-white">
+              <details className="border-t border-white/20 py-1 md:hidden">
+                <summary className="flex min-h-11 items-center justify-between font-bold text-white">
                   {title}
                 </summary>
                 <div className="grid">
                   {links.map(([name, url]) => (
-                    <Link className="min-h-11" key={name} href={url}>
+                    <Link
+                      className="flex min-h-11 items-center"
+                      key={name}
+                      href={url}
+                    >
                       {name}
                     </Link>
                   ))}

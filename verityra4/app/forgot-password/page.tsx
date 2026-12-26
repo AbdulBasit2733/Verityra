@@ -135,7 +135,7 @@ export default function ForgotPasswordPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="candidate@example.com"
+                  placeholder="you@example.com"
                   className="auth-control mt-1.5 h-11 text-sm"
                 />
               </div>
@@ -148,7 +148,7 @@ export default function ForgotPasswordPage() {
                 {loading ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : null}
-                Send Password Reset Instructions
+                {loading ? "Sending link..." : "Send reset link"}
               </Button>
             </form>
           </CardContent>

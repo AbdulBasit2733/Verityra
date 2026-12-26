@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { ShieldAlert, ArrowLeft, LayoutDashboard } from "lucide-react"
 import { AuthPageFrame } from "@/components/layout/auth/auth-page-frame"
 
@@ -16,26 +16,33 @@ export default function UnauthorizedPage() {
             Access Restricted
           </h1>
           <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-            Your account does not possess the required role privileges to access
-            this area of the examination platform.
+            Your account does not have access to this page.
           </p>
         </div>
 
         <div className="flex flex-col gap-3 pt-2">
-          <Link href="/dashboard" className="w-full">
-            <Button className="auth-primary-action h-11 w-full text-sm">
-              <LayoutDashboard className="mr-2 h-4 w-4" />
-              Return to Your Dashboard
-            </Button>
+          <Link
+            data-slot="button"
+            href="/dashboard"
+            className={buttonVariants({
+              variant: "default",
+              className: "auth-primary-action h-11 w-full text-sm",
+            })}
+          >
+            <LayoutDashboard className="mr-2 h-4 w-4" />
+            Go to dashboard
           </Link>
-          <Link href="/" className="w-full">
-            <Button
-              variant="outline"
-              className="h-11 w-full rounded-md border-border text-sm font-semibold"
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Home
-            </Button>
+          <Link
+            data-slot="button"
+            href="/"
+            className={buttonVariants({
+              variant: "outline",
+              className:
+                "h-11 w-full rounded-md border-border text-sm font-semibold",
+            })}
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Home
           </Link>
         </div>
       </div>

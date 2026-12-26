@@ -460,7 +460,7 @@ export function StudentWorkspaceClient({
     )
     setTimeout(() => {
       const el = document.getElementById(`eval-q-${questionId}`)
-      el?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+      el?.scrollIntoView({ behavior: "instant", block: "nearest" })
     }, 60)
   }
 

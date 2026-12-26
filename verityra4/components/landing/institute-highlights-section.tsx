@@ -13,10 +13,11 @@ export function InstituteHighlightsSection() {
     <>
       <section
         id="about"
+        data-reveal=""
         className="wrap learn-band grid items-center gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-20"
       >
         <Art
-          box={[77, 3301, 688, 366]}
+          name="classroom"
           className="rounded-[26px_110px_26px_26px] shadow-[-9px_10px_0_var(--gold)]"
         />
         <div>
@@ -46,21 +47,23 @@ export function InstituteHighlightsSection() {
           </div>
         </div>
       </section>
-      <section id="results" className="learn-band bg-muted">
+      <section id="results" data-reveal="" className="learn-band bg-muted">
         <div className="wrap">
           <div className="section-title">
             <h2>Results and achievements</h2>
             <small>Student achievements awaiting verification</small>
           </div>
-          <div className="learn-gap grid grid-cols-2 gap-y-6 lg:grid-cols-4">
+          <div className="learn-gap grid grid-cols-2 gap-4 lg:grid-cols-4">
             {[
               "Students enrolled",
               "Mock tests attempted",
               "Years of teaching",
               "Successful selections",
             ].map((s) => (
-              <div className="border-l border-[#b7d3ff] px-4 lg:px-8" key={s}>
-                <strong className="block text-4xl text-primary">—</strong>
+              <div
+                className="border-l-2 border-primary/30 px-3 font-semibold md:px-5"
+                key={s}
+              >
                 {s}
               </div>
             ))}
@@ -78,19 +81,16 @@ export function InstituteHighlightsSection() {
           {["Mathematics", "Physics", "Biology", "Chemistry"].map((s, i) => (
             <article key={s}>
               <Art
-                box={[76 + 351 * i, 4284, 330, 282]}
+                name={`faculty-${i}`}
                 className="mb-4 w-full rounded-[20px]"
               />
-              <h3>[Faculty name]</h3>
-              <b className="text-primary">{s}</b>
-              <p className="my-2 text-muted-foreground">
-                Qualification　—
-                <br />
-                Experience　—
-              </p>
+              <h3>{s}</h3>
               <Dialog>
-                <DialogTrigger className="min-h-11 font-bold">
-                  View profile ↗
+                <DialogTrigger
+                  aria-label={"Profile status for " + s + " faculty"}
+                  className="min-h-11 text-sm font-bold text-primary"
+                >
+                  Profile status ↗
                 </DialogTrigger>
                 <DialogContent>
                   <DialogTitle>{s} faculty</DialogTitle>

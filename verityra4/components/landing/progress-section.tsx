@@ -47,7 +47,11 @@ export function ProgressSection() {
               </div>
               <div className="w-[47%]">
                 <b>Score trend</b>
-                <svg viewBox="0 0 148 60" aria-hidden>
+                <svg
+                  viewBox="0 0 148 60"
+                  role="img"
+                  aria-label="Demo scores rise overall from Test 1 to Test 5, with a small dip before the last test."
+                >
                   <path
                     d="M3 48L44 37L84 41L144 10"
                     fill="none"

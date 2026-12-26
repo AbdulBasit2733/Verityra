@@ -75,7 +75,7 @@ export function LeaderboardFilters({
             <SelectTrigger
               size="sm"
               aria-label="Filter by Class or Standard"
-              className="h-9 w-full border-[#DCE7FA] bg-white sm:w-40 dark:border-border dark:bg-card"
+              className="min-h-11 w-full border-border bg-card sm:w-40 dark:border-border dark:bg-card"
             >
               <SelectValue>
                 {state.standard === "ALL" ? "All Classes" : state.standard}
@@ -106,7 +106,7 @@ export function LeaderboardFilters({
             <SelectTrigger
               size="sm"
               aria-label="Filter by Stream or Category"
-              className="h-9 w-full border-[#DCE7FA] bg-white sm:w-44 dark:border-border dark:bg-card"
+              className="min-h-11 w-full border-border bg-card sm:w-44 dark:border-border dark:bg-card"
             >
               <SelectValue>
                 {state.stream === "ALL" ? "All Categories" : state.stream}
@@ -136,13 +136,13 @@ export function LeaderboardFilters({
             <SelectTrigger
               size="sm"
               aria-label="Filter by Test Series"
-              className="h-9 w-full border-[#DCE7FA] bg-white sm:w-64 dark:border-border dark:bg-card"
+              className="min-h-11 w-full border-border bg-card sm:w-64 dark:border-border dark:bg-card"
             >
               <SelectValue>
                 {state.seriesId === "ALL"
                   ? "All Test Series"
-                  : (seriesOptions.find((s) => s.id === state.seriesId)?.title ??
-                    "All Test Series")}
+                  : (seriesOptions.find((s) => s.id === state.seriesId)
+                      ?.title ?? "All Test Series")}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -169,7 +169,7 @@ export function LeaderboardFilters({
             <SelectTrigger
               size="sm"
               aria-label="Filter by Individual Test"
-              className="h-9 w-full border-[#DCE7FA] bg-white sm:w-72 dark:border-border dark:bg-card"
+              className="min-h-11 w-full border-border bg-card sm:w-72 dark:border-border dark:bg-card"
             >
               <SelectValue>
                 {state.testId === "ALL"

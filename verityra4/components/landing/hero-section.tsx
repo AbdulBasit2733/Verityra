@@ -1,26 +1,12 @@
 import Link from "next/link"
-import { Students, artUrl, phoneArtUrl } from "./art"
+import { Art } from "./art"
 export function HeroSection() {
   return (
     <section className="learn-hero">
-      <link
-        rel="preload"
-        as="image"
-        href={phoneArtUrl}
-        media="(max-width: 600px)"
-        fetchPriority="high"
-      />
-      <link
-        rel="preload"
-        as="image"
-        href={artUrl}
-        media="(width > 600px)"
-        fetchPriority="high"
-      />
       <div className="learn-copy">
         <p className="kicker">Classes 8–12　•　NEET　•　JEE</p>
         <h1>
-          Big dreams.<span>Better preparation.</span>
+          Big dreams. <span>Better preparation.</span>
         </h1>
         <svg aria-hidden viewBox="0 0 566 28" className="stroke-gold">
           <path
@@ -41,7 +27,7 @@ export function HeroSection() {
           </Link>
         </div>
       </div>
-      <Students />
+      <Art priority name="students" className="lg-students w-full" />
     </section>
   )
 }

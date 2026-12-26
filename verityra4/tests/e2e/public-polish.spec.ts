@@ -8,13 +8,17 @@ test("public navigation, framing and motion preferences", async ({ page }) => {
     header.getByRole("link", { name: /Start Free Test/ })
   ).toHaveAttribute("href", "/tests?pricing=FREE")
   await expect(page.locator(".stroke-gold")).toHaveCSS("animation-name", "none")
-  if (page.viewportSize()!.width >= 1280) {
+  if (page.viewportSize()!.width >= 1200) {
     const courses = header.getByRole("button", { name: "Courses" })
+    const heading = page.locator("h1").first()
+    const before = await heading.boundingBox()
     await courses.press("Enter")
     await expect(page.getByRole("menuitem").first()).toHaveAttribute(
       "href",
       /^\/tests\?/
     )
+    await expect(page.locator("html")).not.toHaveCSS("overflow-y", "hidden")
+    expect(await heading.boundingBox()).toEqual(before)
     await page.keyboard.press("Escape")
     await expect(courses).toBeFocused()
   }
@@ -53,7 +57,7 @@ for (const role of ["STUDENT", "ADMIN"]) {
         .locator("header")
         .getByRole("link", { name: admin ? "Admin panel" : "Dashboard" })
     ).toHaveAttribute("href", admin ? "/admin" : "/student/dashboard")
-    const desktop = page.viewportSize()!.width >= 1280
+    const desktop = page.viewportSize()!.width >= 1200
     const trigger = page.getByRole("button", {
       name: desktop ? "Open account menu" : "Open menu",
     })
@@ -66,6 +70,9 @@ for (const role of ["STUDENT", "ADMIN"]) {
       admin ? 0 : 1
     )
     await expect(panel.getByText("Sign out")).toBeVisible()
+    if (desktop) {
+      await expect(page.locator("html")).not.toHaveCSS("overflow-y", "hidden")
+    }
     await page.keyboard.press("Escape")
     await expect(trigger).toBeFocused()
     if (desktop && !admin) {
@@ -84,7 +91,7 @@ for (const role of ["STUDENT", "ADMIN"]) {
 }
 
 test("decorative motion and sticky navigation", async ({ page }) => {
-  const desktop = page.viewportSize()!.width >= 1280
+  const desktop = page.viewportSize()!.width >= 1200
   await page.emulateMedia({ reducedMotion: "no-preference" })
   await page.goto("/")
   await expect(page.locator(".stroke-gold")).toHaveCSS(
@@ -112,4 +119,28 @@ test("decorative motion and sticky navigation", async ({ page }) => {
     "data-scrolled",
     "true"
   )
+})
+
+test("courses are grouped and link to filtered tests on both sides of the header breakpoint", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1199, height: 820 })
+  await page.goto("/tests")
+  await page.getByRole("button", { name: "Open menu" }).click()
+  const drawer = page.getByRole("dialog")
+  await drawer.locator("summary").click()
+  await expect(
+    drawer.getByRole("link", { name: "JEE Advanced" })
+  ).toHaveAttribute("href", "/tests?category=JEE_ADVANCED")
+  await page.setViewportSize({ width: 1200, height: 820 })
+  await expect(drawer).toHaveCount(0)
+  const nav = page.getByRole("navigation", { name: "Main" })
+  await expect(nav.getByRole("link", { name: "Test Series" })).toHaveAttribute(
+    "aria-current",
+    "page"
+  )
+  await nav.getByRole("button", { name: "Courses" }).click()
+  await expect(page.getByRole("menuitem")).toHaveCount(9)
+  await page.getByRole("menuitem", { name: "Class 10", exact: true }).click()
+  await expect(page).toHaveURL(/tests\?standard=10/)
 })

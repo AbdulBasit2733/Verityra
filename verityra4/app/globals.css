@@ -6,6 +6,8 @@
 @import "shadcn/tailwind.css";
 @import "./scholar.css";
 @import "./learn-grow.css";
+/* Shared timing and interaction states across all surfaces. */
+@import "./motion.css";
 
 /* Keep existing dark utilities independent of the OS preference. No dark class is applied. */
 @custom-variant dark (&:where(.dark *));

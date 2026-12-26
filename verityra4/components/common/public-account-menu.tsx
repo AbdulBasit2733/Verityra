@@ -92,7 +92,7 @@ export function PublicAccountMenu({ user, onNavigate }: Props) {
       </div>
     )
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         aria-label="Open account menu"
         disabled={pending}

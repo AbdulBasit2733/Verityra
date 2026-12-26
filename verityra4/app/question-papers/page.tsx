@@ -58,9 +58,9 @@ export default async function QuestionPapersPage() {
   }
 
   return (
-    <main className="wrap min-h-screen py-12">
+    <main className="wrap library-page min-h-screen">
       <h1>Question papers</h1>
-      <p className="mt-4 mb-9 text-muted-foreground">
+      <p className="text-muted-foreground">
         Find a practice paper by class, exam, subject or year. Open a paper to
         check the marks and time limit before downloading.
       </p>

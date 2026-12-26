@@ -183,7 +183,12 @@ export function StudentEvaluationDetailClient({
     )
     setTimeout(() => {
       const el = document.getElementById(`eval-q-${questionId}`)
-      el?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+      el?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+        block: "nearest",
+      })
     }, 60)
   }
 

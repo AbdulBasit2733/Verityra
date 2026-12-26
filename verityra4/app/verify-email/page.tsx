@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -141,18 +141,27 @@ function VerifyEmailContent() {
               </AlertDescription>
             </Alert>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Link href="/student/dashboard" className="w-full">
-                <Button className="h-11 w-full rounded-md bg-primary font-bold text-primary-foreground hover:bg-primary/90">
-                  Continue to Student Dashboard
-                </Button>
+              <Link
+                data-slot="button"
+                href="/student/dashboard"
+                className={buttonVariants({
+                  variant: "default",
+                  className:
+                    "h-11 w-full rounded-md bg-primary font-bold text-primary-foreground hover:bg-primary/90",
+                })}
+              >
+                Go to dashboard
               </Link>
-              <Link href="/signin" className="w-full">
-                <Button
-                  variant="outline"
-                  className="h-11 w-full rounded-md border-slate-200 font-semibold"
-                >
-                  Sign In
-                </Button>
+              <Link
+                data-slot="button"
+                href="/signin"
+                className={buttonVariants({
+                  variant: "outline",
+                  className:
+                    "h-11 w-full rounded-md border-slate-200 font-semibold",
+                })}
+              >
+                Sign In
               </Link>
             </div>
           </div>
@@ -204,7 +213,7 @@ function VerifyEmailContent() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="candidate@example.com"
+                    placeholder="you@example.com"
                     className="h-11 rounded-md"
                   />
                 </div>
@@ -218,12 +227,12 @@ function VerifyEmailContent() {
                 {resendLoading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Sending Verification Link...
+                    Sending link...
                   </>
                 ) : (
                   <>
                     <RefreshCw className="mr-2 h-4 w-4" />
-                    Send Verification Link
+                    Send verification link
                   </>
                 )}
               </Button>

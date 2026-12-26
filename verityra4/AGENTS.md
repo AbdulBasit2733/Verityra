@@ -1,3 +1,11 @@
+## Read first ? prevent dropdown layout shifts
+
+Before changing UI, read this rule and the applicable project instructions. Keep it first when updating agent guidance.
+
+- Use the shared shadcn wrappers in `components/ui` for public, authentication, student and admin dropdowns. Ordinary menus, selects and popovers must remain non-modal and leave the page scrollbar in place. Base UI Select requires **both** `modal={false}` on Root and `alignItemWithTrigger={false}` on Positioner. Either feature can lock scrolling independently.
+- Render floating content in a portal. Never resize the trigger or surrounding content on open. Avoid manual body padding, overflow changes, and global scroll-lock overrides. Preserve scroll locking and focus trapping in true modal dialogs and drawers, including when they contain a select.
+- Before shipping changes to overlays or their layout, run `pnpm exec playwright test dropdown-stability.spec.ts public-polish.spec.ts` from the app directory with PLAYWRIGHT_BASE_URL set to the running site. Cover new triggers on a scrollable page with classic scrollbars and on mobile. Compare the viewport, scroll position, header, trigger and neighboring content before opening, while open and after closing. Expect zero movement. Verify Escape, focus return, outside dismissal and keyboard selection. Fix regressions at the shared primitive when applicable.
+
 # Verityra Autonomous Agent Instruction & Skill Orchestration Matrix
 <!-- Applicable across Antigravity, Claude Code, OpenAI Codex, and Cursor -->
 

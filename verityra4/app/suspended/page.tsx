@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { signOut } from "next-auth/react"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Ban, LogOut } from "lucide-react"
 import { AuthPageFrame } from "@/components/layout/auth/auth-page-frame"
 import { BRAND_CONFIG, getSupportMailto } from "@/lib/brand"
@@ -54,13 +54,16 @@ export default function SuspendedPage() {
             <LogOut className="mr-2 h-4 w-4" />
             Sign Out of Account
           </Button>
-          <Link href="/" className="w-full">
-            <Button
-              variant="ghost"
-              className="h-11 w-full rounded-md text-sm font-semibold text-slate-500 hover:text-slate-800"
-            >
-              Public Homepage
-            </Button>
+          <Link
+            data-slot="button"
+            href="/"
+            className={buttonVariants({
+              variant: "ghost",
+              className:
+                "h-11 w-full rounded-md text-sm font-semibold text-slate-500 hover:text-slate-800",
+            })}
+          >
+            Public Homepage
           </Link>
         </div>
       </div>

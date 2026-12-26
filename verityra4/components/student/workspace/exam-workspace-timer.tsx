@@ -9,7 +9,6 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
-  SheetTrigger,
   SheetClose,
 } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
@@ -413,7 +412,7 @@ export function ExamWorkspaceTimer({
         cardBorder:
           "border-destructive/40 bg-destructive/5 dark:bg-destructive/10",
         badgeVariant: "destructive" as const,
-        clockColor: "text-destructive font-black animate-pulse",
+        clockColor: "text-destructive font-black",
         progressColor: "bg-destructive",
         phaseLabel: "Overtime — Complete Upload Immediately",
       }
@@ -432,7 +431,7 @@ export function ExamWorkspaceTimer({
         cardBorder:
           "border-destructive/40 bg-destructive/5 dark:bg-destructive/10",
         badgeVariant: "destructive" as const,
-        clockColor: "text-destructive font-black animate-pulse",
+        clockColor: "text-destructive font-black",
         progressColor: "bg-destructive",
         phaseLabel: "Final 10 Minutes — Conclude Writing",
       }
@@ -489,7 +488,7 @@ export function ExamWorkspaceTimer({
                 urgency.cardBorder
               )}
             >
-              <span className="flex h-2 w-2 animate-ping rounded-full bg-primary" />
+              <span className="flex h-2 w-2 rounded-full bg-primary" />
               <Timer className="h-3.5 w-3.5 text-primary" />
               <span
                 suppressHydrationWarning
@@ -645,7 +644,7 @@ export function ExamWorkspaceTimer({
           role="region"
           aria-label="Floating Exam Timer Pill"
           className={cn(
-            "fixed right-5 bottom-5 z-40 animate-in transition-colors duration-300 slide-in-from-bottom-5",
+            "fixed right-5 bottom-5 z-40 transition-colors duration-150",
             isMinimized ? "w-auto" : "w-[92vw] max-w-sm"
           )}
         >
@@ -870,10 +869,12 @@ export function ExamWorkspaceTimer({
               <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                 <div
                   className={cn(
-                    "h-full w-full origin-left rounded-full motion-safe:transition-transform motion-reduce:transition-none duration-500",
+                    "h-full w-full origin-left rounded-full duration-500 motion-safe:transition-transform motion-reduce:transition-none",
                     urgency.progressColor
                   )}
-                  style={{ transform: `scaleX(${Math.min(100, Math.max(0, progressPercent)) / 100})` }}
+                  style={{
+                    transform: `scaleX(${Math.min(100, Math.max(0, progressPercent)) / 100})`,
+                  }}
                 />
               </div>
 
@@ -883,7 +884,7 @@ export function ExamWorkspaceTimer({
                     className={cn(
                       "h-2 w-2 rounded-full",
                       phase === "WRITING"
-                        ? "animate-ping bg-primary"
+                        ? "bg-primary"
                         : "bg-muted-foreground/40"
                     )}
                   />
@@ -902,7 +903,7 @@ export function ExamWorkspaceTimer({
                     className={cn(
                       "h-2 w-2 rounded-full",
                       phase === "BUFFER"
-                        ? "animate-ping bg-amber-500"
+                        ? "bg-amber-500"
                         : "bg-muted-foreground/40"
                     )}
                   />

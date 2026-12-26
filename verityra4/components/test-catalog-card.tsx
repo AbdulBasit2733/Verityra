@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react"
 import Link from "next/link"
 import { Card } from "./ui/card"
 import {
@@ -21,7 +22,7 @@ export function TestCatalogCard({
     known = !locked || item.parentBundlePrice != null
   return (
     <article className="min-w-0">
-      <Card className="series-card flex h-full flex-col gap-2 p-5 sm:p-6">
+      <Card className="series-card relative flex h-full flex-col gap-2 p-5 sm:p-6">
         <div className="flex items-center justify-between gap-2 font-bold text-primary">
           <span>
             {[
@@ -36,7 +37,9 @@ export function TestCatalogCard({
           <span
             className={
               "shrink-0 rounded-full px-3 py-1 text-sm text-foreground " +
-              (price || locked ? "bg-[#fff1c9]" : "bg-[#dbfaeb]")
+              (price || locked
+                ? "bg-[var(--tile-sand)]"
+                : "bg-[var(--tile-mint)]")
             }
           >
             {locked ? "Series only" : price ? "Paid" : "Free"}
@@ -53,6 +56,12 @@ export function TestCatalogCard({
         {item.parentSeriesTitle && !compact && (
           <small>Part of {item.parentSeriesTitle}</small>
         )}
+        {!compact &&
+          bundle &&
+          !!item.savingsAmount &&
+          item.savingsAmount > 0 && (
+            <small>Save {formatInr(item.savingsAmount)}</small>
+          )}
         <p className="mt-auto pt-3 pb-3 text-sm text-muted-foreground">
           {[
             bundle && item.testsCount && item.testsCount + " tests",
@@ -68,18 +77,16 @@ export function TestCatalogCard({
             {known ? (price ? formatInr(price) : "Free") : "See series"}
           </strong>
           <Link
-            className="action quiet min-h-11! border-primary! px-4! text-sm text-primary!"
+            aria-label={
+              (locked ? "View series: " : "View details: ") + item.title
+            }
+            className="series-link action quiet min-h-11! border-primary! px-4! text-sm text-primary!"
             href={"/tests/" + item.id + query}
           >
-            {locked ? "View series" : "View Details"} →
+            {locked ? "View series" : "View details"}{" "}
+            <ArrowRight size={16} aria-hidden />
           </Link>
         </div>
-        {!compact &&
-          bundle &&
-          !!item.savingsAmount &&
-          item.savingsAmount > 0 && (
-            <small>Save {formatInr(item.savingsAmount)}</small>
-          )}
       </Card>
     </article>
   )

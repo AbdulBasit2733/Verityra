@@ -7,9 +7,9 @@ export const metadata = { title: "Test series and mock tests | iZONE" }
 export default async function TestsCatalogPage() {
   const { items, demo } = await publicCatalog()
   return (
-    <main className="wrap min-h-screen py-12">
+    <main className="wrap library-page min-h-screen">
       <h1>Test series and mock tests</h1>
-      <p className="mt-4 mb-9 text-muted-foreground">
+      <p className="text-muted-foreground">
         Choose an individual subject test or a complete series. Each test
         includes up to three attempts.
       </p>

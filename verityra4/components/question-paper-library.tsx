@@ -23,7 +23,7 @@ import {
   LayoutGrid,
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import {
   Card,
   CardContent,
@@ -214,6 +214,12 @@ export function QuestionPaperLibrary({
     return result
   }, [papers, standard, query, streamFilter, subjectFilter, yearFilter, sortBy])
 
+  const filterCount = [
+    standard,
+    streamFilter,
+    subjectFilter,
+    yearFilter,
+  ].filter((value) => value !== "ALL").length
   const hasActiveFilters =
     standard !== "ALL" ||
     Boolean(query.trim()) ||
@@ -331,7 +337,7 @@ export function QuestionPaperLibrary({
                     >
                       <span className="truncate">{stream}</span>
                       {count > 0 && (
-                        <span className="text-[10px] font-semibold text-slate-400">
+                        <span className="text-xs font-semibold text-slate-400">
                           {count}
                         </span>
                       )}
@@ -374,7 +380,7 @@ export function QuestionPaperLibrary({
           {/* Search & Popover Filters Toolbar */}
           <div className="space-y-3 border-b border-border pb-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="relative max-w-xl flex-1">
+              <div className="relative min-w-0 flex-1">
                 <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <Input
                   value={query}
@@ -386,8 +392,9 @@ export function QuestionPaperLibrary({
                 {query && (
                   <button
                     type="button"
+                    aria-label="Clear paper search"
                     onClick={() => setQuery("")}
-                    className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    className="absolute top-1/2 right-0 grid size-11 -translate-y-1/2 place-items-center text-muted-foreground hover:text-slate-600"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -411,7 +418,7 @@ export function QuestionPaperLibrary({
                   <SelectTrigger
                     aria-label="Sort papers"
                     size="sm"
-                    className="h-11 w-[180px] border-border bg-card text-xs font-semibold"
+                    className="h-11 w-full border-border bg-card text-xs font-semibold sm:w-[200px]"
                   >
                     <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5 text-primary" />
                     <SelectValue />
@@ -431,73 +438,79 @@ export function QuestionPaperLibrary({
               </div>
             </div>
 
-            {/* Horizontal Popover Dropdown Filters Bar */}
-            <div className="flex flex-wrap items-center gap-2 pt-1 lg:hidden">
-              {classFilter}
-              <PopoverDropdownFilter
-                title="Stream"
-                icon={GraduationCap}
-                options={streamOptions}
-                selectedValue={streamFilter}
-                onSelect={(value) => setStreamFilter(value)}
-                searchPlaceholder="Search CBSE, NEET, JEE..."
-                allLabel="All Streams"
-              />
-
-              {subjectOptions.length > 0 && (
+            <details className="paper-filters lg:hidden">
+              <summary>
+                Filters {filterCount > 0 && "(" + filterCount + ")"}
+              </summary>
+              <div className="grid gap-2 pt-3 sm:grid-cols-2">
+                {classFilter}
                 <PopoverDropdownFilter
-                  title="Subject"
-                  icon={BookOpen}
-                  options={subjectOptions}
-                  selectedValue={subjectFilter}
-                  onSelect={(value) => setSubjectFilter(value)}
-                  searchPlaceholder="Search subjects..."
-                  allLabel="All Subjects"
+                  title="Stream"
+                  icon={GraduationCap}
+                  options={streamOptions}
+                  selectedValue={streamFilter}
+                  onSelect={(value) => setStreamFilter(value)}
+                  searchPlaceholder="Search CBSE, NEET, JEE..."
+                  allLabel="All Streams"
                 />
-              )}
 
-              {yearOptions.length > 0 && (
-                <PopoverDropdownFilter
-                  title="Year"
-                  icon={Calendar}
-                  options={yearOptions}
-                  selectedValue={yearFilter}
-                  onSelect={(value) => setYearFilter(value)}
-                  searchPlaceholder="Search years..."
-                  allLabel="All Years"
-                />
-              )}
+                {subjectOptions.length > 0 && (
+                  <PopoverDropdownFilter
+                    title="Subject"
+                    icon={BookOpen}
+                    options={subjectOptions}
+                    selectedValue={subjectFilter}
+                    onSelect={(value) => setSubjectFilter(value)}
+                    searchPlaceholder="Search subjects..."
+                    allLabel="All Subjects"
+                  />
+                )}
 
-              {hasActiveFilters && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleResetFilters}
-                  className="h-10 px-2.5 text-xs font-semibold text-primary hover:bg-secondary"
-                >
-                  <RotateCcw className="mr-1 h-3.5 w-3.5" /> Clear Filters
-                </Button>
-              )}
-            </div>
+                {yearOptions.length > 0 && (
+                  <PopoverDropdownFilter
+                    title="Year"
+                    icon={Calendar}
+                    options={yearOptions}
+                    selectedValue={yearFilter}
+                    onSelect={(value) => setYearFilter(value)}
+                    searchPlaceholder="Search years..."
+                    allLabel="All Years"
+                  />
+                )}
+
+                {hasActiveFilters && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleResetFilters}
+                    className="h-10 px-2.5 text-xs font-semibold text-primary hover:bg-secondary"
+                  >
+                    <RotateCcw className="mr-1 h-3.5 w-3.5" /> Clear Filters
+                  </Button>
+                )}
+              </div>
+            </details>
           </div>
 
           {/* Results Summary Header */}
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="font-heading text-base font-bold text-foreground">
+              <h2 className="font-heading text-lg font-bold text-foreground">
                 Available papers
-              </h3>
-              <p className="text-xs text-slate-500">
-                Showing {filteredPapers.length} of {papers.length} papers
+              </h2>
+              <p role="status" className="text-sm text-muted-foreground">
+                Showing {filteredPapers.length} of {papers.length}{" "}
+                {papers.length === 1 ? "paper" : "papers"}
               </p>
             </div>
             <div className="flex items-center gap-2">
               <div className="flex items-center rounded-md border border-border bg-card p-0.5">
                 <button
                   type="button"
+                  aria-pressed={viewMode === "list"}
                   onClick={() => setViewMode("list")}
-                  className={`flex items-center gap-1 rounded px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  className={`flex min-h-11 items-center gap-1 rounded px-2.5 py-1 text-sm font-semibold transition-colors ${
                     viewMode === "list"
                       ? "bg-primary text-primary-foreground"
                       : "text-slate-600 hover:text-slate-900"
@@ -509,8 +522,9 @@ export function QuestionPaperLibrary({
                 </button>
                 <button
                   type="button"
+                  aria-pressed={viewMode === "grid"}
                   onClick={() => setViewMode("grid")}
-                  className={`flex items-center gap-1 rounded px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  className={`flex min-h-11 items-center gap-1 rounded px-2.5 py-1 text-sm font-semibold transition-colors ${
                     viewMode === "grid"
                       ? "bg-primary text-primary-foreground"
                       : "text-slate-600 hover:text-slate-900"
@@ -533,19 +547,19 @@ export function QuestionPaperLibrary({
           {/* Catalog Items: List or Grid */}
           {paginatedPapers.length > 0 ? (
             viewMode === "list" ? (
-              <div className="divide-y divide-border overflow-hidden rounded-md border border-border bg-card shadow-xs">
+              <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
                 {paginatedPapers.map((paper) => (
                   <div
                     key={paper.id}
-                    className="flex flex-col justify-between gap-4 p-4 transition-colors hover:bg-secondary/30 sm:flex-row sm:items-center"
+                    className="flex flex-col justify-between gap-4 p-4 transition-colors hover:bg-secondary/30 md:flex-row md:items-center"
                   >
                     <div className="flex min-w-0 flex-1 items-start gap-3.5">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border/60 bg-secondary text-primary">
+                      <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border/60 bg-secondary text-primary sm:flex">
                         <FileText className="h-5 w-5" />
                       </div>
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <Badge className="rounded-sm border border-border/80 bg-secondary text-[10px] font-semibold text-primary">
+                          <Badge className="rounded-sm border border-border/80 bg-secondary text-xs font-semibold text-primary">
                             {paper.category}
                           </Badge>
                           {paper.year && (
@@ -556,7 +570,7 @@ export function QuestionPaperLibrary({
                           {paper.testSeriesTitle && paper.testSeriesId && (
                             <Link
                               href={`/tests/${paper.testSeriesId}`}
-                              className="inline-flex items-center gap-1 rounded border border-indigo-200/80 bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 transition-colors hover:bg-indigo-100"
+                              className="inline-flex items-center gap-1 rounded border border-border bg-muted px-2 py-0.5 text-xs font-semibold text-primary transition-colors hover:bg-secondary"
                             >
                               <Layers className="h-3 w-3" />
                               Included in {paper.testSeriesTitle}
@@ -595,33 +609,39 @@ export function QuestionPaperLibrary({
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
+                    <div className="flex shrink-0 flex-wrap items-center gap-1 self-end sm:self-center">
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
+                        aria-label={"Preview " + paper.title}
                         onClick={() => setPreviewPaper(paper)}
-                        className="h-8 rounded-md border-border text-xs font-semibold text-primary hover:bg-secondary"
+                        className="min-h-11 rounded-md border-border text-xs font-semibold text-primary hover:bg-secondary"
                       >
                         <Eye className="mr-1 h-3.5 w-3.5" /> Preview
                       </Button>
-                      <a href={`${paper.fileUrl}&download=1`} download>
-                        <Button
-                          size="sm"
-                          className="h-8 rounded-md bg-primary text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90"
-                        >
-                          <Download className="mr-1 h-3.5 w-3.5" /> Download
-                        </Button>
+                      <a
+                        href={`${paper.fileUrl}${paper.fileUrl.includes("?") ? "&" : "?"}download=1`}
+                        download
+                        aria-label={"Download " + paper.title}
+                        data-slot="button"
+                        className={buttonVariants({
+                          size: "sm",
+                          className:
+                            "min-h-11 rounded-md bg-primary text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90",
+                        })}
+                      >
+                        <Download className="mr-1 h-3.5 w-3.5" /> Download
                       </a>
-                      <Link href={`/question-papers/${paper.id}${suffix}`}>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 px-2 text-xs font-semibold text-slate-600 hover:text-primary"
-                          title="View syllabus & instructions"
-                        >
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </Button>
+                      <Link
+                        href={`/question-papers/${paper.id}${suffix}`}
+                        title="View syllabus and instructions"
+                        aria-label={
+                          "View syllabus and instructions for " + paper.title
+                        }
+                        className="grid size-11 place-items-center rounded-full text-primary hover:bg-secondary"
+                      >
+                        <ArrowRight size={18} aria-hidden />
                       </Link>
                     </div>
                   </div>
@@ -690,29 +710,31 @@ export function QuestionPaperLibrary({
                           type="button"
                           variant="outline"
                           size="sm"
+                          aria-label={"Preview " + paper.title}
                           onClick={() => setPreviewPaper(paper)}
-                          className="flex-1 rounded-md border-border text-xs font-semibold text-primary hover:bg-secondary"
+                          className="min-h-11 flex-1 rounded-md border-border text-xs font-semibold text-primary hover:bg-secondary"
                         >
                           <Eye className="mr-1.5 h-3.5 w-3.5" /> Preview
                         </Button>
 
                         <a
-                          href={`${paper.fileUrl}&download=1`}
+                          href={`${paper.fileUrl}${paper.fileUrl.includes("?") ? "&" : "?"}download=1`}
                           download
-                          className="inline-flex flex-1"
+                          aria-label={"Download " + paper.title}
+                          data-slot="button"
+                          className={buttonVariants({
+                            size: "sm",
+                            className:
+                              "min-h-11 flex-1 rounded-md bg-primary text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90",
+                          })}
                         >
-                          <Button
-                            size="sm"
-                            className="w-full rounded-md bg-primary text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90"
-                          >
-                            <Download className="mr-1.5 h-3.5 w-3.5" /> Download
-                          </Button>
+                          <Download className="mr-1.5 h-3.5 w-3.5" /> Download
                         </a>
                       </div>
 
                       <Link
                         href={`/question-papers/${paper.id}${suffix}`}
-                        className="pt-1 text-center text-[11px] font-medium text-slate-500 transition-colors hover:text-primary"
+                        className="inline-flex min-h-11 items-center justify-center text-center text-sm font-medium text-slate-500 transition-colors hover:text-primary"
                       >
                         View syllabus details &amp; instructions &rarr;
                       </Link>

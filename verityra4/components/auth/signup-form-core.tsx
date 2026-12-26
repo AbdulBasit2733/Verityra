@@ -265,7 +265,7 @@ export function SignUpFormCore({ isMobile }: SignUpFormCoreProps) {
         Already registered?{" "}
         <Link
           href="/signin"
-          className="font-bold text-primary hover:underline dark:text-blue-400"
+          className="inline-flex min-h-11 items-center font-bold text-primary hover:underline"
         >
           Sign in here
         </Link>

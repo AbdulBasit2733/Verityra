@@ -46,11 +46,32 @@ export function TestCatalogClient({
 }) {
   const state = useTestCatalogState(testSeriesList)
   const noFree =
-    state.pricingFilter === "FREE" && state.active === 1 && !state.searchQuery
+    !state.total &&
+    state.pricingFilter === "FREE" &&
+    state.active === 1 &&
+    !state.searchQuery
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
       <TestCatalogDesktop state={state} />
       <section className="min-w-0 space-y-5">
+        {noFree && (
+          <div role="status" className="rounded-2xl bg-muted p-5 sm:p-6">
+            <h2 className="text-xl font-bold">
+              No free tests are available right now
+            </h2>
+            <p className="mt-2 mb-5 text-muted-foreground">
+              Practise with a question paper or compare all test series.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/question-papers" className="action">
+                Question papers
+              </Link>
+              <button className="action quiet" onClick={state.reset}>
+                View all tests
+              </button>
+            </div>
+          </div>
+        )}
         <Input
           type="search"
           aria-label="Search tests"
@@ -107,37 +128,31 @@ export function TestCatalogClient({
           <p aria-live="polite" className="font-semibold">
             {state.total} {state.total === 1 ? "result" : "results"}
           </p>
-          <div className="w-full sm:w-52">
-            <Choice
-              value={state.sortBy}
-              label="sort order"
-              labels={sorts}
-              values={Object.keys(sorts)}
-              onChange={(v) => state.update("sort", v)}
-              required
-            />
-          </div>
+          {state.total > 1 && (
+            <div className="w-full sm:w-52">
+              <Choice
+                value={state.sortBy}
+                label="sort order"
+                labels={sorts}
+                values={Object.keys(sorts)}
+                onChange={(v) => state.update("sort", v)}
+                required
+              />
+            </div>
+          )}
         </div>
-        <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid gap-5 empty:hidden min-[1480px]:grid-cols-3 md:grid-cols-2">
           {state.pageItems.map((item) => (
             <TestCatalogCard key={item.id} item={item} query={state.query} />
           ))}
         </div>
-        {!state.total && (
+        {!state.total && !noFree && (
           <div className="rounded-2xl border bg-card p-8">
-            <h2 className="text-xl font-bold">
-              {noFree
-                ? "No free tests are available right now"
-                : "No matching tests"}
-            </h2>
-            <p className="my-3">
-              {noFree
-                ? "Browse the full catalogue or practise with a question paper."
-                : "Try another subject or a different exam."}
-            </p>
+            <h2 className="text-xl font-bold">No matching tests</h2>
+            <p className="my-3">Try another subject or a different exam.</p>
             <div className="flex flex-wrap gap-4">
               <button className="action" onClick={state.reset}>
-                {noFree ? "View all tests" : "Reset filters"}
+                Reset filters
               </button>
               <Link href="/question-papers" className="action quiet">
                 Question papers
@@ -145,7 +160,7 @@ export function TestCatalogClient({
             </div>
           </div>
         )}
-        {state.total > 0 && (
+        {state.total > 6 && (
           <GlobalPagination
             currentPage={state.currentPage}
             totalItems={state.total}

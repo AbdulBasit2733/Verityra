@@ -1,0 +1,251 @@
+:root {
+  --motion-instant: 100ms;
+  --motion-fast: 150ms;
+  --motion-standard: 220ms;
+  --motion-emphasis: 320ms;
+  --motion-entrance: 360ms;
+  --motion-chart: 600ms;
+  --motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes settle {
+  from {
+    opacity: 0.9;
+    translate: 0 4px;
+  }
+}
+@keyframes surface-in {
+  from {
+    opacity: 0.65;
+  }
+}
+
+[data-motion="score"] {
+  transform-origin: left;
+}
+
+/* Keep the final state in normal styles. Never hide content pending hydration. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(main[data-page="home"]):not(:has(.public-drawer)) {
+    scroll-behavior: smooth;
+  }
+  [data-motion="sheet"],
+  [data-motion="sheet-overlay"] {
+    animation-duration: var(--motion-standard);
+    animation-timing-function: var(--motion-ease);
+  }
+  /* Release the overlay scroll lock before drawer focus returns to the page. */
+  [data-motion="sheet-overlay"][data-state="closed"] {
+    animation-duration: var(--motion-instant);
+  }
+  [data-motion="sheet"][data-state="open"] {
+    animation-duration: var(--motion-emphasis);
+  }
+  [data-slot="dialog-content"],
+  [data-slot="dialog-overlay"],
+  [data-slot="popover-content"],
+  [data-slot="dropdown-menu-content"] {
+    animation-duration: var(--motion-fast);
+    animation-timing-function: var(--motion-ease);
+  }
+  [data-slot="dialog-content"][data-closed],
+  [data-slot="dialog-overlay"][data-closed] {
+    animation-duration: var(--motion-instant);
+  }
+  :is([data-theme="future-scholar"], [data-workspace]) {
+    &
+      :is(
+        [data-slot="button"],
+        [data-slot="tabs-trigger"],
+        [data-slot="sidebar-menu-button"],
+        input,
+        textarea,
+        [data-slot="select-trigger"]
+      ) {
+      transition-property:
+        color, background-color, border-color, box-shadow, opacity, scale;
+      transition-duration: var(--motion-fast);
+      transition-timing-function: var(--motion-ease);
+    }
+    &
+      :is([data-slot="button"], [data-slot="tabs-trigger"]):active:not(
+        :disabled,
+        [aria-disabled="true"]
+      ) {
+      scale: 0.98;
+      transition-duration: var(--motion-instant);
+    }
+    & :is([role="status"], [role="alert"]):not(:empty) {
+      animation: surface-in var(--motion-fast) var(--motion-ease);
+    }
+  }
+  .mobile-courses[open] > :not(summary),
+  [data-page="home"] :is(#about[data-played] > *, #results[data-played] > *),
+  [data-page="account"] .auth-form-surface,
+  .library-page h1 {
+    animation: settle var(--motion-standard) var(--motion-ease) backwards;
+  }
+  #about[data-played] > div {
+    animation-delay: 40ms;
+  }
+  .scoreboard[data-played] svg:has(path + circle) {
+    animation: public-draw var(--motion-chart) var(--motion-ease);
+  }
+  [data-page="home"] [data-slot="tabs-content"]:not([hidden]),
+  [data-workspace] [data-slot="tabs-content"]:not([hidden]),
+  .library-page [data-slot="card"],
+  [data-workspace]
+    [data-expandable][data-expanded="true"]
+    > td:not(:first-child) {
+    animation: surface-in var(--motion-fast) var(--motion-ease);
+  }
+  #faq [data-slot="accordion-trigger"]::after {
+    transition: transform var(--motion-standard) var(--motion-ease);
+  }
+  #faq [data-slot="accordion-content"] {
+    transition:
+      height var(--motion-standard) var(--motion-ease),
+      opacity var(--motion-fast);
+  }
+  [data-page="public"] footer a {
+    transition:
+      color var(--motion-fast),
+      text-decoration-color var(--motion-fast);
+  }
+  [data-workspace] {
+    & :is([data-slot="sidebar-gap"], [data-slot="sidebar-container"]) {
+      transition-duration: var(--motion-standard);
+      transition-timing-function: var(--motion-ease);
+    }
+    & [data-slot="table-row"] {
+      transition: background-color var(--motion-fast) var(--motion-ease);
+    }
+    & [data-expandable] button[aria-expanded] svg {
+      transition: rotate var(--motion-standard) var(--motion-ease);
+    }
+    & :is([data-slot="progress-indicator"], [data-motion="score"]) {
+      transform-origin: left;
+      transition: transform var(--motion-emphasis) var(--motion-ease);
+    }
+  }
+  [data-motion="dashboard"] > :is(section, div):nth-child(-n + 3) {
+    animation: settle var(--motion-standard) var(--motion-ease) backwards;
+  }
+  [data-motion="dashboard"] > :nth-child(2) {
+    animation-delay: 35ms;
+  }
+  [data-motion="dashboard"] > :nth-child(3) {
+    animation-delay: 70ms;
+  }
+  :is([data-motion="dashboard"], [data-motion="overview"])
+    :is(.recharts-area, .recharts-line) {
+    animation: public-draw var(--motion-chart) var(--motion-ease);
+  }
+  @starting-style {
+    [data-workspace] [data-motion="score"] {
+      transform: scaleX(0) !important;
+    }
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  #faculty .learn-art {
+    transition: scale var(--motion-emphasis) var(--motion-ease);
+  }
+  #faculty article:hover .learn-art {
+    scale: 1.02;
+  }
+  [data-page="public"] footer a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  [data-motion="dashboard"] a > svg:last-child {
+    transition: translate var(--motion-fast) var(--motion-ease);
+  }
+  [data-motion="dashboard"] a:hover > svg:last-child:not(:only-child) {
+    translate: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-motion="sheet"],
+  [data-motion="sheet-overlay"],
+  [data-slot="dialog-content"],
+  [data-slot="dialog-overlay"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="popover-content"] {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* One pass from the target to the results chart. Only decoration starts hidden. */
+@keyframes practice-land {
+  from {
+    opacity: 0.85;
+    transform: translateY(6px) scale(0.94) rotate(-3deg);
+  }
+  65% {
+    transform: translateY(-2px) scale(1.035) rotate(1deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes practice-trace {
+  from {
+    stroke-dashoffset: 20;
+    opacity: 0;
+  }
+  20%,
+  75% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #how-it-works:has(.steps[data-played]) .practice-emphasis svg {
+    animation: public-draw var(--motion-entrance) var(--motion-ease);
+  }
+  .steps[data-played] {
+    & li {
+      --step-delay: 0ms;
+    }
+    & li:nth-child(2) {
+      --step-delay: 300ms;
+    }
+    & li:nth-child(3) {
+      --step-delay: 600ms;
+    }
+    & li:nth-child(4) {
+      --step-delay: 900ms;
+    }
+    & .practice-art img {
+      animation: practice-land 440ms var(--motion-ease) var(--step-delay)
+        backwards;
+    }
+    & .practice-index {
+      animation: settle var(--motion-standard) var(--motion-ease)
+        calc(var(--step-delay) + 90ms) backwards;
+    }
+    & .practice-arrow {
+      animation: public-draw 300ms linear calc(var(--step-delay) + 120ms)
+        backwards;
+    }
+    & .practice-trace {
+      stroke-dasharray: 20 110;
+      animation: practice-trace 340ms linear calc(var(--step-delay) + 120ms);
+    }
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .practice-art img {
+    transition: translate var(--motion-standard) var(--motion-ease);
+  }
+  .steps li:hover .practice-art img {
+    translate: 0 -3px;
+  }
+}

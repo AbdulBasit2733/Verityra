@@ -25,7 +25,12 @@ export function PublicPageMotion({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <div ref={contentRef} className="public-page-content">
+    <div
+      id="public-content"
+      tabIndex={-1}
+      ref={contentRef}
+      className="public-page-content"
+    >
       {children}
     </div>
   )

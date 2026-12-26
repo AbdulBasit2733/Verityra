@@ -1,41 +1,42 @@
-import { getImageProps } from "next/image"
-import type { CSSProperties } from "react"
-function imageUrl(width: number) {
-  return getImageProps({
-    src: "/images/learn-grow.png",
-    alt: "",
-    width,
-    height: Math.round((width * 7167) / 1536),
-  }).props.src
-}
-export const artUrl = imageUrl(768)
-export const phoneArtUrl = imageUrl(375)
-// Native bounds of the supplied artwork. Only illustrations and photos appear in these windows.
-export type Bounds = readonly [number, number, number, number]
+import Image from "next/image"
+
+type Illustration =
+  | "students"
+  | "classroom"
+  | `exam-${number}`
+  | `step-${number}`
+  | `faculty-${number}`
+
+// Native-sized WebP exports of the approved artwork. Reserve the exact ratio
+// before loading and let the browser defer illustrations below the fold.
 export function Art({
-  box: [x, y, w, h],
+  name,
   className = "",
+  priority = false,
 }: {
-  box: Bounds
+  name: Illustration
+  priority?: boolean
   className?: string
 }) {
+  const [width, height] =
+    name === "students"
+      ? [884, 537]
+      : name === "classroom"
+        ? [688, 366]
+        : name.startsWith("exam-")
+          ? [143, 140]
+          : name.startsWith("step-")
+            ? [152, 151]
+            : [330, 282]
   return (
-    <span
-      aria-hidden
-      className={"learn-art block " + className}
-      style={
-        {
-          aspectRatio: w + "/" + h,
-          "--art-wide": "url(" + artUrl + ")",
-          "--art-phone": "url(" + phoneArtUrl + ")",
-          backgroundSize: (1536 / w) * 100 + "% " + (7167 / h) * 100 + "%",
-          backgroundPosition:
-            (x / (1536 - w)) * 100 + "% " + (y / (7167 - h)) * 100 + "%",
-        } as CSSProperties
-      }
+    <Image
+      src={"/images/learn-grow/" + name + ".webp"}
+      alt=""
+      width={width}
+      height={height}
+      unoptimized
+      preload={priority}
+      className={"learn-art block h-auto " + className}
     />
   )
-}
-export function Students() {
-  return <Art box={[640, 104, 884, 537]} className="lg-students w-full" />
 }

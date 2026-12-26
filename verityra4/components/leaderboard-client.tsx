@@ -6,10 +6,7 @@ import { Award, BookOpen, Info, Layers, Trophy } from "lucide-react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  DataTable,
-  type DataTableColumn,
-} from "@/components/ui/data-table"
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table"
 import { Toggle } from "@/components/ui/toggle"
 import {
   Tooltip,
@@ -56,7 +53,8 @@ export function LeaderboardClient({
   const currentUserId = session?.user?.id
 
   const [mode, setMode] = useState<LeaderboardMode>("test-series")
-  const [filters, setFilters] = useState<LeaderboardFilterState>(INITIAL_FILTERS)
+  const [filters, setFilters] =
+    useState<LeaderboardFilterState>(INITIAL_FILTERS)
   const [selectedStudent, setSelectedStudent] =
     useState<LeaderboardEntry | null>(null)
 
@@ -178,7 +176,7 @@ export function LeaderboardClient({
   const myEntry = useMemo(
     () =>
       currentUserId
-        ? activeEntries.find((e) => e.userId === currentUserId) ?? null
+        ? (activeEntries.find((e) => e.userId === currentUserId) ?? null)
         : null,
     [activeEntries, currentUserId]
   )
@@ -352,7 +350,7 @@ export function LeaderboardClient({
 
   if (!hasAnyData) {
     return (
-      <div className="mx-auto flex max-w-lg flex-col items-center gap-3 rounded-xl border border-[#DCE7FA] bg-white px-6 py-16 text-center dark:border-border dark:bg-card">
+      <div className="mx-auto flex max-w-lg flex-col items-center gap-3 rounded-xl border border-border bg-card px-6 py-16 text-center dark:border-border dark:bg-card">
         <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-muted text-primary">
           <Trophy className="h-6 w-6" aria-hidden />
         </span>
@@ -380,12 +378,12 @@ export function LeaderboardClient({
             <div
               role="group"
               aria-label="Leaderboard mode"
-              className="inline-flex w-full shrink-0 items-center gap-1 rounded-lg border border-[#DCE7FA] bg-white p-1 sm:w-auto dark:border-border dark:bg-card"
+              className="inline-flex w-full shrink-0 items-center gap-1 rounded-lg border border-border bg-card p-1 sm:w-auto dark:border-border dark:bg-card"
             >
               <Toggle
                 pressed={mode === "test-series"}
                 onPressedChange={() => handleModeChange("test-series")}
-                className="h-9 flex-1 gap-2 rounded-md px-4 text-xs font-semibold transition-all duration-200 aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:shadow-xs sm:flex-initial sm:text-sm"
+                className="min-h-11 flex-1 gap-2 rounded-lg px-2 text-xs font-semibold transition-colors duration-200 aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:shadow-xs sm:flex-initial sm:px-4 sm:text-sm"
               >
                 <Layers className="h-4 w-4 shrink-0" aria-hidden />
                 <span>Test Series</span>
@@ -393,7 +391,7 @@ export function LeaderboardClient({
               <Toggle
                 pressed={mode === "subject-test"}
                 onPressedChange={() => handleModeChange("subject-test")}
-                className="h-9 flex-1 gap-2 rounded-md px-4 text-xs font-semibold transition-all duration-200 aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:shadow-xs sm:flex-initial sm:text-sm"
+                className="min-h-11 flex-1 gap-2 rounded-lg px-2 text-xs font-semibold transition-colors duration-200 aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:shadow-xs sm:flex-initial sm:px-4 sm:text-sm"
               >
                 <BookOpen className="h-4 w-4 shrink-0" aria-hidden />
                 <span>Subject Test</span>
@@ -419,7 +417,7 @@ export function LeaderboardClient({
         {/* Mode Content with smooth entrance animation */}
         <div
           key={mode}
-          className="space-y-6 animate-in fade-in-0 slide-in-from-bottom-2 duration-300 motion-reduce:animate-none"
+          className="animate-in space-y-6 duration-300 fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none"
         >
           {/* Context Heading & Ranking Formula Tooltip */}
           <div className="flex flex-col justify-between gap-2 border-b border-[#DCE7FA] pb-4 sm:flex-row sm:items-center dark:border-border">
@@ -446,7 +444,9 @@ export function LeaderboardClient({
 
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 {selectedContextMeta?.standard && (
-                  <Badge variant="outline">{selectedContextMeta.standard}</Badge>
+                  <Badge variant="outline">
+                    {selectedContextMeta.standard}
+                  </Badge>
                 )}
                 {selectedContextMeta?.stream && (
                   <Badge variant="outline">{selectedContextMeta.stream}</Badge>
@@ -475,7 +475,7 @@ export function LeaderboardClient({
           />
 
           {activeEntries.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-[#DCE7FA] bg-white/70 px-6 py-14 text-center dark:border-border dark:bg-card/50">
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border bg-card/70 px-6 py-14 text-center dark:border-border dark:bg-card/50">
               <p className="text-base font-bold text-foreground">
                 No matching results
               </p>
@@ -525,7 +525,7 @@ export function LeaderboardClient({
                 showSerialNumber={false}
                 emptyTitle="No matching students"
                 emptyDescription="Try adjusting your search query."
-                className="border-[#DCE7FA] bg-white dark:border-border dark:bg-card"
+                className="border-border bg-card dark:border-border dark:bg-card"
                 renderCard={(r) => {
                   const isMe = Boolean(
                     currentUserId && r.userId === currentUserId
@@ -533,7 +533,7 @@ export function LeaderboardClient({
                   return (
                     <div
                       className={cn(
-                        "space-y-3 rounded-xl border border-[#DCE7FA] bg-white p-4 transition-colors dark:border-border dark:bg-card",
+                        "space-y-3 rounded-xl border border-border bg-card p-4 transition-colors dark:border-border dark:bg-card",
                         isMe && "border-primary/50 bg-primary/[0.03]"
                       )}
                     >
@@ -562,7 +562,7 @@ export function LeaderboardClient({
                       </div>
 
                       <div className="min-w-0 space-y-1">
-                        <p className="text-base font-bold leading-snug break-words whitespace-normal text-foreground">
+                        <p className="text-base leading-snug font-bold break-words whitespace-normal text-foreground">
                           {r.studentName}
                         </p>
                         <p className="text-xs leading-relaxed break-words whitespace-normal text-muted-foreground">

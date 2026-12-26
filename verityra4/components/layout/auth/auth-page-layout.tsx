@@ -1,4 +1,4 @@
-import { Students } from "@/components/landing/art"
+import { Art } from "@/components/landing/art"
 import Image from "next/image"
 import Link from "next/link"
 import { ArrowLeft, ShieldCheck } from "lucide-react"
@@ -22,17 +22,17 @@ export function AuthPageLayout({
       className="auth-page-shell grid min-h-dvh w-full text-foreground lg:grid-cols-[minmax(0,48fr)_minmax(0,52fr)]"
       data-mode={mode}
     >
-      <aside className="hidden flex-col items-center justify-center gap-9 bg-white p-12 lg:flex">
+      <aside className="hidden flex-col items-center justify-center gap-8 bg-muted p-12 lg:flex">
         <BrandMark />
-        <h2 className="text-center text-4xl font-bold tracking-tight">
+        <h2 className="text-center text-[clamp(1.75rem,2.4vw,2.25rem)] leading-tight font-extrabold tracking-tight text-balance">
           Big dreams. Better preparation.
         </h2>
-        <Students />
+        <Art name="students" className="lg-students w-full max-w-2xl" />
       </aside>
 
       <main className="flex min-h-dvh min-w-0 items-start justify-center px-4 py-5 sm:px-8 sm:py-8 lg:items-center lg:px-8 lg:py-10 xl:px-14 2xl:px-20">
         <div className="w-full max-w-[27rem]">
-          <div className="auth-mobile-nav mb-5 flex items-center justify-between gap-3 lg:hidden">
+          <div className="auth-mobile-nav mb-8 flex items-center justify-between gap-3 lg:hidden">
             <BrandMark compact />
             <Link
               href="/"
