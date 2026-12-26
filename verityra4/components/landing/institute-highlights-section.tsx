@@ -1,4 +1,24 @@
-﻿import {
+import { FacultyCarousel } from "./faculty-carousel"
+import Link from "next/link"
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Atom,
+  ChevronDown,
+  Dna,
+  FlaskConical,
+  Radical,
+  Globe2,
+  Landmark,
+  Binary,
+  BookOpen,
+  ClipboardCheck,
+  Clock3,
+  GraduationCap,
+  UsersRound,
+} from "lucide-react"
+import { ResultsIllustration } from "./results-illustration"
+import {
   Dialog,
   DialogTrigger,
   DialogContent,
@@ -47,63 +67,197 @@ export function InstituteHighlightsSection() {
           </div>
         </div>
       </section>
-      <section id="results" data-reveal="" className="learn-band bg-muted">
+      <section
+        id="results"
+        data-reveal=""
+        aria-labelledby="results-title"
+        className="learn-band bg-muted"
+      >
         <div className="wrap">
-          <div className="section-title">
-            <h2>Results and achievements</h2>
-            <small>Student achievements awaiting verification</small>
+          <div className="results-intro">
+            <div>
+              <p className="kicker">iZONE leaderboard</p>
+              <h2 id="results-title" className="feature-heading">
+                Results and <span>achievements</span>
+              </h2>
+              <p className="results-description">
+                See how students performed across a complete test series or
+                compare scores in a single subject.
+              </p>
+              <Link className="action" href="/leaderboard">
+                View leaderboard <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+            </div>
+            <ResultsIllustration />
           </div>
-          <div className="learn-gap grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {[
-              "Students enrolled",
-              "Mock tests attempted",
-              "Years of teaching",
-              "Successful selections",
-            ].map((s) => (
-              <div
-                className="border-l-2 border-primary/30 px-3 font-semibold md:px-5"
-                key={s}
-              >
-                {s}
-              </div>
-            ))}
+          <div className="results-record">
+            <div className="results-caption">
+              <h3 id="milestone-title">Institute milestones</h3>
+              <p id="milestone-note">
+                <Clock3 size={16} aria-hidden="true" /> Figures awaiting
+                verification
+              </p>
+            </div>
+            <ul
+              aria-labelledby="milestone-title"
+              aria-describedby="milestone-note"
+            >
+              {[
+                { label: "Students enrolled", Icon: UsersRound },
+                { label: "Mock tests attempted", Icon: ClipboardCheck },
+                { label: "Years of teaching", Icon: BookOpen },
+                { label: "Successful selections", Icon: GraduationCap },
+              ].map(({ label, Icon }) => (
+                <li key={label}>
+                  <Icon aria-hidden="true" />
+                  {label}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
-      <section id="faculty" className="wrap learn-band">
-        <div className="section-title">
-          <h2>Meet our faculty</h2>
-          <small>
-            Sample portraits and subjects · Profiles pending confirmation
-          </small>
-        </div>
-        <div className="learn-gap grid grid-cols-2 gap-5 lg:grid-cols-4">
-          {["Mathematics", "Physics", "Biology", "Chemistry"].map((s, i) => (
-            <article key={s}>
-              <Art
-                name={`faculty-${i}`}
-                className="mb-4 w-full rounded-[20px]"
-              />
-              <h3>{s}</h3>
+      <FacultySection />
+    </>
+  )
+}
+
+const faculty = [
+  {
+    subject: "Mathematics",
+    topic: "Quadratic equations",
+    Icon: Radical,
+    question: "Which two numbers add up to 7 and multiply to give 12?",
+    solution:
+      "The factor pairs of 12 are 1 and 12, 2 and 6, and 3 and 4. Only 3 and 4 add up to 7. So the roots of x\u00b2 \u2212 7x + 12 = 0 are 3 and 4.",
+  },
+  {
+    subject: "Physics",
+    topic: "Motion and forces",
+    Icon: Atom,
+    question: "A bus brakes suddenly. Why do you lean forward?",
+    solution:
+      "The bus slows down, but inertia keeps your upper body moving forward until a force slows it down too. A seat belt provides that force.",
+  },
+  {
+    subject: "Biology",
+    topic: "Human circulation",
+    Icon: Dna,
+    question: "Why is the wall of the left ventricle thicker than the right?",
+    solution:
+      "The left ventricle has to push blood around the whole body at higher pressure. The right ventricle only pumps blood to the nearby lungs.",
+  },
+  {
+    subject: "Chemistry",
+    topic: "Chemical reactions",
+    Icon: FlaskConical,
+    question:
+      "Why does a crushed tablet fizz faster in water than a whole one?",
+    solution:
+      "Crushing an effervescent tablet exposes more surface area to water. More of the ingredients can dissolve and react at once, releasing carbon dioxide faster.",
+  },
+  {
+    subject: "English",
+    topic: "Figures of speech",
+    Icon: BookOpen,
+    question:
+      "In the sentence \u201cThe wind whispered through the trees\u201d, what figure of speech is used?",
+    solution:
+      "Personification. Whispering is a human action, and the writer gives that action to the wind.",
+  },
+  {
+    subject: "Geography",
+    topic: "Weather and climate",
+    Icon: Globe2,
+    question:
+      "Why does a sea breeze usually blow towards the land on a sunny afternoon?",
+    solution:
+      "Land warms faster than water. Warm air rises over the land, and cooler air from above the sea moves in to replace it.",
+  },
+  {
+    subject: "History",
+    topic: "Historical sources",
+    Icon: Landmark,
+    question: "What can a coin tell us about the time when it was made?",
+    solution:
+      "An inscription can identify a ruler or a date. The metal, symbols and place where the coin was found can also give clues about trade and culture.",
+  },
+  {
+    subject: "Computer Science",
+    topic: "Binary numbers",
+    Icon: Binary,
+    question: "What does the binary number 1011 mean in decimal?",
+    solution:
+      "The four places represent 8, 4, 2 and 1. The digits switch on the 8, 2 and 1 places, so the total is 11.",
+  },
+]
+
+function FacultySection() {
+  return (
+    <section
+      id="faculty"
+      aria-labelledby="faculty-title"
+      className="wrap learn-band"
+      data-reveal=""
+    >
+      <div className="faculty-heading">
+        <h2 id="faculty-title">
+          Meet our <span>faculty</span>
+        </h2>
+        <p>
+          Sample portraits and subjects. Faculty profiles are awaiting
+          confirmation.
+        </p>
+      </div>
+      <FacultyCarousel>
+        {faculty.map(({ subject, topic, Icon, question, solution }, i) => (
+          <article key={subject}>
+            <div className="faculty-photo">
+              <Art name={`faculty-${i}`} className="w-full" />
+              <span>
+                <Icon size={24} aria-hidden="true" />
+              </span>
+            </div>
+            <div className="faculty-info">
+              <h3>{subject}</h3>
+              <p>{topic}</p>
               <Dialog>
                 <DialogTrigger
-                  aria-label={"Profile status for " + s + " faculty"}
-                  className="min-h-11 text-sm font-bold text-primary"
+                  aria-label={`View ${subject} faculty and sample question`}
                 >
-                  Profile status ↗
+                  <ArrowUpRight aria-hidden="true" size={20} />
                 </DialogTrigger>
-                <DialogContent>
-                  <DialogTitle>{s} faculty</DialogTitle>
+                <DialogContent className="faculty-dialog max-h-[90dvh] overflow-y-auto rounded-3xl p-5 sm:p-7">
+                  <div className="flex items-center gap-4 pr-8">
+                    <Art name={`faculty-${i}`} className="w-20 rounded-2xl" />
+                    <DialogTitle className="text-xl font-bold">
+                      {subject} faculty
+                    </DialogTitle>
+                  </div>
                   <DialogDescription>
-                    This portrait is illustrative. The instructor’s name,
+                    This portrait is illustrative. The instructor&rsquo;s name,
                     qualifications and experience are awaiting confirmation.
                   </DialogDescription>
+                  <div className="rounded-2xl bg-muted p-5">
+                    <p className="mb-2 text-sm font-bold text-primary">
+                      Try a question
+                    </p>
+                    <p className="text-base font-semibold">{question}</p>
+                    <details className="mt-3 border-t pt-1">
+                      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-bold text-primary">
+                        <span>Show answer</span>
+                        <span>Hide answer</span>
+                        <ChevronDown size={18} aria-hidden="true" />
+                      </summary>
+                      <p className="text-base leading-relaxed">{solution}</p>
+                    </details>
+                  </div>
                 </DialogContent>
               </Dialog>
-            </article>
-          ))}
-        </div>
-      </section>
-    </>
+            </div>
+          </article>
+        ))}
+      </FacultyCarousel>
+    </section>
   )
 }

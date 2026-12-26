@@ -17,6 +17,16 @@ test("home motion runs once and follows live motion preferences", async ({
     )
     await expect(section).toHaveAttribute("data-played", "")
   }
+  const results = page.locator("#results")
+  await expect(results.locator(".results-cup")).toHaveCSS(
+    "animation-name",
+    "results-lift"
+  )
+  await expect(
+    results.getByRole("link", { name: "View leaderboard" })
+  ).toHaveAttribute("href", "/leaderboard")
+  await expect(results.getByRole("listitem")).toHaveCount(4)
+  await expect(results.getByText("Figures awaiting verification")).toBeVisible()
   await expect(page.locator("#about > img")).toHaveCSS(
     "animation-name",
     "settle"
@@ -40,6 +50,8 @@ test("home motion runs once and follows live motion preferences", async ({
     ".learn-copy h1",
     "#about > img",
     ".subject-fill",
+    ".results-cup",
+    ".results-sparks",
     ".steps li",
     ".practice-art img",
     ".practice-arrow",

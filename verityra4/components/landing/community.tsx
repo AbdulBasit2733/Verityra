@@ -119,11 +119,11 @@ const stories = [
     topic: "NEET biology",
     student: {
       title: "Biology at the dinner table",
-      text: "I could label a diagram of the heart, but I got stuck explaining how blood moved through it. Dad drew a little red dot on the page and asked, ?Where do I go next?? We followed it all the way around.",
+      text: "I could label a diagram of the heart, but I got stuck explaining how blood moved through it. Dad drew a little red dot on the page and asked, “Where do I go next?” We followed it all the way around.",
     },
     parent: {
       title: "A red dot and a question",
-      text: "I hadn?t studied biology in years. When my son asked me to quiz him, I pointed to a spot on his heart diagram. He took me through the whole journey, then caught a wrong turn in his own explanation.",
+      text: "I hadn’t studied biology in years. When my son asked me to quiz him, I pointed to a spot on his heart diagram. He took me through the whole journey, then caught a wrong turn in his own explanation.",
     },
   },
   {
@@ -134,7 +134,7 @@ const stories = [
     },
     parent: {
       title: "A different first question",
-      text: "I used to ask about marks as soon as a mock ended. One Sunday I asked which question she?d saved for last. She spent ten minutes showing me how a pulley worked with a shoelace and a pencil.",
+      text: "I used to ask about marks as soon as a mock ended. One Sunday I asked which question she’d saved for last. She spent ten minutes showing me how a pulley worked with a shoelace and a pencil.",
     },
   },
 ]

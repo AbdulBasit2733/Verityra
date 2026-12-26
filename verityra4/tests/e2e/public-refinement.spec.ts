@@ -12,7 +12,7 @@ test("homepage discovery, keyboard access and validation", async ({ page }) => {
   const question = page.locator("#faq [data-slot=accordion-trigger]").nth(1)
   await question.press("Enter")
   await expect(question).toHaveAttribute("aria-expanded", "true")
-  await page.locator("#faculty button").first().click()
+  await page.locator("#faculty article button").first().click()
   await expect(page.getByRole("dialog")).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(page.getByRole("dialog")).toHaveCount(0)
@@ -75,4 +75,83 @@ test("paper actions have a single interactive element", async ({ page }) => {
     if (await download.count())
       await expect(download).toHaveAccessibleName(/^Download .+/)
   }
+})
+
+test("faculty cards open subject questions and restore focus", async ({
+  page,
+}) => {
+  await page.goto("/")
+  const faculty = page.locator("#faculty")
+  await expect(
+    faculty.getByText(/profiles are awaiting confirmation/)
+  ).toBeVisible()
+  for (const subject of [
+    "Mathematics",
+    "Physics",
+    "Biology",
+    "Chemistry",
+    "English",
+    "Geography",
+    "History",
+    "Computer Science",
+  ]) {
+    const card = faculty.getByRole("article").filter({ hasText: subject })
+    const trigger = card.getByRole("button")
+    await trigger.click()
+    const dialog = page.getByRole("dialog", { name: subject + " faculty" })
+    await expect(dialog).toBeVisible()
+    const answer = dialog.locator("details p")
+    await expect(answer).toBeHidden()
+    await dialog.getByText("Show answer").click()
+    await expect(answer).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(dialog).toHaveCount(0)
+    await expect(trigger).toBeFocused()
+  }
+})
+
+test("faculty carousel fills one row and resumes after hover", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await page.goto("/")
+  const section = page.locator("#faculty")
+  const grid = section.locator("#faculty-track")
+  const position = () => grid.evaluate((el) => el.scrollLeft)
+  await expect(grid.getByRole("article")).toHaveCount(8)
+  await grid.evaluate((el) =>
+    el.scrollIntoView({ block: "center", behavior: "instant" })
+  )
+  expect(
+    await grid.evaluate(
+      (el) =>
+        new Set(
+          [...el.children].map((child) => (child as HTMLElement).offsetTop)
+        ).size
+    )
+  ).toBe(1)
+  expect(await grid.evaluate((el) => el.clientWidth)).toBe(
+    await section.evaluate((el) => el.clientWidth)
+  )
+  await expect(section.locator(".faculty-controls button")).toHaveCount(2)
+  if (page.viewportSize()!.width >= 1100) {
+    await grid.hover()
+    await page.waitForTimeout(6300)
+    expect(await position()).toBe(0)
+    await page.mouse.move(1, 1)
+  }
+  const step = await grid.evaluate(
+    (el) =>
+      (el.children[1] as HTMLElement).offsetLeft -
+      (el.children[0] as HTMLElement).offsetLeft
+  )
+  await expect
+    .poll(position, { timeout: 10000 })
+    .toBeGreaterThanOrEqual(step - 1)
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await expect(grid).toHaveCSS("scroll-behavior", "auto")
+  await section.getByRole("button", { name: "Previous faculty" }).click()
+  await expect.poll(position).toBe(0)
+  await section.getByRole("button", { name: "Next faculty" }).click()
+  await expect.poll(position).toBeGreaterThan(0)
 })

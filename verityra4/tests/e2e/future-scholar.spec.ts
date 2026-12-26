@@ -42,7 +42,24 @@ test.describe("Public exam discovery", () => {
       .getByRole("button", { name: "Can I try a free mock test?" })
       .click()
     await expect(page.getByText(/Availability varies/)).toBeVisible()
+    const community = page.locator("#community")
+    const stories = community.getByRole("article")
+    await expect(stories).toHaveCount(3)
+    await expect(stories.first()).toContainText("The missing minus sign")
+    const faqTop = () =>
+      page
+        .locator("#faq")
+        .evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
+    await page
+      .locator("#faq")
+      .evaluate((el) =>
+        Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished))
+      )
+    const before = await faqTop()
     await page.getByRole("tab", { name: "Parents" }).click()
+    await expect(stories).toHaveCount(3)
+    await expect(stories.first()).toContainText("One page of mistakes")
+    expect(await faqTop()).toBeCloseTo(before, 0)
     await page
       .getByRole("tabpanel", { name: "Parents" })
       .getByRole("link", { name: /Share your story/ })
