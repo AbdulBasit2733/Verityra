@@ -1,3 +1,4 @@
+import { LibraryHeading } from "@/components/common/library-heading"
 import { Suspense } from "react"
 import { prisma, isDatabaseConnected } from "@/lib/prisma"
 import { QuestionPaperLibrary } from "@/components/question-paper-library"
@@ -58,20 +59,21 @@ export default async function QuestionPapersPage() {
   }
 
   return (
-    <main className="wrap library-page min-h-screen">
-      <h1>Question papers</h1>
-      <p className="text-muted-foreground">
-        Find a practice paper by class, exam, subject or year. Open a paper to
-        check the marks and time limit before downloading.
-      </p>
-      {demo && (
-        <p role="status" className="mb-6 rounded-xl bg-secondary p-4">
-          Showing sample papers. Live listings are currently unavailable.
-        </p>
-      )}
-      <Suspense fallback={<p>Loading papers...</p>}>
-        <QuestionPaperLibrary papers={papers} />
-      </Suspense>
+    <main className="min-h-screen">
+      <LibraryHeading page="papers">
+        Find a paper by class, subject or year. Preview the questions before you
+        download.
+      </LibraryHeading>
+      <div className="wrap library-page papers-library">
+        {demo && (
+          <p role="status" className="mb-6 rounded-xl bg-secondary p-4">
+            Showing sample papers. Live listings are currently unavailable.
+          </p>
+        )}
+        <Suspense fallback={<p>Loading papers...</p>}>
+          <QuestionPaperLibrary papers={papers} />
+        </Suspense>
+      </div>
     </main>
   )
 }

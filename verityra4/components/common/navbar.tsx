@@ -219,11 +219,7 @@ export function Navbar() {
                   : "/tests?pricing=FREE"
               }
             >
-              {session
-                ? admin
-                  ? "Admin panel"
-                  : "Dashboard"
-                : "Start Free Test"}
+              {session ? "Dashboard" : "Start Free Test"}
               <ArrowRight size={17} aria-hidden />
             </Link>
           )}

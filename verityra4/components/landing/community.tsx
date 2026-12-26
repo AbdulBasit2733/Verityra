@@ -34,11 +34,10 @@ const faq = [
   [
     "How do I register with iZONE?",
     <>
-      Select{" "}
       <Link className="learn-link" href="/signup">
         Create an account
       </Link>
-      , enter your details and follow the email verification instructions.
+      , then follow the link in your email to verify it.
     </>,
   ],
   [
@@ -53,7 +52,13 @@ const faq = [
   ],
   [
     "Where can I see my results?",
-    "Sign in and open your student dashboard. For written papers, your results appear once evaluation is complete.",
+    <>
+      Sign in and open your{" "}
+      <Link className="learn-link" href="/student/dashboard">
+        student dashboard
+      </Link>
+      . Written paper results appear once evaluation is complete.
+    </>,
   ],
   [
     "How do I pay for a test series?",
@@ -73,7 +78,7 @@ const faq = [
       and choose a paper. Use Download where it is available.
     </>,
   ],
-]
+] as const
 function Choice({
   name,
   options,
@@ -269,24 +274,70 @@ export function Community() {
       </section>
       <section
         id="faq"
-        className="wrap learn-band grid gap-10 lg:grid-cols-[.72fr_1fr]"
+        aria-labelledby="faq-title"
+        className="wrap learn-band faq-layout"
       >
-        <div>
-          <p className="kicker">FAQs</p>
-          <h2>Frequently asked questions</h2>
-          <p className="my-6">Still have a question?</p>
-          <a href="#contact" className="learn-link">
-            Contact iZONE →
-          </a>
+        <div className="faq-intro">
+          <svg
+            className="faq-sketch"
+            viewBox="0 0 180 120"
+            aria-hidden="true"
+            fill="none"
+            stroke="var(--foreground)"
+            strokeWidth="3"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          >
+            <g transform="rotate(-8 60 50)">
+              <path
+                fill="var(--gold)"
+                d="M29 12h54a19 19 0 0 1 19 19v34a19 19 0 0 1-19 19H51L24 102l5-18A19 19 0 0 1 10 65V31a19 19 0 0 1 19-19Z"
+              />
+              <path
+                d="M42 38c2-17 31-15 27 1-2 8-13 6-13 16m0 11v.2"
+                strokeWidth="7"
+              />
+            </g>
+            <g transform="rotate(7 121 77)">
+              <path
+                fill="var(--primary)"
+                d="M94 47h47a17 17 0 0 1 17 17v19a17 17 0 0 1-14 17l5 13-23-13H94a17 17 0 0 1-17-17V64a17 17 0 0 1 17-17Z"
+              />
+              <path
+              stroke="var(--primary-foreground)"
+                strokeWidth="8"
+                d="M101 74h.1m16 0h.1m16 0h.1"
+              />
+            </g>
+            <path
+              stroke="var(--primary)"
+              strokeWidth="4"
+              d="m121 25 4-14m9 19 12-11m-3 20 15-3"
+            />
+            <path
+              fill="var(--gold)"
+              strokeWidth="2"
+              d="m59 94 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"
+            />
+          </svg>
+          <h2 id="faq-title">
+            Frequently asked <span>questions</span>
+          </h2>
         </div>
         <Accordion defaultValue={["0"]}>
-          {faq.map(([q, a], i) => (
-            <AccordionItem value={String(i)} key={i}>
-              <AccordionTrigger>{q}</AccordionTrigger>
-              <AccordionContent>{a}</AccordionContent>
+          {faq.map(([question, answer], i) => (
+            <AccordionItem value={String(i)} key={question}>
+              <AccordionTrigger>{question}</AccordionTrigger>
+              <AccordionContent>{answer}</AccordionContent>
             </AccordionItem>
           ))}
         </Accordion>
+        <div className="faq-contact">
+          <p className="text-muted-foreground">Still have a question?</p>
+          <a href="#contact" className="action">
+            Contact iZONE <ArrowRight size={18} aria-hidden="true" />
+          </a>
+        </div>
       </section>
       <section
         id="contact"

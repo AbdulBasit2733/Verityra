@@ -20,9 +20,7 @@ export const sorts = {
   DURATION_DESC: "Longest duration",
 }
 export function useTestCatalogState(items: TestCatalogItem[]) {
-  const live = useSearchParams()
-  const [draft, setDraft] = React.useState<URLSearchParams | null>(null)
-  const params = draft ?? live
+  const params = useSearchParams()
   const [pageSize, setPageSize] = React.useState(6)
   const rows = React.useMemo(() => items.map(facet), [items])
   const valid = (key: string, values: string[]) => {
@@ -59,10 +57,7 @@ export function useTestCatalogState(items: TestCatalogItem[]) {
     )
       next.delete(key)
     else next.set(key, value)
-    if (draft) {
-      setDraft(next)
-      return
-    }
+
     const method = key === "q" ? "replaceState" : "pushState"
     window.history[method](null, "", next.size ? "/tests?" + next : "/tests")
   }
@@ -88,7 +83,6 @@ export function useTestCatalogState(items: TestCatalogItem[]) {
   )
   const formatCounts = React.useMemo(
     () => ({
-      all: nonFormatMatches.length,
       bundle: nonFormatMatches.filter((i) => matchesCatalogFormat(i, "BUNDLE"))
         .length,
       single: nonFormatMatches.filter((i) => matchesCatalogFormat(i, "SINGLE"))
@@ -143,22 +137,8 @@ export function useTestCatalogState(items: TestCatalogItem[]) {
     pageSize,
     setPageSize,
     total: filteredItems.length,
-    query: live.size ? "?" + live.toString() : "",
-    begin: () => setDraft(new URLSearchParams(live.toString())),
-    cancel: () => setDraft(null),
-    apply: () => {
-      if (draft)
-        window.history.pushState(
-          null,
-          "",
-          draft.size ? "/tests?" + draft : "/tests"
-        )
-      setDraft(null)
-    },
-    reset: () =>
-      draft
-        ? setDraft(new URLSearchParams())
-        : window.history.pushState(null, "", "/tests"),
+    query: params.size ? "?" + params.toString() : "",
+    reset: () => window.history.pushState(null, "", "/tests"),
     active: [
       standard,
       category,

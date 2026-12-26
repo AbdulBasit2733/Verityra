@@ -1,9 +1,11 @@
 "use client"
 
+import { useSyncExternalStore } from "react"
 import { exams } from "@/lib/catalog-facets"
 import Link from "next/link"
 import { useTestCatalogState, sorts } from "./test-catalog-state"
 import { Choice } from "./landing/test-finder"
+import { Search } from "lucide-react"
 import { Input } from "./ui/input"
 import { GlobalPagination } from "./ui/pagination"
 import { TestCatalogCard } from "./test-catalog-card"
@@ -39,11 +41,15 @@ export interface TestCatalogItem {
   savingsAmount?: number | null
 }
 
+const subscribe = () => () => {}
+
 export function TestCatalogClient({
   testSeriesList,
 }: {
   testSeriesList: TestCatalogItem[]
 }) {
+  // Avoid accepting search input before the URL update handler is attached.
+  const ready = useSyncExternalStore(subscribe, () => true, () => false)
   const state = useTestCatalogState(testSeriesList)
   const noFree =
     !state.total &&
@@ -51,7 +57,7 @@ export function TestCatalogClient({
     state.active === 1 &&
     !state.searchQuery
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
+    <div className="grid items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-8">
       <TestCatalogDesktop state={state} />
       <section className="min-w-0 space-y-5">
         {noFree && (
@@ -72,14 +78,21 @@ export function TestCatalogClient({
             </div>
           </div>
         )}
-        <Input
-          type="search"
-          aria-label="Search tests"
-          className="h-12 bg-card text-base"
-          placeholder="Search tests, subjects or exams"
-          value={state.searchQuery}
-          onChange={(e) => state.update("q", e.target.value)}
-        />
+        <div className="relative">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            disabled={!ready}
+            aria-label="Search tests"
+            className="h-12 bg-card pl-11! text-base"
+            placeholder="Search tests or subjects"
+            value={state.searchQuery}
+            onChange={(e) => state.update("q", e.target.value)}
+          />
+        </div>
         {state.active > 0 && (
           <div className="flex flex-wrap gap-2">
             {[
@@ -123,13 +136,13 @@ export function TestCatalogClient({
             )}
           </div>
         )}
+        <TestCatalogMobile state={state} />
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <TestCatalogMobile state={state} />
           <p aria-live="polite" className="font-semibold">
             {state.total} {state.total === 1 ? "result" : "results"}
           </p>
           {state.total > 1 && (
-            <div className="w-full sm:w-52">
+            <div className="max-w-52 min-w-0 flex-1">
               <Choice
                 value={state.sortBy}
                 label="sort order"

@@ -2,6 +2,7 @@ import { FacultyCarousel } from "./faculty-carousel"
 import Link from "next/link"
 import {
   ArrowRight,
+  MapPin,
   ArrowUpRight,
   Atom,
   ChevronDown,
@@ -34,36 +35,66 @@ export function InstituteHighlightsSection() {
       <section
         id="about"
         data-reveal=""
-        className="wrap learn-band grid items-center gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-20"
+        aria-labelledby="about-title"
+        className="wrap learn-band about-izone"
       >
-        <Art
-          name="classroom"
-          className="rounded-[26px_110px_26px_26px] shadow-[-9px_10px_0_var(--gold)]"
-        />
-        <div>
+        <Art name="classroom" className="about-photo" />
+        <div className="about-frame">
+          <svg viewBox="0 0 160 116" fill="none" aria-hidden="true">
+            <path
+              d="M5 33C24 3 69 13 63 38S22 46 41 31C56 18 67 90 111 49"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeDasharray="5 7"
+              strokeLinecap="round"
+            />
+            <g stroke="currentColor" strokeWidth="3" strokeLinejoin="round">
+              <path d="M84 32 152 9 128 76 112 49Z" fill="var(--gold)" />
+              <path d="M112 49 152 9 103 43 99 64Z" fill="white" />
+            </g>
+          </svg>
+          <small>Illustrative classroom image</small>
+        </div>
+        <div className="about-copy">
           <p className="kicker">About iZONE</p>
-          <h2>Helping students prepare with confidence.</h2>
-          <p className="my-5 text-muted-foreground">
-            iZONE brings classroom coaching and exam practice together for
-            students in Classes 8–12 and NEET and JEE aspirants.
+          <h2 id="about-title">
+            From the classroom{" "}
+            <span>
+              to exam day.
+              <svg viewBox="0 0 300 18" aria-hidden="true" fill="var(--gold)">
+                <path d="M2 14Q132 -9 291 9Q309 15 286 14Q144 5 8 18Q0 18 2 14" />
+              </svg>
+            </span>
+          </h2>
+          <p className="about-description">
+            At iZONE in Chhatrapati Sambhajinagar, we combine classroom coaching
+            with online practice for Classes 8–12, NEET and JEE.
           </p>
-          <p className="mb-6 text-muted-foreground">
-            Work through a topic with a teacher, then try a practice paper to
-            see how much you can solve on your own.
+          <p className="mb-7 text-muted-foreground">
+            Work through a topic in class, try a timed paper at home and use
+            question-by-question feedback to decide what to revise next.
           </p>
-          <div className="flex flex-wrap items-center gap-6">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <Dialog>
-              <DialogTrigger className="action">About Us ↗</DialogTrigger>
+              <DialogTrigger className="action">
+                <MapPin size={18} aria-hidden="true" /> Visit iZONE
+              </DialogTrigger>
               <DialogContent>
                 <DialogTitle>{BRAND_CONFIG.instituteName}</DialogTitle>
                 <DialogDescription>{contact.address}</DialogDescription>
                 <p>{contact.weekdayHours}</p>
+                <p>{contact.sundayHours}</p>
                 <a className="font-bold text-primary" href={contact.phoneHref}>
                   {contact.phone}
                 </a>
               </DialogContent>
             </Dialog>
-            <small>Illustrative classroom image</small>
+            <a
+              className="learn-link inline-flex min-h-11 items-center gap-2"
+              href="#faculty"
+            >
+              Meet our faculty <ArrowRight size={17} aria-hidden="true" />
+            </a>
           </div>
         </div>
       </section>

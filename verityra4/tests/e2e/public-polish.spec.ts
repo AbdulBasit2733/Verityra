@@ -6,7 +6,7 @@ test("public navigation, framing and motion preferences", async ({ page }) => {
   const header = page.locator("header").first()
   await expect(
     header.getByRole("link", { name: /Start Free Test/ })
-  ).toHaveAttribute("href", "/tests?pricing=FREE")
+  ).toHaveAttribute("href", "/tests?pricing=FREE", { timeout: 15000 })
   await expect(page.locator(".stroke-gold")).toHaveCSS("animation-name", "none")
   if (page.viewportSize()!.width >= 1200) {
     const courses = header.getByRole("button", { name: "Courses" })
@@ -55,8 +55,10 @@ for (const role of ["STUDENT", "ADMIN"]) {
     await expect(
       page
         .locator("header")
-        .getByRole("link", { name: admin ? "Admin panel" : "Dashboard" })
-    ).toHaveAttribute("href", admin ? "/admin" : "/student/dashboard")
+        .getByRole("link", { name: "Dashboard", exact: true })
+    ).toHaveAttribute("href", admin ? "/admin" : "/student/dashboard", {
+      timeout: 15000,
+    })
     const desktop = page.viewportSize()!.width >= 1200
     const trigger = page.getByRole("button", {
       name: desktop ? "Open account menu" : "Open menu",

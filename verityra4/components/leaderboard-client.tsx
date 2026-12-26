@@ -189,7 +189,7 @@ export function LeaderboardClient({
           "Test Series Rankings"
         )
       }
-      return "All Test Series Rankings"
+      return "Test series rankings"
     }
     if (filters.testId !== "ALL") {
       return (
@@ -200,15 +200,25 @@ export function LeaderboardClient({
     if (filters.subject !== "ALL") {
       return `${filters.subject} — Subject Toppers`
     }
-    return "Subject Toppers"
+    return "Subject test rankings"
   }, [mode, filters, seriesOptions, testOptions])
 
   const selectedContextMeta = useMemo(() => {
     const sample = activeEntries[0]
     if (!sample) return null
     return {
-      standard: filters.standard !== "ALL" ? filters.standard : sample.standard,
-      stream: filters.stream !== "ALL" ? filters.stream : sample.stream,
+      standard:
+        filters.standard !== "ALL"
+          ? filters.standard
+          : activeEntries.every((row) => row.standard === sample.standard)
+            ? sample.standard
+            : undefined,
+      stream:
+        filters.stream !== "ALL"
+          ? filters.stream
+          : activeEntries.every((row) => row.stream === sample.stream)
+            ? sample.stream
+            : undefined,
       subjectCount:
         filters.seriesId !== "ALL" ? sample.subjectCount : undefined,
       maxMarks:
@@ -373,7 +383,7 @@ export function LeaderboardClient({
         )}
       >
         {/* Clean Toolbar: Mode Toggle Switcher + Dependent Select Dropdowns */}
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {boards && (
             <div
               role="group"
@@ -420,7 +430,7 @@ export function LeaderboardClient({
           className="animate-in space-y-6 duration-300 fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none"
         >
           {/* Context Heading & Ranking Formula Tooltip */}
-          <div className="flex flex-col justify-between gap-2 border-b border-[#DCE7FA] pb-4 sm:flex-row sm:items-center dark:border-border">
+          <div className="flex flex-col justify-between gap-2 border-b border-border pb-4 sm:flex-row sm:items-center dark:border-border">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-xl font-bold tracking-tight text-foreground">
@@ -461,7 +471,7 @@ export function LeaderboardClient({
                 )}
                 <span className="tabular-nums">
                   {activeEntries.length} ranked{" "}
-                  {activeEntries.length === 1 ? "student" : "students"}
+                  {activeEntries.length === 1 ? "entry" : "entries"}
                 </span>
               </div>
             </div>
@@ -505,11 +515,13 @@ export function LeaderboardClient({
           ) : (
             <>
               {/* Top Three Performers Podium */}
-              <LeaderboardOverview
-                rankings={activeEntries}
-                currentUserId={currentUserId}
-                onSelectStudent={setSelectedStudent}
-              />
+              {activeEntries.length > 3 && (
+                <LeaderboardOverview
+                  rankings={activeEntries}
+                  currentUserId={currentUserId}
+                  onSelectStudent={setSelectedStudent}
+                />
+              )}
 
               {/* Ranked Student List */}
               <DataTable

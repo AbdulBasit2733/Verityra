@@ -6,6 +6,8 @@
 @import "shadcn/tailwind.css";
 @import "./scholar.css";
 @import "./learn-grow.css";
+/* Public discovery pages */
+@import "./public-library.css";
 /* Shared timing and interaction states across all surfaces. */
 @import "./motion.css";
 

@@ -15,7 +15,6 @@ import {
   X,
   Layers,
   ArrowRight,
-  CheckCircle,
   GraduationCap,
   BookOpen,
   Calendar,
@@ -41,10 +40,7 @@ import {
 } from "@/components/ui/select"
 import { GlobalPagination } from "@/components/ui/pagination"
 import { AdminPdfPreviewModal } from "@/components/admin/question-papers/admin-pdf-preview-modal"
-import {
-  QuestionPaperItem,
-  EXAMINATION_STREAMS,
-} from "@/lib/mock-question-papers"
+import { QuestionPaperItem } from "@/lib/mock-question-papers"
 import {
   PopoverDropdownFilter,
   FilterOption,
@@ -115,21 +111,16 @@ export function QuestionPaperLibrary({
   const [previewPaper, setPreviewPaper] =
     React.useState<QuestionPaperItem | null>(null)
 
-  // 1. Examination Stream Options (Pre-populated with authoritative streams + actual counts)
   const streamOptions: FilterOption[] = React.useMemo(() => {
-    const presentStreams = new Set(papers.map((p) => p.category))
-    const allKnown = Array.from(
-      new Set([...EXAMINATION_STREAMS, ...Array.from(presentStreams)])
-    )
-
-    return allKnown.map((stream) => {
-      const count = papers.filter((p) => p.category === stream).length
-      return {
-        label: stream,
-        value: stream,
-        count: count > 0 ? count : undefined,
-      }
-    })
+    const counts = new Map<string, number>()
+    for (const { category } of papers) {
+      if (category) counts.set(category, (counts.get(category) ?? 0) + 1)
+    }
+    return Array.from(counts, ([value, count]) => ({
+      label: value,
+      value,
+      count,
+    }))
   }, [papers])
 
   // 2. Subject Options
@@ -244,13 +235,10 @@ export function QuestionPaperLibrary({
   return (
     <div className="space-y-6">
       {/* 2-Column Catalog Workspace */}
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[250px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
         {/* Left Sticky Filter Sidebar */}
         <aside className="sticky top-24 hidden space-y-4 lg:block">
           <div>
-            <p className="text-xs font-semibold text-slate-500">
-              Document Library
-            </p>
             <h2 className="mt-0.5 font-heading text-lg font-bold text-foreground">
               Filter papers
             </h2>
@@ -260,13 +248,13 @@ export function QuestionPaperLibrary({
             {classFilter}
             <div className="space-y-1.5">
               <PopoverDropdownFilter
-                title="Examination Stream"
+                title="Stream"
                 icon={GraduationCap}
                 options={streamOptions}
                 selectedValue={streamFilter}
                 onSelect={(value) => setStreamFilter(value)}
                 searchPlaceholder="Search CBSE, NEET, JEE..."
-                allLabel="All Examination Streams"
+                allLabel="All streams"
                 className="w-full"
               />
             </div>
@@ -274,13 +262,13 @@ export function QuestionPaperLibrary({
             {subjectOptions.length > 0 && (
               <div className="space-y-1.5">
                 <PopoverDropdownFilter
-                  title="Subject / Discipline"
+                  title="Subject"
                   icon={BookOpen}
                   options={subjectOptions}
                   selectedValue={subjectFilter}
                   onSelect={(value) => setSubjectFilter(value)}
                   searchPlaceholder="Search subjects..."
-                  allLabel="All Subjects"
+                  allLabel="All subjects"
                   className="w-full"
                 />
               </div>
@@ -289,77 +277,17 @@ export function QuestionPaperLibrary({
             {yearOptions.length > 0 && (
               <div className="space-y-1.5">
                 <PopoverDropdownFilter
-                  title="Exam Year"
+                  title="Year"
                   icon={Calendar}
                   options={yearOptions}
                   selectedValue={yearFilter}
                   onSelect={(value) => setYearFilter(value)}
                   searchPlaceholder="Search year..."
-                  allLabel="All Years"
+                  allLabel="All years"
                   className="w-full"
                 />
               </div>
             )}
-
-            {/* Stream Quick Links List */}
-            <div className="border-t border-border pt-3">
-              <p className="mb-2 text-xs font-semibold text-slate-500">
-                Popular Streams
-              </p>
-              <div className="flex flex-col gap-1">
-                {[
-                  "CBSE Board",
-                  "ICSE / ISC Board",
-                  "State Board (Maharashtra)",
-                  "NEET-UG",
-                  "JEE Main",
-                  "JEE Advanced",
-                  "NTSE & Olympiads",
-                  "UGC NET",
-                  "English Grammar",
-                ].map((stream) => {
-                  const isSelected = streamFilter === stream
-                  const count = papers.filter(
-                    (p) => p.category === stream
-                  ).length
-                  return (
-                    <button
-                      key={stream}
-                      type="button"
-                      onClick={() =>
-                        setStreamFilter(isSelected ? "ALL" : stream)
-                      }
-                      className={`flex cursor-pointer items-center justify-between rounded-sm px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
-                        isSelected
-                          ? "bg-secondary font-bold text-primary"
-                          : "text-slate-600 hover:bg-secondary hover:text-foreground"
-                      }`}
-                    >
-                      <span className="truncate">{stream}</span>
-                      {count > 0 && (
-                        <span className="text-xs font-semibold text-slate-400">
-                          {count}
-                        </span>
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* Stats Summary */}
-            <div className="space-y-1.5 border-t border-border pt-3 text-xs text-slate-500">
-              <div className="flex items-center justify-between">
-                <span>Total Papers</span>
-                <strong className="text-foreground">{papers.length}</strong>
-              </div>
-              <div className="flex items-center justify-between">
-                <span>Matching Results</span>
-                <strong className="text-primary">
-                  {filteredPapers.length}
-                </strong>
-              </div>
-            </div>
 
             {hasActiveFilters && (
               <Button
@@ -451,7 +379,7 @@ export function QuestionPaperLibrary({
                   selectedValue={streamFilter}
                   onSelect={(value) => setStreamFilter(value)}
                   searchPlaceholder="Search CBSE, NEET, JEE..."
-                  allLabel="All Streams"
+                  allLabel="All streams"
                 />
 
                 {subjectOptions.length > 0 && (
@@ -462,7 +390,7 @@ export function QuestionPaperLibrary({
                     selectedValue={subjectFilter}
                     onSelect={(value) => setSubjectFilter(value)}
                     searchPlaceholder="Search subjects..."
-                    allLabel="All Subjects"
+                    allLabel="All subjects"
                   />
                 )}
 
@@ -474,7 +402,7 @@ export function QuestionPaperLibrary({
                     selectedValue={yearFilter}
                     onSelect={(value) => setYearFilter(value)}
                     searchPlaceholder="Search years..."
-                    allLabel="All Years"
+                    allLabel="All years"
                   />
                 )}
 
@@ -535,19 +463,13 @@ export function QuestionPaperLibrary({
                   <span>Grid</span>
                 </button>
               </div>
-              <Badge
-                variant="outline"
-                className="hidden gap-1.5 border-border bg-card text-primary sm:inline-flex"
-              >
-                <CheckCircle className="h-3 w-3" /> Official Papers
-              </Badge>
             </div>
           </div>
 
           {/* Catalog Items: List or Grid */}
           {paginatedPapers.length > 0 ? (
             viewMode === "list" ? (
-              <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+              <div className="paper-list divide-y divide-border rounded-2xl border border-border bg-card">
                 {paginatedPapers.map((paper) => (
                   <div
                     key={paper.id}
@@ -559,47 +481,41 @@ export function QuestionPaperLibrary({
                       </div>
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <Badge className="rounded-sm border border-border/80 bg-secondary text-xs font-semibold text-primary">
-                            {paper.category}
-                          </Badge>
-                          {paper.year && (
-                            <span className="text-[11px] font-semibold text-slate-500">
-                              {paper.year} Examination
-                            </span>
-                          )}
-                          {paper.testSeriesTitle && paper.testSeriesId && (
-                            <Link
-                              href={`/tests/${paper.testSeriesId}`}
-                              className="inline-flex items-center gap-1 rounded border border-border bg-muted px-2 py-0.5 text-xs font-semibold text-primary transition-colors hover:bg-secondary"
-                            >
-                              <Layers className="h-3 w-3" />
-                              Included in {paper.testSeriesTitle}
-                            </Link>
-                          )}
+                          <span className="text-sm font-bold text-primary">
+                            {[paper.category, paper.year]
+                              .filter(Boolean)
+                              .join(" \u00b7 ")}
+                          </span>
                         </div>
                         <Link
                           href={`/question-papers/${paper.id}${suffix}`}
-                          className="line-clamp-1 block font-heading text-sm font-bold text-foreground transition-colors hover:text-primary sm:text-base"
+                          className="block font-heading text-base font-bold text-foreground transition-colors hover:text-primary sm:text-lg"
                         >
                           {paper.title}
                         </Link>
-                        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                        {paper.testSeriesTitle && paper.testSeriesId && (
+                          <Link
+                            href={`/tests/${paper.testSeriesId}`}
+                            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary hover:underline"
+                          >
+                            <Layers className="size-4 shrink-0" />
+                            Included in {paper.testSeriesTitle}
+                          </Link>
+                        )}
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
                           <span>{paper.subject || "General"}</span>
-                          <span>·</span>
                           <span className="flex items-center gap-1 font-semibold text-slate-700">
                             <Award className="h-3 w-3 text-primary" />{" "}
-                            {paper.maxMarks} Marks
+                            {paper.maxMarks} marks
                           </span>
-                          <span>·</span>
                           <span className="flex items-center gap-1">
                             <Clock className="h-3 w-3 text-slate-400" />{" "}
                             {paper.durationMinutes
-                              ? `${paper.durationMinutes} Mins`
+                              ? `${paper.durationMinutes} min`
                               : "PDF Format"}
                           </span>
                           {paper.downloadsCount > 0 && (
                             <>
-                              <span>·</span>
                               <span className="text-slate-500">
                                 {paper.downloadsCount} downloads
                               </span>
@@ -609,7 +525,7 @@ export function QuestionPaperLibrary({
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 flex-wrap items-center gap-1 self-end sm:self-center">
+                    <div className="flex shrink-0 flex-wrap items-center gap-1 self-start sm:self-center">
                       <Button
                         type="button"
                         variant="outline"
@@ -665,7 +581,7 @@ export function QuestionPaperLibrary({
                           </span>
                         )}
                       </div>
-                      <CardTitle className="mt-1 line-clamp-2 font-heading text-base leading-snug font-bold text-foreground">
+                      <CardTitle className="mt-1 font-heading text-base leading-snug font-bold break-words text-foreground">
                         {paper.title}
                       </CardTitle>
                       {paper.testSeriesTitle && paper.testSeriesId && (
@@ -688,12 +604,12 @@ export function QuestionPaperLibrary({
                       <div className="grid grid-cols-2 gap-2.5 border-t border-border/80 pt-3 text-xs text-slate-600">
                         <span className="flex items-center gap-1.5 font-semibold text-foreground">
                           <Award className="h-3.5 w-3.5 text-primary" />{" "}
-                          {paper.maxMarks} Marks
+                          {paper.maxMarks} marks
                         </span>
                         {paper.durationMinutes ? (
                           <span className="flex items-center gap-1.5 text-slate-500">
                             <Clock className="h-3.5 w-3.5 text-slate-400" />{" "}
-                            {paper.durationMinutes} Mins
+                            {paper.durationMinutes} min
                           </span>
                         ) : (
                           <span className="flex items-center gap-1.5 text-slate-500">

@@ -1,0 +1,189 @@
+/* Hallmark · shape: library · genre: editorial · theme: Learn Grow
+ * Keep the heading compact so students can reach the catalogue immediately. */
+[data-page="public"] .library-heading {
+  background: var(--muted);
+  border-bottom: 1px solid var(--border);
+  & .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(160px, 18vw, 226px);
+    align-content: center;
+    gap: 12px 2rem;
+    padding-block: 18px;
+  }
+  & h1 {
+    align-self: end;
+    font-size: clamp(2rem, 3.4vw, 3.25rem);
+    line-height: 1.14;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    word-spacing: 0.045em;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  & h1 span {
+    color: var(--primary);
+  }
+  & p {
+    max-width: 65ch;
+    color: var(--muted-foreground);
+    font-size: var(--body-copy);
+    text-wrap: pretty;
+  }
+  & .library-sketch {
+    grid-area: 1 / 2 / 3;
+    align-self: center;
+    & svg {
+      width: 100%;
+      height: auto;
+    }
+  }
+  @media (max-width: 680px) {
+    & .wrap {
+      grid-template-columns: minmax(0, 1fr) 21%;
+      gap: 8px;
+      padding-block: 20px;
+    }
+    & .library-sketch {
+      grid-row: 1;
+    }
+    & h1 {
+      font-size: clamp(1.6rem, 6.7vw, 2rem);
+      align-self: center;
+    }
+    & p {
+      grid-column: 1 / -1;
+      font-size: 0.9375rem;
+    }
+  }
+}
+
+[data-page="public"] .library-page {
+  padding-block: clamp(20px, 2.4vw, 32px) 64px;
+  & aside {
+    background: var(--muted);
+    padding: 18px;
+    border-radius: 18px;
+    position: sticky;
+    top: calc(var(--public-header) + 16px);
+    & .relative.inline-flex {
+      display: flex;
+      width: 100%;
+    }
+    & button {
+      min-height: 44px;
+      box-shadow: none;
+    }
+    & button[aria-pressed="true"] {
+      background: var(--primary);
+      color: white;
+    }
+    & button[aria-haspopup] {
+      width: 100%;
+      background: var(--card);
+    }
+  }
+  & input[type="search"] {
+    box-shadow: none;
+    border-radius: 12px;
+  }
+  & .series-card {
+    padding: 20px;
+    box-shadow: none;
+    border-radius: 18px;
+    overflow-wrap: anywhere;
+    transition: border-color 180ms ease;
+    &:is(:hover, :focus-within) {
+      border-color: var(--primary);
+    }
+    & h3 {
+      line-height: 1.28;
+      letter-spacing: -0.025em;
+    }
+    & small {
+      color: var(--muted-foreground);
+      font-size: 0.875rem;
+    }
+    & > div:last-child {
+      padding-top: 16px;
+    }
+  }
+  & .series-facts {
+    margin-top: auto;
+    padding-block: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+    & span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    & svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+  & .paper-list {
+    overflow-wrap: anywhere;
+    & > div {
+      padding: clamp(16px, 1.5vw, 22px);
+    }
+    & > div:first-child {
+      border-radius: 16px 16px 0 0;
+    }
+    & > div:last-child {
+      border-radius: 0 0 16px 16px;
+    }
+    & button,
+    & a[data-slot="button"] {
+      min-height: 44px;
+    }
+  }
+  @media (max-width: 374px) {
+    & .paper-list :is(button, a[download]) {
+      padding-inline: 12px !important;
+      & svg {
+        display: none;
+      }
+    }
+  }
+  & [aria-label="Leaderboard mode"] {
+    background: var(--muted);
+    border-radius: 14px;
+  }
+  &.rankings-library {
+    & table :is(td, th),
+    & table td :is(span, p, div, button) {
+      font-size: 0.875rem;
+    }
+    & table td {
+      padding-block: 16px;
+    }
+  }
+  &.tests-library aside {
+    max-height: none;
+    overflow: visible;
+    @media (max-height: 600px) {
+      position: static;
+    }
+  }
+  & aside button[aria-haspopup],
+  & .paper-list :is(button, a[data-slot="button"]) {
+    font-size: 0.875rem;
+  }
+  @media (min-width: 360px) and (max-width: 639px) {
+    & [aria-label="Leaderboard filters"] > div:first-child {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      &
+        > :not(
+          [aria-label="Filter by Class or Standard"],
+          [aria-label="Filter by Stream or Category"]
+        ) {
+        grid-column: 1/-1;
+      }
+    }
+  }
+}
